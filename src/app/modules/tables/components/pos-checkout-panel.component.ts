@@ -199,6 +199,7 @@ import { IconLucideComponent } from '../../../shared/icon-lucide/icon-lucide.com
               [keepTableOpen]="true"
               [prefillPayment]="prefillPayment()"
               (charged)="store.onCharged($event)"
+              (chargeBlocked)="store.onChargeBlocked()"
             />
             <!--
               Spec 029, hotfix #4: hasta ahora la única acción sobre este
