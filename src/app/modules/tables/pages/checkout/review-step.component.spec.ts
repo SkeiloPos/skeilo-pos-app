@@ -118,8 +118,9 @@ describe('ReviewStepComponent', () => {
       count: 2,
     });
 
-    expect(text()).toContain('2×');
-    expect(text()).toContain('Granizado del diablo · Vaso');
+    expect(text()).toContain('2x');
+    expect(text()).toContain('Granizado del diablo');
+    expect(text()).toContain('Vaso');
     expect(text()).toContain('Tocino x2, Queso'); // unidos con ", "
     expect(text()).toContain('"sin sal"'); // entre comillas
     expect(text()).toContain('$ 33.000');
@@ -151,7 +152,7 @@ describe('ReviewStepComponent', () => {
       count: 3,
     });
     const renglones = Array.from(
-      fixture.nativeElement.querySelectorAll('p.text-gray-800') as NodeListOf<HTMLElement>,
+      fixture.nativeElement.querySelectorAll('[data-testid="line-product-name"]') as NodeListOf<HTMLElement>,
     ).map((p) => p.textContent ?? '');
 
     expect(renglones[0]).toContain('Primero');

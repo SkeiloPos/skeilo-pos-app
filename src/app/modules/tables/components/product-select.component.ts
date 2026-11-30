@@ -133,7 +133,7 @@ export interface ProductSelection {
           </button>
         </header>
 
-        <main class="flex-1 overflow-y-auto border-t border-gray-100 px-5 pt-3.5 pb-2 space-y-6">
+        <main class="flex-1 overflow-y-auto border-t border-gray-300 px-5 pt-3.5 pb-2 space-y-6">
           @if (unavailableChosen().length > 0) {
             <!-- spec 089 (Historia 3): adicional elegido que ya no está disponible (sin stock).
                  Va arriba, fuera de los grupos plegables: sin quitarlo no se puede guardar. -->
@@ -180,10 +180,10 @@ export interface ProductSelection {
                   <label
                     class="relative flex flex-col items-start text-left px-2.5 py-2.5 rounded-lg border transition-colors"
                     [class]="v.available === false
-                      ? 'border-gray-200 bg-gray-50 cursor-not-allowed'
+                      ? 'border-gray-300 bg-gray-50 cursor-not-allowed'
                       : variantId() === v.id
                         ? 'border-[#7c3aed] bg-[#f5f3ff] cursor-pointer'
-                        : 'border-gray-200 bg-white hover:border-gray-300 cursor-pointer'"
+                        : 'border-gray-300 bg-white hover:border-gray-300 cursor-pointer'"
                   >
                     <input type="radio" name="variant" class="sr-only"
                       [checked]="variantId() === v.id" [disabled]="v.available === false"
@@ -299,7 +299,7 @@ export interface ProductSelection {
                franja degradada para diferenciarlos a simple vista de las presentaciones. -->
           @for (group of activeGroups(); track group.id; let i = $index) {
             <section class="pt-2">
-              <div class="rounded-xl border border-gray-100 overflow-hidden">
+              <div class="rounded-xl border border-gray-300 overflow-hidden">
                 <button type="button" (click)="toggleGroup(group.id)"
                   class="w-full flex items-center justify-between gap-2 px-4 py-3 text-left hover:bg-gray-50 transition-colors">
                   <span class="flex items-center gap-2 min-w-0">
@@ -335,31 +335,31 @@ export interface ProductSelection {
                       <input type="search" [value]="filterValue(group.id)"
                         (input)="setFilter(group.id, $any($event.target).value)"
                         [placeholder]="'Buscar en ' + group.name + '…'"
-                        class="w-full px-3 py-2 border border-gray-200 rounded-md text-sm bg-white focus:outline-none focus:ring-2 focus:ring-violet-400" />
+                        class="w-full px-3 py-2 border border-gray-300 rounded-md text-sm bg-white focus:outline-none focus:ring-2 focus:ring-violet-400" />
                     }
 
                     @if (group.selection_mode === 'cantidad') {
                       <!-- Modo "cantidad": stepper +/- por opción, nunca obligatorio. -->
                       <div class="space-y-2">
                         @for (opt of visibleOptions(group); track opt.id) {
-                          <div data-testid="cantidad-row" class="flex items-center justify-between gap-2 px-3 py-2.5 bg-white rounded-lg border border-gray-200">
+                          <div data-testid="cantidad-row" class="flex items-center justify-between gap-2 px-3 py-2.5 bg-white rounded-lg border border-gray-300">
                             <span class="min-w-0">
                               <span class="block text-sm font-medium text-gray-800 truncate">{{ opt.name }}</span>
                               @if (opt.extra_price > 0) {
                                 <span class="block text-xs text-gray-500">+ {{ opt.extra_price | money }}</span>
                               }
                             </span>
-                            <div class="flex items-center gap-2 shrink-0 bg-gray-100 rounded-full p-1 border border-gray-200">
+                            <div class="flex items-center gap-2 shrink-0 bg-gray-100 rounded-full p-1 border border-gray-300">
                               <button type="button" data-testid="qty-minus" (click)="decrementOption(group, opt)"
                                 [disabled]="optionQuantity(group.id, opt.id) === 0"
                                 aria-label="Quitar una unidad"
-                                class="w-7 h-7 rounded-full bg-white text-gray-700 shadow-sm hover:bg-gray-50 active:scale-95 text-base font-bold leading-none flex items-center justify-center transition disabled:opacity-40"
+                                class="w-7 h-7 rounded-full bg-white text-gray-700 hover:bg-gray-50 active:scale-95 text-base font-bold leading-none flex items-center justify-center transition disabled:opacity-40"
                               >−</button>
                               <span data-testid="qty-value" class="w-5 text-center text-sm font-semibold text-gray-800">{{ optionQuantity(group.id, opt.id) }}</span>
                               <button type="button" data-testid="qty-plus" (click)="incrementOption(group, opt)"
                                 [disabled]="!canIncrement(group, opt)"
                                 aria-label="Añadir una unidad"
-                                class="w-7 h-7 rounded-full bg-[var(--terminal-color-primary,#7c3aed)] text-white shadow-sm hover:bg-[var(--terminal-color-primary-active,#6d28d9)] active:scale-95 text-base font-bold leading-none flex items-center justify-center transition disabled:opacity-40"
+                                class="w-7 h-7 rounded-full bg-[var(--terminal-color-primary,#7c3aed)] text-white hover:bg-[var(--terminal-color-primary-active,#6d28d9)] active:scale-95 text-base font-bold leading-none flex items-center justify-center transition disabled:opacity-40"
                               >+</button>
                             </div>
                           </div>
@@ -371,8 +371,8 @@ export interface ProductSelection {
                       <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                         @for (opt of visibleOptions(group); track opt.id) {
                           <label data-testid="conteo-option"
-                            class="flex items-center justify-between gap-2 p-3 bg-white rounded-lg border shadow-sm cursor-pointer transition-colors"
-                            [class]="isSelected(opt.id) ? 'border-[var(--terminal-color-primary-active,#8b5cf6)]' : 'border-gray-100 hover:border-gray-300'"
+                            class="flex items-center justify-between gap-2 p-3 bg-white rounded-lg border cursor-pointer transition-colors"
+                            [class]="isSelected(opt.id) ? 'border-[var(--terminal-color-primary-active,#8b5cf6)]' : 'border-gray-300 hover:border-gray-300'"
                           >
                             <span class="flex items-center gap-2.5 min-w-0">
                               <input type="checkbox" class="w-4 h-4 rounded text-[var(--terminal-color-primary,#7c3aed)] border-gray-300 focus:ring-violet-500 shrink-0"
@@ -435,7 +435,7 @@ export interface ProductSelection {
               <div class="flex flex-col gap-2.5">
                 @for (topping of product.toppings; track topping.id) {
                   <div data-testid="topping-row" class="flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-lg border transition-colors"
-                    [class]="toppingQuantity(topping.id) > 0 ? 'border-[#7c3aed] bg-[#f5f3ff]' : 'border-gray-200 bg-white'"
+                    [class]="toppingQuantity(topping.id) > 0 ? 'border-[#7c3aed] bg-[#f5f3ff]' : 'border-gray-300 bg-white'"
                     [class.opacity-50]="!topping.available">
                     <span class="min-w-0">
                       <span class="block text-sm font-semibold text-gray-900 truncate">{{ topping.name }}</span>
@@ -492,7 +492,7 @@ export interface ProductSelection {
         </main>
 
         <!-- Footer -->
-        <footer class="p-4 bg-white border-t border-gray-100 shrink-0 space-y-2">
+        <footer class="p-4 bg-white border-t border-gray-300 shrink-0 space-y-2">
           @if (externalError) {
             <p data-testid="error-externo" role="alert" class="text-red-600 text-xs">{{ externalError }}</p>
           }
@@ -527,7 +527,7 @@ export interface ProductSelection {
               data-testid="confirmar-producto"
               (click)="confirm()"
               [disabled]="!canConfirm()"
-              class="flex-1 h-14 bg-[var(--terminal-color-primary,#7c3aed)] hover:bg-[var(--terminal-color-primary-active,#6d28d9)] active:scale-[0.98] text-white font-bold rounded-lg flex flex-col items-center justify-center leading-tight shadow-[0_1px_2px_rgba(15,23,42,0.18)] disabled:opacity-40 disabled:cursor-not-allowed transition-all"
+              class="flex-1 h-14 bg-[var(--terminal-color-primary,#7c3aed)] hover:bg-[var(--terminal-color-primary-active,#6d28d9)] active:scale-[0.98] text-white font-bold rounded-lg flex flex-col items-center justify-center leading-tight disabled:opacity-40 disabled:cursor-not-allowed transition-all"
             >
               <!-- Spec 134 (FR-021, nivel B): [textContent] reemplaza todos los hijos del <span> en
                    cada cambio, así la etiqueta y el total siguen al estado real aunque un traductor

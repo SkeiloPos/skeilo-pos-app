@@ -14,7 +14,7 @@ import { DinerService } from '../services/diner.service';
   standalone: true,
   template: `
     <div class="min-h-screen bg-gray-50 px-4 py-10">
-      <div class="max-w-2xl mx-auto bg-white rounded-2xl shadow-sm border border-gray-200 p-6 sm:p-10">
+      <div class="max-w-2xl mx-auto bg-white rounded-2xl border border-gray-300 p-6 sm:p-10">
         @if (loading()) {
           <div class="flex items-center justify-center py-16">
             <div class="w-8 h-8 border-4 border-violet-600 border-t-transparent rounded-full animate-spin"></div>

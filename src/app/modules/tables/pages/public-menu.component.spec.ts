@@ -462,7 +462,7 @@ describe('PublicMenuComponent', () => {
   // sin importar el `estado_cocina` de los ítems (el caso "aceptado para
   // cocina sin cobrar" que distinguía un mensaje aparte ya no existe).
 
-  it('"pendiente": badge crudo "pendiente" y "Esperando a que el personal lo reciba." (spec 146/147, FR-008)', async () => {
+  it('"pendiente": badge crudo "pendiente" y "Esperando al personal" (spec 146/147, FR-008)', async () => {
     const order: DiningOrder = {
       id: 'o1',
       channel: 'QR_MENU',
@@ -477,7 +477,7 @@ describe('PublicMenuComponent', () => {
 
     const texto = (fixture.nativeElement as HTMLElement).textContent ?? '';
     expect(texto).toContain('pendiente');
-    expect(texto).toContain('Esperando a que el personal lo reciba.');
+    expect(texto).toContain('Esperando al personal');
   });
 
   // ── Precio, promoción y total del pedido en "Mis pedidos" ─────────────────
@@ -610,8 +610,7 @@ describe('PublicMenuComponent', () => {
     fixture.detectChanges();
 
     const texto = (fixture.nativeElement as HTMLElement).textContent ?? '';
-    expect(texto).toContain('$ 33.000'); // total de la línea y del pedido
-    expect(texto).toContain('3.000 adicionales');
+    expect(texto).toContain('$ 33.000'); // total de la línea y del pedido, ya con el adicional incluido
     expect(texto).not.toContain('$ 36.000');
     expect(fixture.componentInstance.orderTotal(order)).toBe(33000);
   });

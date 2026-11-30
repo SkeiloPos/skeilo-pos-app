@@ -49,7 +49,7 @@ export const UMBRAL_EXPANDIDO_POR_DEFECTO = 3;
            atributo y cerraría de golpe el panel que el comensal acaba de abrir
            (research.md D2, FR-009). -->
       <details
-        class="group bg-white rounded-2xl border border-gray-200"
+        class="group bg-white rounded-2xl border border-gray-300"
         [attr.open]="initiallyOpen ? '' : null"
       >
         <summary
@@ -72,7 +72,7 @@ export const UMBRAL_EXPANDIDO_POR_DEFECTO = 3;
     } @else {
       <!-- FR-022: el paso de revisión lo muestra plano, sin <details>, sin
            <summary>, sin chevron y sin control de colapso. -->
-      <div class="bg-white rounded-2xl border border-gray-200 p-5 space-y-2.5">
+      <div class="bg-white rounded-2xl border border-gray-300 p-5 space-y-2.5">
         <ng-container [ngTemplateOutlet]="contenido"></ng-container>
       </div>
     }
@@ -108,7 +108,7 @@ export const UMBRAL_EXPANDIDO_POR_DEFECTO = 3;
           <span class="font-sora text-[15px] font-semibold text-gray-900 shrink-0 tabular-nums">{{ line.lineTotal | money }}</span>
         </div>
       }
-      <div class="border-t border-gray-200 pt-3.5 mt-1 space-y-2">
+      <div class="border-t border-gray-300 pt-3.5 mt-1 space-y-2">
         <!-- FR-012: la fila "Ahorro" si y solo si hay descuento vigente. Nunca
              en cero, nunca vacía. El input showSavings es la válvula de
              research.md D6. -->
