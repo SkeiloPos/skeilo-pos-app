@@ -432,10 +432,11 @@ describe('ProductSelectComponent — información de promoción (spec 066)', () 
     await TestBed.configureTestingModule({ imports: [ProductSelectComponent] }).compileComponents();
   });
 
-  it('FR-008: la fila con promoción pinta el texto compuesto por el backend', () => {
+  it('FR-008: la fila con promoción pinta la condición corta, sin el equivalente por unidad', () => {
     const el = render([variante({ promotion: promocion() })]);
 
-    expect(el.textContent).toContain('2 x $12.000 · $6.000 c/u');
+    expect(el.textContent).toContain('2 x $12.000');
+    expect(el.textContent).not.toContain('$6.000 c/u');
   });
 
   it('FR-008: la fila sin promoción no pinta ninguna línea informativa', () => {
@@ -501,7 +502,7 @@ describe('ProductSelectComponent — información de promoción (spec 066)', () 
       variante({ id: 'v2', name: 'Mediano 12oz', price: 10000 }),
     ]);
 
-    const lineas = el.textContent?.match(/c\/u/g) ?? [];
+    const lineas = el.textContent?.match(/2 x \$12\.000/g) ?? [];
     expect(lineas.length).toBe(1);
   });
 
@@ -513,7 +514,7 @@ describe('ProductSelectComponent — información de promoción (spec 066)', () 
     const nombre = el.querySelector('[data-testid="variant-name"]') as HTMLElement;
     const promo = el.querySelector('[data-testid="variant-promo"]') as HTMLElement;
     expect(nombre.textContent?.trim()).toBe('Pequeño 8oz');
-    expect(promo.textContent).toContain('c/u');
+    expect(promo.textContent).toContain('2 x $12.000');
     expect(nombre).not.toBe(promo);
     expect(nombre.contains(promo)).toBe(false);
   });
@@ -750,12 +751,13 @@ describe('ProductSelectComponent — [fromPromotions]/[existingQtyFor] (spec 081
     expect(el.textContent).toContain('7.000'); // total del paquete, en negrita
   });
 
-  it('FR-016: con quantity() < min_qty, la fila conserva display_text completo y el precio sin tachar', () => {
+  it('FR-016: con quantity() < min_qty, la fila muestra la condición corta (sin "c/u") y el precio sin tachar', () => {
     const v = makeVariant({ id: 'v1', price: 15000, promotion: packagePromo() });
     create(makeProduct({ variants: [v] })); // quantity arranca en 1, no alcanza min_qty == 2
 
     const el = fixture.nativeElement as HTMLElement;
-    expect(el.textContent).toContain('2 x $7.000 · $3.500 c/u');
+    expect(el.textContent).toContain('2 x $7.000');
+    expect(el.textContent).not.toContain('$3.500 c/u');
     expect(el.querySelector('.line-through')).toBeNull();
   });
 
@@ -773,8 +775,10 @@ describe('ProductSelectComponent — [fromPromotions]/[existingQtyFor] (spec 081
     create(makeProduct());
     const el = fixture.nativeElement as HTMLElement;
     expect(el.textContent).not.toContain('✕');
-    const icon = el.querySelector('app-mi-icon .material-icons-outlined');
-    expect(icon?.textContent?.trim()).toBe('close');
+    // Consolidación de iconos del flujo del comensal: `app-icon` (lucide-stroke)
+    // en vez de `app-mi-icon` (Material), que solo este botón usaba aquí.
+    const icon = el.querySelector('app-icon svg');
+    expect(icon).toBeTruthy();
   });
 
   // ── spec 089 (A-94): adicionales cobrados una vez por línea (Menú QR) ───────
@@ -949,14 +953,17 @@ describe('ProductSelectComponent — [fromPromotions]/[existingQtyFor] (spec 081
   });
 
   describe('Adiciones disponibles (spec 129, FR-009)', () => {
-    function toppingButtons(toppingName: string): { minus: HTMLButtonElement; plus: HTMLButtonElement; qty: string } {
+    // Divulgación progresiva (mockup detalle.html): "topping-minus"/"topping-qty-value"
+    // solo existen en el DOM mientras la cantidad es mayor a 0 -- en reposo solo hay un
+    // botón "+". Ausentes es, por construcción, cantidad '0'.
+    function toppingButtons(toppingName: string): { minus: HTMLButtonElement | null; plus: HTMLButtonElement; qty: string } {
       const rows = Array.from(fixture.nativeElement.querySelectorAll('[data-testid="topping-row"]')) as HTMLElement[];
       const row = rows.find((r) => r.textContent?.includes(toppingName));
       if (!row) throw new Error(`No se encontró la fila de la adición "${toppingName}"`);
       return {
-        minus: row.querySelector('[data-testid="topping-minus"]') as HTMLButtonElement,
+        minus: row.querySelector('[data-testid="topping-minus"]') as HTMLButtonElement | null,
         plus: row.querySelector('[data-testid="topping-plus"]') as HTMLButtonElement,
-        qty: (row.querySelector('[data-testid="topping-qty-value"]') as HTMLElement).textContent!.trim(),
+        qty: row.querySelector('[data-testid="topping-qty-value"]')?.textContent?.trim() ?? '0',
       };
     }
 
@@ -991,7 +998,7 @@ describe('ProductSelectComponent — [fromPromotions]/[existingQtyFor] (spec 081
       plus.click();
       fixture.detectChanges();
       const { minus } = toppingButtons('Gomitas');
-      minus.click();
+      minus!.click();
       fixture.detectChanges();
 
       expect(toppingButtons('Gomitas').qty).toBe('0');
@@ -1055,7 +1062,7 @@ describe('ProductSelectComponent — [fromPromotions]/[existingQtyFor] (spec 081
     );
     const traduccion = simulateTranslation(fixture.nativeElement);
     const boton = (): HTMLButtonElement =>
-      fixture.nativeElement.querySelector('button.w-full.h-12') as HTMLButtonElement;
+      fixture.nativeElement.querySelector('[data-testid="confirmar-producto"]') as HTMLButtonElement;
     const texto = (): string => (boton().textContent ?? '').replace(/\s+/g, ' ').trim();
     const dinero = (n: string): RegExp => new RegExp('^Agregar\\s*\\$\\s*' + n + '$');
     const cambiar = (fn: () => void): void => {

@@ -227,7 +227,7 @@ describe('CartComponent', () => {
     expect(alert?.textContent).toContain('Se agotó: Granizado de mora. Quítalo para continuar');
 
     const boton = (fixture.nativeElement as HTMLElement).querySelector(
-      'button.bg-violet-700.w-full',
+      'button.dm-btn-primary.w-full',
     ) as HTMLButtonElement;
     expect(boton.disabled).toBe(true);
   });
@@ -240,7 +240,7 @@ describe('CartComponent', () => {
 
     expect((fixture.nativeElement as HTMLElement).querySelector('[role="alert"]')).toBeNull();
     const boton = (fixture.nativeElement as HTMLElement).querySelector(
-      'button.bg-violet-700.w-full',
+      'button.dm-btn-primary.w-full',
     ) as HTMLButtonElement;
     expect(boton.disabled).toBe(false);
   });

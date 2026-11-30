@@ -64,7 +64,7 @@ import { parseSoldOutConflict } from '../../../../core/availability/availability
 
       <div class="flex-1 max-w-lg w-full mx-auto px-4 py-6">
         @if (error()) {
-          <p class="text-xs text-red-600 bg-red-50 px-3 py-2 rounded-lg mb-3">{{ error() }}</p>
+          <p class="text-xs text-red-600 bg-red-50 px-3 py-2 rounded-lg mb-3" role="alert">{{ error() }}</p>
         }
 
         <!-- spec 148 (US2, T060): alerta compartida + bloqueo del envío. -->

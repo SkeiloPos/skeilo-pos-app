@@ -39,7 +39,7 @@ import { SoldOutCartAlertComponent } from './sold-out-cart-alert.component';
         </p>
 
         @if (error()) {
-          <p class="text-xs text-red-600 bg-red-50 px-3 py-2 rounded-lg mb-3">{{ error() }}</p>
+          <p class="text-xs text-red-600 bg-red-50 px-3 py-2 rounded-lg mb-3" role="alert">{{ error() }}</p>
         }
 
         <!-- spec 148 (US2, T062): el total cambió desde que este paso lo vio. -->

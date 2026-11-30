@@ -97,6 +97,19 @@ html, body {
     U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
 }
 
+/* `font-sora`/`font-figtree`: utilidades genéricas para las dos fuentes autoalojadas
+   de arriba. Tailwind v4 no las genera solo porque el `@font-face` exista -- hacía
+   falta esta declaración y faltaba (bug preexistente: ~7 archivos de
+   `modules/tables` ya escribían `font-sora` esperando la tipografía de display y,
+   sin esta regla, el motor nunca emitía ninguna clase con ese nombre -- se
+   quedaban en la fuente por defecto en silencio, sin error de build). */
+.font-sora {
+  font-family: 'Sora', ui-sans-serif, system-ui, sans-serif;
+}
+.font-figtree {
+  font-family: 'Figtree', ui-sans-serif, system-ui, sans-serif;
+}
+
 .auth-theme {
   /* Marca */
   --auth-primary: #7c3aed;
@@ -1153,6 +1166,247 @@ html, body {
   background-color: rgba(251, 191, 36, 0.16);
   color: #fcd34d;
   border-color: rgba(251, 191, 36, 0.4);
+}
+
+/* ══════════════════════════════════════════════════════════════════════════
+   Menú QR (comensal) — tokens visuales + utilidades compartidas
+   ══════════════════════════════════════════════════════════════════════════
+
+   Mismo patrón que `.auth-theme`/`.panel-theme`/`.terminal-theme`/`.ajustes-theme`:
+   un bloque de variables + clases utilitarias acotadas a `.diner-theme` (host de
+   `app-public-menu`, el único punto de entrada del flujo del comensal), nunca en
+   `:root`, para no repintar ninguna otra pantalla. Valores tomados de los que ya
+   estaban hardcodeados en el propio flujo (bg-violet-700, text-gray-900, etc.) —
+   no se inventan colores nuevos, solo se fijan a variable para poder compartirlos
+   entre public-menu/product-select/cart/checkout sin repetir cada clase Tailwind.
+
+   --dm-color-primary (#7c3aed) es el mismo violeta "principal" que ya usan
+   `.auth-theme`/`.panel-theme`/`.terminal-theme`/`.ajustes-theme` (consistencia
+   de marca); --dm-color-primary-active (#6d28d9) es su tono activo/hover, igual
+   patrón que esos otros bloques. Contraste verificado (texto normal, WCAG 2.2 AA
+   ≥ 4.5:1): --dm-color-warning (#b45309) sobre blanco = 4.6:1; --dm-color-error
+   (#dc2626) sobre blanco = 4.5:1 — igual que el rojo que ya se usaba sin
+   variable. Sin variante oscura: este flujo no tiene selector de
+   tema hoy y nadie lo pidió. */
+.diner-theme {
+  --dm-color-primary: #7c3aed;
+  --dm-color-primary-active: #6d28d9;
+  --dm-color-primary-soft: #f5f3ff;
+  --dm-color-primary-line: #c4b5fd;
+  --dm-color-on-primary: #ffffff;
+
+  --dm-color-canvas: #f4f6f9;
+  --dm-color-surface: #ffffff;
+  --dm-color-surface-soft: #f9fafb;
+  --dm-color-surface-elevated: #f3f4f6;
+  --dm-color-border: #e5e7eb;
+  --dm-color-border-strong: #d1d5db;
+
+  --dm-color-text-primary: #111827;
+  --dm-color-text-secondary: #4b5563;
+  --dm-color-text-muted: #9ca3af;
+
+  --dm-color-success: #059669;
+  --dm-color-success-soft: #ecfdf5;
+  --dm-color-warning: #b45309;
+  --dm-color-warning-soft: #fffbeb;
+  --dm-color-error: #dc2626;
+  --dm-color-error-soft: #fef2f2;
+
+  /* Escala de radios con nombre: reemplaza la mezcla rounded-xl/-2xl/-3xl sin
+     criterio que tenía cada componente del flujo. */
+  --dm-radius-sm: 8px;
+  --dm-radius-md: 12px;
+  --dm-radius-lg: 16px;
+  --dm-radius-xl: 24px;
+
+  --dm-shadow-card: 0 1px 2px rgba(16, 24, 40, 0.06);
+  --dm-shadow-modal: 0 20px 25px rgba(16, 24, 40, 0.15);
+
+  --dm-font-display: 'Sora', ui-sans-serif, system-ui, sans-serif;
+  --dm-font-ui: 'Figtree', ui-sans-serif, system-ui, sans-serif;
+
+  --dm-focus-ring: 0 0 0 3px rgba(109, 40, 217, 0.35);
+
+  font-family: var(--dm-font-ui);
+  color: var(--dm-color-text-primary);
+}
+
+/* Indicador de foco visible (WCAG 2.4.7/2.4.11) en todo lo enfocable del flujo
+   del comensal — nunca se quita un outline sin dar un reemplazo. */
+.diner-theme :focus-visible {
+  outline: 2px solid var(--dm-color-primary);
+  outline-offset: 2px;
+}
+/* Los inputs ya tienen borde propio con radio: un anillo con box-shadow se ve
+   mejor ahí que el outline cuadrado por defecto (mismo criterio que
+   `.ajustes-theme .aj-input:focus`). */
+.diner-theme .dm-input:focus-visible {
+  outline: none;
+  box-shadow: var(--dm-focus-ring);
+}
+
+.diner-theme .dm-card {
+  background: var(--dm-color-surface);
+  border: 1px solid var(--dm-color-border);
+  border-radius: var(--dm-radius-lg);
+  box-shadow: var(--dm-shadow-card);
+}
+
+.diner-theme .dm-btn-primary {
+  height: 48px;
+  padding: 0 20px;
+  border: 0;
+  border-radius: var(--dm-radius-md);
+  background: var(--dm-color-primary);
+  color: var(--dm-color-on-primary);
+  font-weight: 600;
+  transition: background-color 0.15s ease;
+}
+.diner-theme .dm-btn-primary:hover:not(:disabled) {
+  background: var(--dm-color-primary-active);
+}
+.diner-theme .dm-btn-primary:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.diner-theme .dm-btn-secondary {
+  height: 48px;
+  padding: 0 20px;
+  border: 1px solid var(--dm-color-border-strong);
+  border-radius: var(--dm-radius-md);
+  background: var(--dm-color-surface);
+  color: var(--dm-color-text-primary);
+  font-weight: 600;
+}
+.diner-theme .dm-btn-secondary:hover:not(:disabled) {
+  background: var(--dm-color-surface-elevated);
+}
+
+.diner-theme .dm-btn-danger-outline {
+  height: 40px;
+  padding: 0 18px;
+  border: 1px solid var(--dm-color-error);
+  border-radius: var(--dm-radius-md);
+  background: transparent;
+  color: var(--dm-color-error);
+  font-weight: 600;
+}
+.diner-theme .dm-btn-danger-outline:hover:not(:disabled) {
+  background: var(--dm-color-error-soft);
+}
+.diner-theme .dm-btn-danger-outline:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+/* 44×44: objetivo táctil mínimo cómodo con el pulgar (igual criterio que
+   `.auth-theme .auth-tap-target`). */
+.diner-theme .dm-icon-btn {
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 9999px;
+  display: inline-grid;
+  place-items: center;
+  background: none;
+  color: var(--dm-color-text-muted);
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+.diner-theme .dm-icon-btn:hover {
+  background: var(--dm-color-surface-elevated);
+  color: var(--dm-color-text-secondary);
+}
+
+.diner-theme .dm-input {
+  height: 48px;
+  padding: 0 14px;
+  border: 1px solid var(--dm-color-border-strong);
+  border-radius: var(--dm-radius-sm);
+  background: var(--dm-color-surface-soft);
+  color: var(--dm-color-text-primary);
+}
+
+.diner-theme .dm-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 22px;
+  padding: 0 8px;
+  border-radius: 9999px;
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.diner-theme .dm-badge-sold-out {
+  background: var(--dm-color-error-soft);
+  color: var(--dm-color-error);
+}
+.diner-theme .dm-badge-promo {
+  background: var(--dm-color-surface);
+  color: var(--dm-color-primary);
+  border: 1px solid var(--dm-color-primary-line);
+}
+.diner-theme .dm-badge-success {
+  background: var(--dm-color-success-soft);
+  color: var(--dm-color-success);
+}
+.diner-theme .dm-badge-warning {
+  background: var(--dm-color-warning-soft);
+  color: var(--dm-color-warning);
+}
+
+/* Chrome compartido de los modales/bottom-sheets del flujo (antes 4 variantes
+   ad hoc de rounded-t-2xl/-3xl + shadow-xl/2xl). El layout propio de cada
+   diálogo (ancho máximo, alto máximo, posición) se mantiene en el template. */
+.diner-theme .dm-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.4);
+  z-index: 50;
+}
+.diner-theme .dm-modal-sheet {
+  background: var(--dm-color-surface);
+  border-radius: var(--dm-radius-xl) var(--dm-radius-xl) 0 0;
+  box-shadow: var(--dm-shadow-modal);
+}
+@media (min-width: 640px) {
+  .diner-theme .dm-modal-sheet {
+    border-radius: var(--dm-radius-lg);
+  }
+}
+
+/* Tabs de categoría (role="tab"): borde inferior como indicador de selección,
+   ya usado visualmente — aquí se liga a `aria-selected` en vez de a una clase
+   condicional suelta. */
+.diner-theme .dm-tab {
+  height: 48px;
+  padding: 0 16px;
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+  background: none;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  margin-bottom: -1px;
+  color: var(--dm-color-text-secondary);
+  transition: color 0.15s ease, border-color 0.15s ease;
+}
+.diner-theme .dm-tab:hover {
+  color: var(--dm-color-text-primary);
+}
+.diner-theme .dm-tab[aria-selected='true'] {
+  color: var(--dm-color-primary);
+  border-bottom-color: var(--dm-color-primary);
+}
+
+/* Bloque de skeleton de carga inicial (Fase 4): salto fijo sin brillo/pulso,
+   la animación ocurre al salir de este estado, no al entrar — mismo criterio
+   que `.nav-skeleton` más abajo. */
+.diner-theme .dm-skel-block {
+  background: var(--dm-color-surface-elevated);
+  border-radius: var(--dm-radius-md);
 }
 
 /* ══════════════════════════════════════════════════════════════════════════
