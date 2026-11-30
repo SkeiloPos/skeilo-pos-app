@@ -54,11 +54,21 @@ export interface CartLine {
   toppingNames?: string[];
   /** Para precargar el selector al editar -- mismo criterio que `optionSelections`. */
   toppingSelections?: { toppingProductId: string; quantity: number }[];
+  /** Miniatura del producto (desing/Carrito Drawer.dc.html), tal como la trae el
+   *  menú indexado. `null`/ausente si el producto no tiene foto. */
+  productImageUrl?: string | null;
+  /**
+   * spec rediseño (Carrito Drawer): `line_total` crudo, SIN el descuento de
+   * promoción -- a diferencia de `lineTotal` (que ya lo resolvió). Sirve solo
+   * para tachar el precio de lista cuando difiere de `lineTotal`; si no hay
+   * promo vigente ambos valen lo mismo y no se tacha nada.
+   */
+  grossLineTotal?: number;
 }
 
 /** Índice del menú para resolver ids → nombres al pintar el carrito. */
 interface MenuIndex {
-  variants: Map<string, { productName: string; variantName: string }>;
+  variants: Map<string, { productName: string; variantName: string; productImageUrl: string | null }>;
   options: Map<string, string>;
   /** spec 129: id de producto-adición → nombre, para resolver `toppingNames`. */
   toppings: Map<string, string>;
@@ -188,13 +198,17 @@ export class DiningCartService implements AvailabilityTarget {
 
   /** Indexa el menú resuelto para poder mostrar nombres en las líneas. */
   indexMenu(categories: { products: MenuProduct[] }[]): void {
-    const variants = new Map<string, { productName: string; variantName: string }>();
+    const variants = new Map<string, { productName: string; variantName: string; productImageUrl: string | null }>();
     const options = new Map<string, string>();
     const toppings = new Map<string, string>();
     for (const cat of categories) {
       for (const product of cat.products) {
         for (const v of product.variants) {
-          variants.set(v.id, { productName: product.name, variantName: v.name });
+          variants.set(v.id, {
+            productName: product.name,
+            variantName: v.name,
+            productImageUrl: product.image_url ?? null,
+          });
         }
         for (const g of product.option_groups) {
           for (const o of g.options) options.set(o.id, o.name);
@@ -386,6 +400,7 @@ export class DiningCartService implements AvailabilityTarget {
           id: it.id,
           productName: variant?.productName ?? 'Producto',
           variantName: variant?.variantName ?? '',
+          productImageUrl: variant?.productImageUrl ?? null,
           optionNames: it.options
             .map((o) => {
               const name = this.index.options.get(o.option_id);
@@ -402,6 +417,11 @@ export class DiningCartService implements AvailabilityTarget {
           lineTotal: effectivePrice(
             it.line_total ?? String(Number(it.unit_price) * it.quantity + Number(it.addons_total ?? 0)),
             it.discounted_line_total,
+          ),
+          // Mismo `line_total` crudo de arriba, pero SIN pasar por `effectivePrice`: el
+          // precio de lista para tachar cuando `discounted_line_total` sí aplicó.
+          grossLineTotal: Number(
+            it.line_total ?? Number(it.unit_price) * it.quantity + Number(it.addons_total ?? 0),
           ),
           productVariantId: it.product_variant_id,
           optionKey: it.options.map((o) => o.option_id).sort().join(','),
