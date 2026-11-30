@@ -32,6 +32,15 @@ export interface CartLine {
   unitPrice: number;
   /** spec 089 (A-94): adicionales cobrados UNA vez por línea; no cambian al cambiar la cantidad del producto. */
   addonsTotal: number;
+  /**
+   * spec 089/129, rediseño del resumen del checkout: una entrada por opción o
+   * adición-producto elegida, con su propio nombre/cantidad/importe -- para
+   * pintar cada una en su propio bloque en vez de un solo texto unido con ", ".
+   * `optionNames`/`toppingNames` (arriba/abajo) se conservan para las otras
+   * pantallas que ya los consumen. Opcional: no obliga a los fixtures de test
+   * ya existentes en todo el repo a declararlo -- ausente se trata como `[]`.
+   */
+  addonItems?: { label: string; quantity: number; total: number }[];
   lineTotal: number;
   /**
    * spec 081 (data-model.md): derivados de `CartResponse.items[]`, ya presentes en
@@ -69,7 +78,9 @@ export interface CartLine {
 /** Índice del menú para resolver ids → nombres al pintar el carrito. */
 interface MenuIndex {
   variants: Map<string, { productName: string; variantName: string; productImageUrl: string | null }>;
-  options: Map<string, string>;
+  /** Nombre y `extra_price` de la opción (el carrito no lo trae de vuelta, a
+   *  diferencia de las adiciones-producto, que sí llegan con `unit_price`). */
+  options: Map<string, { name: string; extraPrice: number }>;
   /** spec 129: id de producto-adición → nombre, para resolver `toppingNames`. */
   toppings: Map<string, string>;
 }
@@ -199,7 +210,7 @@ export class DiningCartService implements AvailabilityTarget {
   /** Indexa el menú resuelto para poder mostrar nombres en las líneas. */
   indexMenu(categories: { products: MenuProduct[] }[]): void {
     const variants = new Map<string, { productName: string; variantName: string; productImageUrl: string | null }>();
-    const options = new Map<string, string>();
+    const options = new Map<string, { name: string; extraPrice: number }>();
     const toppings = new Map<string, string>();
     for (const cat of categories) {
       for (const product of cat.products) {
@@ -211,7 +222,7 @@ export class DiningCartService implements AvailabilityTarget {
           });
         }
         for (const g of product.option_groups) {
-          for (const o of g.options) options.set(o.id, o.name);
+          for (const o of g.options) options.set(o.id, { name: o.name, extraPrice: o.extra_price });
         }
         for (const t of product.toppings ?? []) toppings.set(t.id, t.name);
       }
@@ -403,11 +414,33 @@ export class DiningCartService implements AvailabilityTarget {
           productImageUrl: variant?.productImageUrl ?? null,
           optionNames: it.options
             .map((o) => {
-              const name = this.index.options.get(o.option_id);
-              if (!name) return null;
-              return formatQuantifiedLabel(name, o.quantity);
+              const opt = this.index.options.get(o.option_id);
+              if (!opt) return null;
+              return formatQuantifiedLabel(opt.name, o.quantity);
             })
             .filter((n): n is string => !!n),
+          // spec 089/129, rediseño del resumen del checkout: una fila por adición
+          // (no un texto unido), con su propio importe -- el de la adición-producto
+          // es el `unit_price` que ya vino en la respuesta (autoritativo); el de la
+          // opción es una ESTIMACIÓN con el `extra_price` vigente del catálogo (el
+          // carrito no devuelve el precio con el que se cobró cada opción, mismo
+          // criterio que `variantPromotion` en menu-lookup.ts).
+          addonItems: [
+            ...it.options
+              .map((o) => {
+                const opt = this.index.options.get(o.option_id);
+                if (!opt) return null;
+                return { label: opt.name, quantity: o.quantity, total: opt.extraPrice * o.quantity };
+              })
+              .filter((item): item is { label: string; quantity: number; total: number } => !!item),
+            ...(it.toppings ?? [])
+              .map((t) => {
+                const name = this.index.toppings.get(t.id);
+                if (!name) return null;
+                return { label: name, quantity: t.quantity, total: Number(t.unit_price) * t.quantity };
+              })
+              .filter((item): item is { label: string; quantity: number; total: number } => !!item),
+          ],
           quantity: it.quantity,
           notes: it.notes,
           unitPrice: effectivePrice(it.unit_price, it.discounted_unit_price),

@@ -80,7 +80,7 @@ import { parseSoldOutConflict } from '../../../../core/availability/availability
              visible sin ninguna interacción ni ninguna espera de red (SC-001). -->
         <div
           data-testid="payment-total"
-          class="bg-white rounded-2xl border border-gray-300 p-5 mb-4 flex items-center justify-between gap-4"
+          class="bg-white rounded-md border border-gray-300 p-5 mb-4 flex items-center justify-between gap-4"
         >
           <div class="min-w-0">
             <p class="text-sm font-semibold text-gray-900">{{ totalLabel() }}</p>
@@ -108,7 +108,7 @@ import { parseSoldOutConflict } from '../../../../core/availability/availability
                mixto" en sí (data-model.md: ese no tiene cuenta propia). -->
           <div
             data-testid="bank-info"
-            class="bg-white rounded-2xl border border-gray-300 p-5"
+            class="bg-white rounded-md border border-gray-300 p-5"
           >
             <h1 class="text-lg font-bold text-gray-900 mb-4">{{ method()!.name }}</h1>
 
@@ -165,12 +165,13 @@ import { parseSoldOutConflict } from '../../../../core/availability/availability
             </div>
           </div>
 
-          <!-- spec 092 (FR-005, FR-016) — el resumen va ENTRE los datos
-               bancarios y el aviso del comprobante. En modo colapsable: con más
-               de UMBRAL_EXPANDIDO_POR_DEFECTO líneas llega contraído, que es lo
-               que evita que la lista entierre el botón de enviar (RN-002,
-               FR-017). El total NO es parte de este componente: vive arriba,
-               fuera de toda zona colapsable (FR-002). -->
+          <!-- spec 092 (FR-005, FR-016), ajustado a pedido del usuario — el
+               resumen va ENTRE los datos bancarios y el aviso del comprobante.
+               En modo colapsable llega SIEMPRE contraído por defecto, sin
+               importar cuántas líneas tenga el pedido, que es lo que evita que
+               la lista entierre el botón de enviar (RN-002, FR-017). El total
+               NO es parte de este componente: vive arriba, fuera de toda zona
+               colapsable (FR-002). -->
           <div class="mt-4">
             <app-checkout-order-summary
               [lines]="cart.lines()"

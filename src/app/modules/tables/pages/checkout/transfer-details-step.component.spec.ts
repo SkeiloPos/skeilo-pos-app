@@ -9,7 +9,6 @@ import { DinerTokenStore } from '../../services/diner-token.store';
 import { CartLine, DiningCartService } from '../../services/dining-cart.service';
 import { ToastService } from '../../../../shared/feedback/toast.service';
 import { DinerPaymentMethod, PaymentMethodField } from '../../interfaces/diner.interface';
-import { UMBRAL_EXPANDIDO_POR_DEFECTO } from './checkout-order-summary.component';
 import { simulateTranslation } from '../../../../testing/simulate-translation';
 
 /**
@@ -513,9 +512,9 @@ describe('TransferDetailsStepComponent', () => {
     expect(summaryEl().compareDocumentPosition(aviso) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
-  it(`con más de ${UMBRAL_EXPANDIDO_POR_DEFECTO} líneas el resumen llega contraído en esta pantalla (FR-008)`, async () => {
+  it('con varias líneas el resumen llega contraído en esta pantalla (ajuste: siempre cerrado por defecto)', async () => {
     await createComponent(nequi(), {
-      lines: buildLines(UMBRAL_EXPANDIDO_POR_DEFECTO + 1),
+      lines: buildLines(4),
       total: 23500,
       count: 4,
     });
@@ -523,14 +522,14 @@ describe('TransferDetailsStepComponent', () => {
     expect(detailsEl().hasAttribute('open')).toBe(false);
   });
 
-  it(`con ${UMBRAL_EXPANDIDO_POR_DEFECTO} líneas llega expandido en esta pantalla (FR-008)`, async () => {
+  it('con una sola línea el resumen también llega contraído en esta pantalla (ajuste: siempre cerrado por defecto)', async () => {
     await createComponent(nequi(), {
-      lines: buildLines(UMBRAL_EXPANDIDO_POR_DEFECTO),
+      lines: buildLines(1),
       total: 23500,
-      count: 3,
+      count: 1,
     });
 
-    expect(detailsEl().hasAttribute('open')).toBe(true);
+    expect(detailsEl().hasAttribute('open')).toBe(false);
   });
 
   it('el bloque de total sigue FUERA del <details> del resumen (FR-002)', async () => {

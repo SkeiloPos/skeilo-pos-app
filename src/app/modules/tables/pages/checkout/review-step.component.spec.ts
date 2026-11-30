@@ -102,14 +102,17 @@ describe('ReviewStepComponent', () => {
 
   // ── Formato de cada renglón, tal como se ve hoy ────────────────────────────
 
-  it('pinta cantidad, producto, presentación, adicionales, nota y total de línea', () => {
+  it('pinta cantidad, producto, presentación con precio, adiciones en bloques, nota y total de línea', () => {
     render({
       lines: [
         buildLine({
           quantity: 2,
           productName: 'Granizado del diablo',
           variantName: 'Vaso',
-          optionNames: ['Tocino x2', 'Queso'],
+          addonItems: [
+            { label: 'Tocino', quantity: 2, total: 2000 },
+            { label: 'Queso', quantity: 1, total: 1000 },
+          ],
           notes: 'sin sal',
           lineTotal: 33000,
         }),
@@ -120,8 +123,9 @@ describe('ReviewStepComponent', () => {
 
     expect(text()).toContain('2x');
     expect(text()).toContain('Granizado del diablo');
-    expect(text()).toContain('Vaso');
-    expect(text()).toContain('Tocino x2, Queso'); // unidos con ", "
+    expect(text()).toContain('Vaso$ 15.000'); // presentación con el precio unitario alineado a la derecha
+    expect(text()).toContain('2 x Tocino'); // cada adición en su propio bloque
+    expect(text()).toContain('1 x Queso');
     expect(text()).toContain('"sin sal"'); // entre comillas
     expect(text()).toContain('$ 33.000');
   });
@@ -129,7 +133,11 @@ describe('ReviewStepComponent', () => {
   it('una línea sin adicionales y sin nota no pinta esos dos renglones', () => {
     render({ lines: [buildLine()], total: 15000, count: 1 });
 
-    expect(fixture.nativeElement.querySelectorAll('p.text-gray-400').length).toBe(0);
+    expect(
+      fixture.nativeElement.querySelectorAll(
+        'p.text-gray-400:not([data-testid="line-price-breakdown"])',
+      ).length,
+    ).toBe(0);
   });
 
   it('pinta la nota en cursiva, como hoy', () => {

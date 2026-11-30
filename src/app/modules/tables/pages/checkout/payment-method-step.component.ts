@@ -61,7 +61,7 @@ import { parseSoldOutConflict } from '../../../../core/availability/availability
                 type="button"
                 (click)="selectMethod(m)"
                 [disabled]="submitting() || cart.hasAffectedLines()"
-                class="w-full flex items-center gap-3 p-4 bg-white border rounded-2xl text-left transition-colors disabled:opacity-40"
+                class="w-full flex items-center gap-3 p-4 bg-white border rounded-md text-left transition-colors disabled:opacity-40"
                 [class.border-violet-400]="selectedMethod()?.id === m.id"
                 [class.ring-2]="selectedMethod()?.id === m.id"
                 [class.ring-violet-100]="selectedMethod()?.id === m.id"
@@ -99,7 +99,7 @@ import { parseSoldOutConflict } from '../../../../core/availability/availability
             <button
               (click)="confirm()"
               [disabled]="!selectedMethod() || submitting() || cart.hasAffectedLines()"
-              class="w-full h-14 bg-violet-700 hover:bg-violet-800 text-white font-semibold rounded-2xl transition-colors disabled:bg-gray-200 disabled:text-gray-400"
+              class="w-full h-14 bg-violet-700 hover:bg-violet-800 text-white font-semibold rounded-md transition-colors disabled:bg-gray-200 disabled:text-gray-400"
             >
               @if (submitting()) {
                 <span>Enviando pedido…</span>
