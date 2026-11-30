@@ -118,8 +118,13 @@ export interface ProductSelection {
                  Sin insignia "Desde": siempre hay una presentación elegida (preselección en
                  ngOnInit), así que el precio mostrado es siempre el exacto de esa presentación,
                  nunca un mínimo entre varias. -->
-            <p data-testid="header-price" class="font-sora text-lg font-extrabold text-[var(--terminal-color-primary,#7c3aed)]">
-              {{ (packageDealActive() ? lineTotal() : startingPrice()) | money }}
+            <p class="flex items-baseline gap-1.5">
+              <span data-testid="header-price" class="font-sora text-lg font-extrabold text-[var(--terminal-color-primary,#7c3aed)]">
+                {{ (packageDealActive() ? lineTotal() : startingPrice()) | money }}
+              </span>
+              @if (headerOriginalPrice(); as original) {
+                <span class="text-sm line-through text-gray-400">{{ original | money }}</span>
+              }
             </p>
           </div>
           <button type="button" (click)="cancelled.emit()" aria-label="Cerrar ventana"
@@ -173,7 +178,7 @@ export interface ProductSelection {
               <div class="grid grid-cols-2 gap-2.5" role="radiogroup" aria-label="Presentación">
                 @for (v of product.variants; track v.id) {
                   <label
-                    class="relative flex flex-col items-start text-left px-3 py-2.5 rounded-lg border transition-colors"
+                    class="relative flex flex-col items-start text-left px-2.5 py-2.5 rounded-lg border transition-colors"
                     [class]="v.available === false
                       ? 'border-gray-200 bg-gray-50 cursor-not-allowed'
                       : variantId() === v.id
@@ -183,15 +188,19 @@ export interface ProductSelection {
                     <input type="radio" name="variant" class="sr-only"
                       [checked]="variantId() === v.id" [disabled]="v.available === false"
                       (change)="selectVariant(v)" />
-                    <!-- Insignia de seleccionada: un check violeta flotando en la esquina,
-                         en vez de resaltar el nombre o el precio -- la tarjeta ya cambia de
-                         borde/fondo, así que la marca es solo una confirmación adicional.
-                         Check RELLENO en SVG propio (no app-icon, que es de TRAZO): un
-                         trazo de 1px a este tamaño (20px de círculo) se ve borroso/raro --
-                         una forma rellena es nítida a cualquier tamaño chico. -->
+                    <!-- La insignia va con posición absoluta, FUERA del flujo del texto
+                         (sin fila flex compartida ni padding-right reservado): si el ancho
+                         del nombre dependiera de si hay insignia o no, seleccionar una
+                         tarjeta cambiaría el ancho disponible y el texto saltaría de una
+                         línea a dos justo al seleccionarla ("Extra grande 20 onz" se veía
+                         bien sin seleccionar y se partía al seleccionar). Con la insignia
+                         flotando, el layout del nombre es idéntico en los dos estados. -->
                     @if (variantId() === v.id) {
-                      <span class="absolute top-2 right-2 w-5 h-5 rounded-full bg-[#7c3aed] text-white grid place-items-center">
-                        <svg viewBox="0 0 20 20" fill="currentColor" class="w-3 h-3" aria-hidden="true">
+                      <!-- Check RELLENO en SVG propio (no app-icon, que es de TRAZO): un
+                           trazo de 1px a este tamaño (16px de círculo) se ve borroso/raro --
+                           una forma rellena es nítida a cualquier tamaño chico. -->
+                      <span class="absolute top-2 right-2 w-4 h-4 rounded-full bg-[#7c3aed] text-white grid place-items-center">
+                        <svg viewBox="0 0 20 20" fill="currentColor" class="w-2.5 h-2.5" aria-hidden="true">
                           <path fill-rule="evenodd" d="M16.704 4.153a.75.75 0 0 1 .143 1.052l-8 10.5a.75.75 0 0 1-1.127.075l-4.5-4.5a.75.75 0 0 1 1.06-1.06l3.894 3.893 7.48-9.817a.75.75 0 0 1 1.05-.143Z" clip-rule="evenodd" />
                         </svg>
                       </span>
@@ -213,7 +222,7 @@ export interface ProductSelection {
                       remapeable. Mismo patrón ya usado en selects de método de pago
                       (payment-attempt-review-panel.component.ts, payment-input.component.ts).
                     -->
-                    <span data-testid="variant-name" class="block text-sm font-semibold leading-tight break-words pr-6"
+                    <span data-testid="variant-name" class="block text-[13px] font-semibold leading-tight break-words"
                       [class]="variantId() === v.id ? 'text-[#0f172a]' : 'text-gray-900'">{{ v.name }}</span>
                     <!-- spec 066 (FR-008): condición corta, en pastilla sólida (como una
                          insignia, no un texto discreto) para que se note junto al nombre.
@@ -258,7 +267,6 @@ export interface ProductSelection {
                              configurada para ESTA variante ya satisface min_qty, se tacha el
                              precio de lista y se muestra el total de un paquete completo. -->
                         <span class="flex flex-nowrap items-baseline gap-1.5 shrink-0">
-                          <span class="text-xs line-through text-gray-400">{{ v.price | money }}</span>
                           <span class="text-base font-bold tabular-nums" [class]="variantId() === v.id ? 'text-[#5b21b6]' : 'text-gray-900'">{{ packageTotal(v, promo) | money }}</span>
                         </span>
                       } @else {
@@ -841,6 +849,20 @@ export class ProductSelectComponent implements OnInit, OnChanges {
   variantPrice(v: MenuVariant): number {
     return effectivePrice(v.price, v.discounted_price);
   }
+
+  /**
+   * Precio de lista (sin descuento ni paquete) a tachar junto al precio del
+   * encabezado -- `null` cuando no hay nada que tachar. Paralelo a lo que ya
+   * muestra el encabezado: el total del paquete completo si la regla vigente
+   * ya aplica (misma cantidad que `lineTotal()`), o el precio unitario de
+   * lista si la presentación elegida trae un descuento fijo/porcentual.
+   */
+  readonly headerOriginalPrice = computed<number | null>(() => {
+    const variant = this.selectedVariant();
+    if (!variant || variant.available === false) return null;
+    if (this.packageDealActive()) return Number(variant.price);
+    return this.discountFor(variant)?.original ?? null;
+  });
 
   /**
    * spec 081 (FR-016): total exacto de UN paquete completo (`promo.min_qty` unidades) para esta

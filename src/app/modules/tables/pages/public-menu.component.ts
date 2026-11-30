@@ -748,31 +748,23 @@ const REFRESH_DEBOUNCE_MS = 250;
           </div>
         </div>
 
-        <!-- Cart drawer (mobile). El botón flotante se fue a la barra inferior. -->
+        <!-- Cart drawer (mobile). El botón flotante se fue a la barra inferior.
+             spec rediseño (bugfix 2da ronda): app-cart ahora ES el diálogo entero cuando
+             showClose es true (fondo, posición fija, máximo alto, trampa de foco, cierre) --
+             ver el comentario largo en cart.component.ts. Antes este wrapper era dueño del
+             diálogo y app-cart solo ponía el contenido; cruzar ese límite de componente es
+             lo que rompía el scroll/pie fijo (ver commits anteriores de este mismo rediseño). -->
         <div class="md:hidden">
           @if (cartDrawerOpen()) {
-            <div class="dm-modal-backdrop z-40" (click)="closeCartDrawer()"></div>
-            <div
-              role="dialog"
-              aria-modal="true"
-              aria-label="Tu carrito"
-              cdkTrapFocus
-              cdkTrapFocusAutoCapture
-              (keydown.escape)="closeCartDrawer()"
-              class="dm-modal-sheet fixed bottom-0 left-0 right-0 z-50 p-5 max-h-[80vh] overflow-y-auto"
-            >
-              <!-- El título lo pone app-cart; aquí solo el cierre, o salía dos veces. -->
-              <div class="flex items-center justify-end -mb-2">
-                <button (click)="closeCartDrawer()" aria-label="Cerrar carrito" class="dm-icon-btn w-9 h-9 text-lg">✕</button>
-              </div>
-              <app-cart
-                [error]="orderError()"
-                (submitOrder)="sendOrder()"
-                (quantityChanged)="changeQuantity($event.itemId, $event.quantity)"
-                (editAddons)="openEditAddons($event)"
-                [nonEditableLineIds]="nonEditableLineIds()"
-              />
-            </div>
+            <app-cart
+              [showClose]="true"
+              (closed)="closeCartDrawer()"
+              [error]="orderError()"
+              (submitOrder)="sendOrder()"
+              (quantityChanged)="changeQuantity($event.itemId, $event.quantity)"
+              (editAddons)="openEditAddons($event)"
+              [nonEditableLineIds]="nonEditableLineIds()"
+            />
           }
         </div>
 
