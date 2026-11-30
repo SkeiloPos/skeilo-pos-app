@@ -128,7 +128,7 @@ describe('CartComponent', () => {
 
   // ── spec 089 (A-94): presentación de adicionales cobrados una vez por línea ──
 
-  it('muestra "c/u" con el precio de la presentación, el adicional aparte y el total de la línea', () => {
+  it('no repite el desglose de precio unitario/adicionales en el ítem del carrito (ya sale en el paso 1)', () => {
     create();
     cart.isEmpty.set(false);
     cart.lines.set([
@@ -144,9 +144,9 @@ describe('CartComponent', () => {
     fixture.detectChanges();
 
     const text = (fixture.nativeElement as HTMLElement).textContent!.replace(/\s+/g, ' ');
-    expect(text).toContain('15.000 c/u');
+    expect(text).not.toContain('15.000 c/u');
+    expect(text).not.toContain('3.000 adicionales');
     expect(text).toContain('Tocino x1');
-    expect(text).toContain('3.000 adicionales');
     expect(text).toContain('33.000');
   });
 

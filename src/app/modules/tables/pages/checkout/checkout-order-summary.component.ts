@@ -97,6 +97,15 @@ export const UMBRAL_EXPANDIDO_POR_DEFECTO = 3;
             @if ((line.toppingNames ?? []).length > 0) {
               <p class="text-xs text-gray-400 truncate">{{ (line.toppingNames ?? []).join(', ') }}</p>
             }
+            <!-- spec 089 (A-94): los adicionales se cobran una vez por línea, no por
+                 unidad -- se mantiene el desglose aparte del precio de presentación. -->
+            <p class="text-xs text-gray-400 tabular-nums truncate">
+              {{ line.unitPrice | money }} c/u
+              @if (line.addonsTotal > 0) {
+                · {{ addonsCount(line) }} adicional{{ addonsCount(line) === 1 ? '' : 'es' }} · +
+                {{ line.addonsTotal | money }}
+              }
+            </p>
             @if (line.notes) {
               <p class="text-xs text-gray-400 italic truncate">"{{ line.notes }}"</p>
             }
@@ -177,5 +186,12 @@ export class CheckoutOrderSummaryComponent implements OnInit {
 
   ngOnInit(): void {
     this.initiallyOpen = this.lines.length <= UMBRAL_EXPANDIDO_POR_DEFECTO;
+  }
+
+  /** Cantidad total de adicionales (opciones + adiciones-producto) de la línea, para el desglose. */
+  addonsCount(line: CartLine): number {
+    const options = line.optionSelections?.reduce((sum, o) => sum + o.quantity, 0) ?? 0;
+    const toppings = line.toppingSelections?.reduce((sum, t) => sum + t.quantity, 0) ?? 0;
+    return options + toppings;
   }
 }

@@ -169,19 +169,21 @@ describe('CheckoutOrderSummaryComponent', () => {
     expect(text()).toContain('$ 33.000');
   });
 
-  it('una línea sin adicionales y sin nota no pinta esos dos renglones (FR-007)', () => {
+  it('una línea sin adicionales y sin nota no pinta esos dos renglones, solo el precio unitario (FR-007)', () => {
     render({ lines: [buildLine({ optionNames: [], notes: null })] });
 
-    // Los renglones secundarios son los `text-gray-400`; sin adicionales ni
-    // nota no debe quedar ninguno dentro de la línea.
+    // Los renglones secundarios son los `text-gray-400`; el desglose de precio
+    // unitario siempre está, pero sin adicionales ni nota no debe quedar nada más.
     const secundarios = fixture.nativeElement.querySelectorAll('p.text-gray-400');
-    expect(secundarios.length).toBe(0);
+    expect(secundarios.length).toBe(1);
+    expect(secundarios[0].textContent).toContain('c/u');
+    expect(secundarios[0].textContent).not.toContain('adicional');
   });
 
   it('una nota vacía se trata como ausente, no como una nota en blanco (FR-007)', () => {
     render({ lines: [buildLine({ notes: '' })] });
 
-    expect(fixture.nativeElement.querySelectorAll('p.text-gray-400').length).toBe(0);
+    expect(fixture.nativeElement.querySelectorAll('p.text-gray-400').length).toBe(1);
   });
 
   it('respeta el orden en que llegan las líneas: el componente no reordena', () => {
@@ -313,7 +315,7 @@ describe('CheckoutOrderSummaryComponent', () => {
     });
 
     const recortados = fixture.nativeElement.querySelectorAll('.truncate');
-    expect(recortados.length).toBe(3); // nombre + adicionales + nota
+    expect(recortados.length).toBe(4); // nombre + adicionales + precio unitario + nota
     expect(fixture.nativeElement.querySelector('.min-w-0')).toBeTruthy();
   });
 
