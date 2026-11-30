@@ -285,8 +285,17 @@ import { soldOutMessage } from '../../../core/availability/availability.util';
         <button
           (click)="submitOrder.emit()"
           [disabled]="cart.isEmpty() || submitting || cart.hasAffectedLines()"
-          class="w-full dm-btn-primary disabled:opacity-40 disabled:cursor-not-allowed"
+          class="w-full dm-btn-primary disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center gap-2"
         >
+          <!-- La navegación a "Revisar pedido" dispara 3 peticiones HTTP (guard de
+               checkout) antes de resolver -- sin este loader el botón se queda sin
+               ninguna señal mientras tanto (no se nota en localhost, sí en producción). -->
+          @if (submitting) {
+            <span
+              class="w-4 h-4 border-2 border-white/40 border-t-white rounded-full animate-spin"
+              aria-hidden="true"
+            ></span>
+          }
           {{ submitting ? 'Enviando...' : 'Revisar pedido' }}
         </button>
       </div>
