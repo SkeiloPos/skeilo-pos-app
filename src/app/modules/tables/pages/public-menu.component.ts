@@ -859,6 +859,7 @@ const REFRESH_DEBOUNCE_MS = 250;
             <div class="bg-white rounded-md border border-gray-300 p-5 min-h-64">
               <app-cart
                 [error]="orderError()"
+                [submitting]="goingToCheckout()"
                 (submitOrder)="sendOrder()"
                 (quantityChanged)="changeQuantity($event.itemId, $event.quantity)"
                 (editAddons)="openEditAddons($event)"
@@ -880,6 +881,7 @@ const REFRESH_DEBOUNCE_MS = 250;
               [showClose]="true"
               (closed)="closeCartDrawer()"
               [error]="orderError()"
+              [submitting]="goingToCheckout()"
               (submitOrder)="sendOrder()"
               (quantityChanged)="changeQuantity($event.itemId, $event.quantity)"
               (editAddons)="openEditAddons($event)"
@@ -1178,6 +1180,10 @@ export class PublicMenuComponent implements OnInit, OnDestroy, AvailabilityTarge
   );
   readonly cartDrawerOpen = signal(false);
   readonly orderError = signal<string | null>(null);
+  /** "Revisar pedido" dispara una navegación cuyo guard (`checkoutHydrationGuard`)
+   *  hace 3 peticiones HTTP antes de resolver -- sin esto, el botón no da ninguna
+   *  señal mientras tanto (en localhost no se nota, en producción sí). */
+  readonly goingToCheckout = signal(false);
 
   openCartDrawer(): void {
     this.captureFocus();
@@ -1847,8 +1853,11 @@ export class PublicMenuComponent implements OnInit, OnDestroy, AvailabilityTarge
    * completa el paso de pago que le corresponde, ahí.
    */
   sendOrder(): void {
-    if (this.cart.isEmpty()) return;
-    this.router.navigate(['/menu/t', this.token, 'checkout']);
+    if (this.cart.isEmpty() || this.goingToCheckout()) return;
+    this.goingToCheckout.set(true);
+    this.router
+      .navigate(['/menu/t', this.token, 'checkout'])
+      .finally(() => this.goingToCheckout.set(false));
   }
 
   /** ¿Puede el comensal cancelar este pedido? Cocina aún no lo ha empezado. */
