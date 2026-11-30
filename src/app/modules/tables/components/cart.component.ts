@@ -53,12 +53,17 @@ import { soldOutMessage } from '../../../core/availability/availability.util';
     >
       @if (showClose) {
         <!-- Agarradera de hoja inferior: mismo tratamiento que product-select.component.ts. -->
-        <div class="w-9 h-1 rounded-full bg-gray-300 mx-auto mb-2 shrink-0" aria-hidden="true"></div>
+        <div
+          class="w-9 h-1 rounded-full bg-gray-300 mx-auto mb-2 shrink-0"
+          aria-hidden="true"
+        ></div>
       }
       <div class="flex items-center gap-2.5 pb-3 shrink-0">
         <h2 class="font-sora text-lg font-bold text-gray-900 tracking-tight">Mi pedido</h2>
         @if (!cart.isEmpty()) {
-          <span class="text-xs font-bold px-2 py-0.5 rounded-lg bg-[#ede9fe] text-[#5b21b6] border border-[#c4b5fd]">
+          <span
+            class="text-xs font-bold px-2 py-0.5 rounded-lg bg-[#ede9fe] text-[#5b21b6] border border-[#c4b5fd]"
+          >
             {{ cart.count() }} {{ cart.count() === 1 ? 'ítem' : 'ítems' }}
           </span>
         }
@@ -82,22 +87,22 @@ import { soldOutMessage } from '../../../core/availability/availability.util';
         <!-- Empty -->
         @if (cart.isEmpty()) {
           <div
-            class="flex flex-col items-center justify-center text-center gap-2 py-8 text-gray-400 border-t border-gray-100"
+            class="flex flex-col items-center justify-center text-center gap-2 py-8 text-gray-400 border-t border-gray-300"
           >
             <span class="w-8 h-8 block"><app-icon name="shopping-cart" /></span>
             <p class="font-semibold text-gray-900">Tu pedido está vacío.</p>
             <p class="text-sm">Toca un producto para agregarlo.</p>
           </div>
         } @else {
-          <div class="border-t border-gray-100 pt-3">
+          <div class="border-t border-gray-300 pt-3">
             <div class="flex flex-col gap-2">
               @for (line of cart.lines(); track line.id) {
                 <div
-                  class="flex gap-2.5 p-2.5 rounded-lg border transition-colors"
+                  class="flex gap-2.5 p-2.5 rounded-md border transition-colors"
                   [class]="
                     affectedLineLabel(line.id)
                       ? 'bg-red-50 border-red-200'
-                      : 'bg-white border-gray-200'
+                      : 'bg-white border-gray-300'
                   "
                 >
                   <!-- Miniatura: mismo tratamiento que la cabecera de product-select.component.ts
@@ -107,9 +112,15 @@ import { soldOutMessage } from '../../../core/availability/availability.util';
                        stepper sobresaliendo por debajo de la miniatura. self-stretch (el
                        default de flex, pero h-20 lo pisaba) la estira para que su borde
                        inferior quede siempre alineado con el del resto de la fila. -->
-                  <div class="w-20 self-stretch shrink-0 rounded-lg overflow-hidden bg-violet-50 flex items-center justify-center">
+                  <div
+                    class="w-20 self-stretch shrink-0 rounded-xl overflow-hidden bg-violet-50 flex items-center justify-center"
+                  >
                     @if (line.productImageUrl) {
-                      <img [src]="line.productImageUrl" [alt]="line.productName" class="w-full h-full object-cover object-center" />
+                      <img
+                        [src]="line.productImageUrl"
+                        [alt]="line.productName"
+                        class="w-full h-full object-cover object-center"
+                      />
                     } @else {
                       <span class="w-7 h-7 text-violet-300"><app-icon name="image-off" /></span>
                     }
@@ -117,7 +128,9 @@ import { soldOutMessage } from '../../../core/availability/availability.util';
 
                   <div class="min-w-0 flex-1 flex flex-col justify-between">
                     <div class="min-w-0">
-                      <p class="font-semibold text-gray-900 text-sm truncate">{{ line.productName }}</p>
+                      <p class="font-semibold text-gray-900 text-sm truncate">
+                        {{ line.productName }}
+                      </p>
                       <p class="text-xs text-gray-500 truncate mt-0.5">
                         {{ line.variantName }}
                         @if (lineDetail(line); as detail) {
@@ -150,7 +163,9 @@ import { soldOutMessage } from '../../../core/availability/availability.util';
                          siempre -- el paso lo decide stepFor(line) y "−" retira la línea al
                          llegar a 0 (spec 081/FR-006), solo que ahora en caja rectangular en vez
                          de píldora. 44 px: objetivo táctil mínimo cómodo con el pulgar. -->
-                    <div class="mt-1.5 inline-flex items-center border border-gray-300 rounded-lg h-8 w-fit shrink-0">
+                    <div
+                      class="mt-1.5 inline-flex items-center border border-gray-300 rounded-lg h-8 w-fit shrink-0"
+                    >
                       <button
                         (click)="
                           quantityChanged.emit({
@@ -166,7 +181,8 @@ import { soldOutMessage } from '../../../core/availability/availability.util';
                       >
                         −
                       </button>
-                      <span class="w-7 text-center text-sm font-bold text-gray-900 tabular-nums font-sora"
+                      <span
+                        class="w-7 text-center text-sm font-bold text-gray-900 tabular-nums font-sora"
                         >{{ line.quantity }}</span
                       >
                       <button
@@ -187,9 +203,13 @@ import { soldOutMessage } from '../../../core/availability/availability.util';
 
                   <div class="flex flex-col items-end justify-between shrink-0">
                     <div class="flex flex-col items-end">
-                      <span class="font-sora font-bold text-gray-900 tabular-nums">{{ line.lineTotal | money }}</span>
+                      <span class="font-sora font-bold text-gray-900 tabular-nums">{{
+                        line.lineTotal | money
+                      }}</span>
                       @if (line.grossLineTotal && line.grossLineTotal !== line.lineTotal) {
-                        <span class="text-xs text-gray-400 line-through tabular-nums">{{ line.grossLineTotal | money }}</span>
+                        <span class="text-xs text-gray-400 line-through tabular-nums">{{
+                          line.grossLineTotal | money
+                        }}</span>
                       }
                     </div>
                     <div class="flex items-center gap-0.5">
@@ -230,7 +250,7 @@ import { soldOutMessage } from '../../../core/availability/availability.util';
            queda de verdad fijo abajo, sin que la línea siguiente pueda asomar detrás ni
            encima -- el borde superior ya alcanza para separarlo de la lista, sin necesitar
            además una sombra (se leía como un borde "con sucio"/sombra de más). -->
-      <div class="pt-3 border-t border-gray-100 bg-white space-y-2.5 shrink-0">
+      <div class="pt-3 bg-white space-y-2.5 shrink-0">
         @if (!cart.isEmpty()) {
           <div class="flex justify-between items-baseline">
             <span class="text-xs font-semibold tracking-wide text-gray-400">TOTAL</span>
@@ -241,14 +261,14 @@ import { soldOutMessage } from '../../../core/availability/availability.util';
         }
 
         @if (error) {
-          <div class="bg-red-50 border border-red-200 rounded-lg px-3 py-2" role="alert">
+          <div class="bg-red-50 border border-red-200 rounded-xl px-3 py-2" role="alert">
             <p class="text-red-600 text-sm">{{ error }}</p>
           </div>
         }
 
         <!-- spec 148 (US2, FR-016/FR-018): líneas agotadas bloquean el envío sin vaciar el carrito -->
         @if (cart.hasAffectedLines()) {
-          <div class="bg-red-50 border border-red-200 rounded-lg px-3 py-2" role="alert">
+          <div class="bg-red-50 border border-red-200 rounded-xl px-3 py-2" role="alert">
             <p class="text-red-600 text-sm font-semibold">{{ affectedLinesMessage() }}</p>
           </div>
         }

@@ -70,7 +70,7 @@ import { CheckoutProgressStore } from './checkout-progress.store';
             </div>
           }
 
-          <section aria-label="Estado del pedido" class="w-full bg-white rounded-2xl border border-gray-200 p-5 text-left flex flex-col gap-3">
+          <section aria-label="Estado del pedido" class="w-full bg-white rounded-2xl border border-gray-300 p-5 text-left flex flex-col gap-3">
             @if (o.current_payment_attempt?.cash_amount != null) {
               <!-- spec 130 (rediseño) — pago mixto: una sola tarjeta con el
                    desglose completo, en vez de dos avisos sueltos. Mismo
@@ -85,7 +85,7 @@ import { CheckoutProgressStore } from './checkout-progress.store';
               <p class="text-sm text-gray-600 leading-relaxed">
                 {{ paymentInstruction(o) }}
               </p>
-              <div class="border-t border-gray-200 pt-3 flex flex-col gap-1.5 text-sm">
+              <div class="border-t border-gray-300 pt-3 flex flex-col gap-1.5 text-sm">
                 <div class="flex justify-between items-baseline">
                   <span class="text-gray-500">Efectivo al recibir</span>
                   <span class="font-semibold text-gray-900 tabular-nums">{{
@@ -99,7 +99,7 @@ import { CheckoutProgressStore } from './checkout-progress.store';
                   }}</span>
                 </div>
               </div>
-              <div class="border-t border-gray-200 pt-3 flex justify-between items-baseline">
+              <div class="border-t border-gray-300 pt-3 flex justify-between items-baseline">
                 <span class="text-gray-500">Total</span>
                 <span class="font-sora text-lg font-bold text-gray-900 tabular-nums">{{
                   mixedTotal(o) | money

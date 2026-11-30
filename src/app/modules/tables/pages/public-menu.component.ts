@@ -33,12 +33,19 @@ import {
   AvailabilitySyncService,
   AvailabilityTarget,
 } from '../../../core/availability/availability-sync.service';
-import { AvailabilityChange, AvailabilitySnapshot } from '../../../core/availability/availability.model';
-import { applyChanges, applySnapshot, isProductSoldOut, parseSoldOutConflict } from '../../../core/availability/availability.util';
+import {
+  AvailabilityChange,
+  AvailabilitySnapshot,
+} from '../../../core/availability/availability.model';
+import {
+  applyChanges,
+  applySnapshot,
+  isProductSoldOut,
+  parseSoldOutConflict,
+} from '../../../core/availability/availability.util';
 import { CartLine, DiningCartService } from '../services/dining-cart.service';
 import { buildMenuLookup, splitVariantLabel } from '../services/menu-lookup';
-import { CartItemOptionsComponent } from '../components/cart-item-options.component';
-import { CartOptionLine } from '../services/pos-terminal.store';
+import type { CartOptionLine } from '../services/pos-terminal.store';
 import {
   DiscountInfo,
   discountInfo,
@@ -47,13 +54,16 @@ import {
   MinPromoPrice,
   minPromoPriceForProduct,
 } from '../../promotions/services/promotion-pricing.util';
-import { DiningOrder, DiningOrderItem, lineTotal, lineTotalGross } from '../interfaces/dining.interface';
+import {
+  DiningOrder,
+  DiningOrderItem,
+  lineTotal,
+  lineTotalGross,
+} from '../interfaces/dining.interface';
 import { DinerPaymentAttempt, DinerPaymentMethod } from '../interfaces/diner.interface';
 import { VisibleInterval, startVisibleInterval } from '../../../core/realtime/visible-interval';
 import { RealtimeService } from '../../../core/realtime/realtime.service';
 import {
-  kitchenStatusClass,
-  kitchenStatusLabel,
   orderStatusClass,
   orderStatusLabel,
   puedeCancelarComensal,
@@ -107,21 +117,13 @@ const REFRESH_DEBOUNCE_MS = 250;
   // spec 066: `MoneyPipe` sale de aquí porque su único uso en esta plantilla era la
   // insignia por tipo (`🏷️ -{{ disc.amountOff | money }}`) que A-67 reemplaza por la
   // genérica. Los precios de la tarjeta usan `priceWithPrefix`/`priceLabel`.
-  imports: [
-    CartComponent,
-    ProductSelectComponent,
-    IconComponent,
-    MoneyPipe,
-    CartItemOptionsComponent,
-    CdkTrapFocus,
-  ],
+  imports: [CartComponent, ProductSelectComponent, IconComponent, MoneyPipe, CdkTrapFocus],
   template: `
     <div class="diner-theme min-h-screen bg-gray-50">
-
       <!-- Spec 077 (RF-005): confirmación de pago en tiempo real, sin recargar. -->
       @if (paymentConfirmed()) {
         <div
-          class="fixed top-0 inset-x-0 z-50 bg-green-600 text-white text-sm font-medium px-4 py-3 text-center shadow-md"
+          class="fixed top-0 inset-x-0 z-50 bg-green-600 text-white text-sm font-medium px-4 py-3 text-center"
           role="status"
         >
           ✓ Pago confirmado — ¡gracias!
@@ -153,7 +155,10 @@ const REFRESH_DEBOUNCE_MS = 250;
 
       <!-- Error -->
       @if (view() === 'error') {
-        <div class="flex flex-col items-center justify-center min-h-screen px-4 text-center" role="alert">
+        <div
+          class="flex flex-col items-center justify-center min-h-screen px-4 text-center"
+          role="alert"
+        >
           <div class="text-6xl mb-4" aria-hidden="true">🚫</div>
           <h1 class="text-xl font-bold text-gray-800">{{ errorMessage() }}</h1>
           <p class="text-gray-500 text-sm mt-2">Verifica que el código QR sea correcto.</p>
@@ -166,8 +171,14 @@ const REFRESH_DEBOUNCE_MS = 250;
            QR físico de la mesa. Pantalla estática: sin campo de nombre, menú, botón ni enlace hacia
            confirmName()/openSession() a propósito. -->
       @if (view() === 'exited') {
-        <div data-testid="vista-acceso-denegado" class="flex flex-col items-center justify-center min-h-screen px-4 py-12 text-center" style="background:#F4F6F9">
-          <div class="w-full max-w-md bg-white border border-gray-200 rounded-2xl shadow-lg p-8 flex flex-col items-center gap-5">
+        <div
+          data-testid="vista-acceso-denegado"
+          class="flex flex-col items-center justify-center min-h-screen px-4 py-12 text-center"
+          style="background:#F4F6F9"
+        >
+          <div
+            class="w-full max-w-md bg-white border border-gray-300 rounded-2xl p-8 flex flex-col items-center gap-5"
+          >
             @if (businessLogo()) {
               <img
                 [src]="businessLogo()"
@@ -186,8 +197,14 @@ const REFRESH_DEBOUNCE_MS = 250;
            vacía). SIEMPRE esta pantalla, sin historial, recibo ni botón alguno: la sesión quedó
            invalidada y solo un nuevo escaneo del QR crea una nueva. -->
       @if (view() === 'closed') {
-        <div data-testid="vista-cerrada" class="flex flex-col items-center justify-center min-h-screen px-4 py-12 text-center" style="background:#F4F6F9">
-          <div class="w-full max-w-md bg-white border border-gray-200 rounded-2xl shadow-lg p-8 flex flex-col items-center gap-5">
+        <div
+          data-testid="vista-cerrada"
+          class="flex flex-col items-center justify-center min-h-screen px-4 py-12 text-center"
+          style="background:#F4F6F9"
+        >
+          <div
+            class="w-full max-w-md bg-white border border-gray-300 rounded-2xl p-8 flex flex-col items-center gap-5"
+          >
             @if (businessLogo()) {
               <img
                 [src]="businessLogo()"
@@ -195,14 +212,18 @@ const REFRESH_DEBOUNCE_MS = 250;
                 class="w-24 h-20 rounded-xl object-contain"
               />
             }
-            <span class="w-16 h-16 rounded-full bg-emerald-50 text-emerald-600 grid place-items-center">
+            <span
+              class="w-16 h-16 rounded-full bg-emerald-50 text-emerald-600 grid place-items-center"
+            >
               <span class="w-8 h-8 block"><app-icon name="check-circle" /></span>
             </span>
             <div class="flex flex-col items-center gap-1.5">
               @if (businessName()) {
                 <p class="text-sm font-semibold text-gray-500">{{ businessName() }}</p>
               }
-              <h1 class="font-sora text-2xl font-semibold text-gray-900 tracking-tight">¡Gracias por tu visita! Esperamos verte pronto.</h1>
+              <h1 class="font-sora text-2xl font-semibold text-gray-900 tracking-tight">
+                ¡Gracias por tu visita! Esperamos verte pronto.
+              </h1>
             </div>
           </div>
         </div>
@@ -210,8 +231,13 @@ const REFRESH_DEBOUNCE_MS = 250;
 
       <!-- Name screen -->
       @if (view() === 'name') {
-        <div class="relative min-h-screen flex items-center justify-center px-4 pt-12 pb-16" style="background:#F4F6F9">
-          <div class="w-full max-w-md bg-white rounded-2xl shadow-lg border border-gray-200 p-8 flex flex-col items-center gap-6 text-center">
+        <div
+          class="relative min-h-screen flex items-center justify-center px-4 pt-12 pb-16"
+          style="background:#F4F6F9"
+        >
+          <div
+            class="w-full max-w-md bg-white rounded-2xl border border-gray-300 p-8 flex flex-col items-center gap-6 text-center"
+          >
             @if (businessLogo()) {
               <img
                 [src]="businessLogo()"
@@ -223,10 +249,16 @@ const REFRESH_DEBOUNCE_MS = 250;
             }
             <div class="flex flex-col items-center gap-2.5">
               <h1 class="font-sora text-2xl font-semibold text-gray-900 tracking-tight">
-                {{ businessName() ? 'Te damos la bienvenida a ' + businessName() + '.' : 'Te damos la bienvenida.' }}
+                {{
+                  businessName()
+                    ? 'Te damos la bienvenida a ' + businessName() + '.'
+                    : 'Te damos la bienvenida.'
+                }}
               </h1>
               @if (tableLabel()) {
-                <span class="inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1 rounded-full bg-violet-50 text-violet-700 border border-violet-200">
+                <span
+                  class="inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1 rounded-full bg-violet-50 text-violet-700 border border-violet-200"
+                >
                   <span class="w-3.5 h-3.5 block"><app-icon name="qr-code" /></span>
                   {{ tableLabel() }}
                 </span>
@@ -248,14 +280,19 @@ const REFRESH_DEBOUNCE_MS = 250;
                   [class.border-gray-300]="!nameError()"
                 />
                 @if (nameError()) {
-                  <p class="flex items-center gap-1.5 text-sm font-semibold text-red-600" role="alert">
+                  <p
+                    class="flex items-center gap-1.5 text-sm font-semibold text-red-600"
+                    role="alert"
+                  >
                     <span class="w-4 h-4 block"><app-icon name="triangle-alert" /></span>
                     Escribe tu nombre para continuar.
                   </p>
                 }
               </div>
               @if (errorMessage()) {
-                <p class="text-red-600 text-sm bg-red-50 px-3 py-2 rounded-lg" role="alert">{{ errorMessage() }}</p>
+                <p class="text-red-600 text-sm bg-red-50 px-3 py-2 rounded-lg" role="alert">
+                  {{ errorMessage() }}
+                </p>
               }
               <button
                 data-testid="confirmar-nombre"
@@ -270,42 +307,54 @@ const REFRESH_DEBOUNCE_MS = 250;
                    backend; esto solo evita ofrecer un formulario que de todos modos
                    sería rechazado). -->
               @if (legalDocument()) {
-                <p data-testid="aviso-legal" class="text-center text-xs leading-relaxed text-gray-400">
+                <p
+                  data-testid="aviso-legal"
+                  class="text-center text-xs leading-relaxed text-gray-400"
+                >
                   Al continuar, aceptas nuestro
                   <a
                     data-testid="aviso-legal-link"
                     [href]="'/legal/documento/' + legalDocument()!.id"
                     target="_blank"
                     class="font-semibold text-violet-700 hover:text-violet-800"
-                  >aviso legal</a>
+                    >aviso legal</a
+                  >
                   y el tratamiento de tus datos para la gestión de tu pedido.
                 </p>
               } @else {
-                <p data-testid="sin-documento-legal" class="text-center text-xs leading-relaxed text-amber-600">
-                  Este negocio todavía no tiene su aviso legal publicado; vuelve a intentarlo más tarde.
+                <p
+                  data-testid="sin-documento-legal"
+                  class="text-center text-xs leading-relaxed text-amber-600"
+                >
+                  Este negocio todavía no tiene su aviso legal publicado; vuelve a intentarlo más
+                  tarde.
                 </p>
               }
             </div>
           </div>
-          <p class="absolute left-0 right-0 bottom-4 text-center text-xs text-gray-400">Todos los derechos reservados · SkeiloPOS</p>
+          <p class="absolute left-0 right-0 bottom-4 text-center text-xs text-gray-400">
+            Todos los derechos reservados · SkeiloPOS
+          </p>
         </div>
       }
 
       <!-- Menu -->
       @if (view() === 'menu') {
         <!-- Top bar -->
-        <div class="bg-white border-b border-gray-200 sticky top-0 z-30">
+        <div class="bg-white border-b border-gray-300 sticky top-0 z-30">
           <div class="max-w-2xl mx-auto px-5 py-3 flex items-center justify-between gap-3">
             <div class="flex items-center gap-2.5 min-w-0">
               @if (businessLogo()) {
                 <img
                   [src]="businessLogo()"
                   [alt]="businessName() ?? ''"
-                  class="w-9 h-9 rounded-lg object-cover border border-gray-200 shrink-0"
+                  class="w-9 h-9 rounded-xl object-cover border border-gray-300 shrink-0"
                 />
               }
               <div class="min-w-0">
-                <p class="font-sora font-semibold text-lg text-gray-900 tracking-tight truncate">{{ tableLabel() }}</p>
+                <p class="font-sora font-semibold text-lg text-gray-900 tracking-tight truncate">
+                  {{ tableLabel() }}
+                </p>
                 <p class="text-sm text-gray-400 truncate">Hola, {{ customerName() }}</p>
               </div>
             </div>
@@ -324,7 +373,9 @@ const REFRESH_DEBOUNCE_MS = 250;
           @if (section() !== 'pedidos' && promotionAnnouncements().length > 0) {
             <div class="max-w-2xl mx-auto px-5 pb-3 space-y-2">
               @for (promo of promotionAnnouncements(); track promo.promotion_id) {
-                <div class="rounded-xl bg-violet-50 border border-violet-200 px-4 py-3 flex flex-col gap-1">
+                <div
+                  class="rounded-xl bg-violet-50 border border-violet-200 px-4 py-3 flex flex-col gap-1"
+                >
                   <p class="flex items-center gap-2 font-sora font-semibold text-violet-700">
                     <span class="w-4.5 h-4.5 block"><app-icon name="promotions" /></span>
                     {{ promo.promotion_name }}
@@ -343,14 +394,18 @@ const REFRESH_DEBOUNCE_MS = 250;
                para compartir su sticky top-0 en vez de calcular un desplazamiento.
                Las pestañas son de la carta; en "Mis pedidos" van el título de sección. -->
           @if (section() === 'pedidos') {
-            <div class="max-w-2xl mx-auto px-5 py-3 border-t border-gray-200">
-              <h1 class="font-sora text-lg font-semibold text-gray-900 tracking-tight">Mis pedidos</h1>
+            <div class="max-w-2xl mx-auto px-5 py-3 border-t border-gray-300">
+              <h1 class="font-sora text-xl font-bold text-gray-900 tracking-tight">Mis pedidos</h1>
             </div>
           } @else if (categories().length > 0) {
-            <div class="max-w-2xl mx-auto px-3 flex items-center gap-1 border-t border-b border-gray-200 overflow-x-auto">
+            <div
+              class="max-w-2xl mx-auto px-3 flex items-center gap-1 border-t border-b border-gray-300 overflow-x-auto"
+            >
               @if (searchOpen()) {
                 <div class="flex items-center gap-2 w-full py-2">
-                  <span class="w-5 h-5 block text-gray-400 shrink-0"><app-icon name="search" /></span>
+                  <span class="w-5 h-5 block text-gray-400 shrink-0"
+                    ><app-icon name="search"
+                  /></span>
                   <!-- type=text y no search: el navegador añade su propia ✕ y quedaban
                        dos aspas seguidas. inputmode conserva el teclado de búsqueda. El
                        foco se mueve desde el TS (afterNextRender) al abrir: el atributo
@@ -366,7 +421,11 @@ const REFRESH_DEBOUNCE_MS = 250;
                     aria-label="Buscar producto"
                     class="flex-1 min-w-0 py-1.5 text-sm bg-transparent rounded-md focus:outline-none focus-visible:ring-2 focus-visible:ring-violet-400"
                   />
-                  <button (click)="closeSearch()" aria-label="Cerrar búsqueda" class="dm-icon-btn shrink-0 w-8 h-8">
+                  <button
+                    (click)="closeSearch()"
+                    aria-label="Cerrar búsqueda"
+                    class="dm-icon-btn shrink-0 w-8 h-8"
+                  >
                     <span class="w-4 h-4 block"><app-icon name="close" /></span>
                   </button>
                 </div>
@@ -438,89 +497,96 @@ const REFRESH_DEBOUNCE_MS = 250;
             @if (section() === 'pedidos') {
               <div class="space-y-4">
                 @for (order of myOrders(); track order.id) {
-                  <div class="bg-white rounded-2xl border border-gray-200 p-4.5 flex flex-col gap-3.5">
-                    <div class="flex items-center justify-between gap-3">
-                      <span class="inline-flex items-center gap-1.5 text-xs font-bold px-2.5 py-1 rounded-full" [class]="statusClass(order)">
-                        <span class="w-3.5 h-3.5 block"><app-icon name="clock" /></span>
-                        {{ statusLabel(order) }}
-                      </span>
-                      <span class="text-sm text-gray-400 tabular-nums">{{ orderTime(order) }}</span>
+                  @let cancelled = order.status === 'cancelada';
+                  <div
+                    class="bg-white border border-gray-300 rounded-md p-4.5 flex flex-col gap-3.5"
+                  >
+                    <div class="flex items-center justify-between gap-2.5">
+                      <div class="flex items-center gap-2 min-w-0">
+                        <span
+                          class="text-xs font-bold px-2.5 py-1 rounded-md whitespace-nowrap"
+                          [class]="qrStatusClass(order)"
+                        >
+                          {{ statusLabel(order) }}
+                        </span>
+                        <span class="text-sm text-gray-500 truncate">{{
+                          qrStatusHint(order)
+                        }}</span>
+                      </div>
+                      <span class="text-sm text-gray-400 tabular-nums shrink-0">{{
+                        orderTime(order)
+                      }}</span>
                     </div>
 
-                    @if (order.status === 'pendiente') {
-                      <p class="text-sm text-violet-600">
-                        Esperando a que el personal lo reciba.
-                      </p>
-                    } @else if (order.status === 'confirmado') {
-                      <p class="text-sm text-sky-600">
-                        El personal ya recibió tu pedido y pronto empieza a prepararlo.
-                      </p>
-                    }
-
-                    <ul class="flex flex-col divide-y divide-gray-200">
+                    <ul class="flex flex-col divide-y divide-gray-100">
                       @for (item of order.items ?? []; track item.id) {
-                        <!-- Misma fila que la terminal del mesero
-                             (pos-order-panel.component.ts): insignia de
-                             cantidad + nombre/variante en pastillas + precio
-                             unitario debajo del nombre + "qty × unitario"
-                             debajo del importe + insignia de promo -- para
-                             que el comensal vea exactamente lo mismo que
-                             cocina/caja, en vez de una línea plana propia de
-                             esta pantalla. -->
                         @let parts = splitVariantLabel(variantLabel(item.product_variant_id));
                         @let promo = itemPromo(item);
+                        @let optionsText = optionsSummary(item);
                         <li class="flex items-start gap-3 py-3.5 first:pt-0">
                           <div
-                            class="shrink-0 w-11 h-11 rounded-xl bg-violet-50 text-violet-700 flex items-center justify-center text-sm font-bold"
+                            class="shrink-0 w-9 h-9 rounded-full bg-gray-100 flex items-center justify-center text-sm font-bold"
+                            [class]="cancelled ? 'text-gray-400' : 'text-gray-500'"
                           >
                             {{ item.quantity }}x
                           </div>
                           <div class="flex-1 min-w-0 space-y-1.5">
-                            <div class="flex items-start justify-between gap-2">
+                            <div class="flex items-start justify-between gap-3">
                               <div class="min-w-0">
-                                <div class="flex items-center gap-1.5 flex-wrap">
-                                  <span class="font-semibold text-gray-900 text-base">{{ parts.product }}</span>
-                                  @if (parts.variant) {
-                                    <span class="bg-gray-100 text-gray-600 text-xs font-semibold px-2 py-0.5 rounded-md">
-                                      {{ parts.variant }}
-                                    </span>
-                                  }
-                                  @if (promo) {
-                                    <span class="bg-red-100 text-red-600 text-[10px] font-bold px-1.5 py-0.5 rounded-full whitespace-nowrap">
-                                      {{ promo.badge }} Promoción
-                                    </span>
-                                  }
-                                </div>
-                                <div class="text-xs text-gray-400">{{ item.unit_price | money }} c/u</div>
+                                <p
+                                  class="font-semibold text-base truncate"
+                                  [class]="cancelled ? 'text-gray-400' : 'text-gray-900'"
+                                >
+                                  {{ parts.product }}
+                                </p>
+                                <p
+                                  class="text-sm truncate"
+                                  [class]="cancelled ? 'text-gray-400' : 'text-gray-500'"
+                                >
+                                  {{ parts.variant }}{{ optionsText ? ' · ' + optionsText : '' }}
+                                </p>
                               </div>
                               <div class="text-right shrink-0">
-                                @if (promo) {
-                                  <div class="font-sora font-bold text-red-600 text-base tabular-nums">{{ itemLineTotal(item) | money }}</div>
+                                @if (cancelled) {
+                                  <div
+                                    class="font-sora font-bold text-base tabular-nums text-gray-400 line-through"
+                                  >
+                                    {{ itemLineTotal(item) | money }}
+                                  </div>
+                                } @else if (promo) {
+                                  <div
+                                    class="font-sora font-bold text-red-600 text-base tabular-nums"
+                                  >
+                                    {{ itemLineTotal(item) | money }}
+                                  </div>
                                 } @else {
-                                  <div class="font-sora font-semibold text-gray-900 text-base tabular-nums">{{ itemLineTotal(item) | money }}</div>
-                                }
-                                <div class="text-xs text-gray-400 tabular-nums">{{ item.quantity }} × {{ item.unit_price | money }}</div>
-                                @if (itemAddons(item) > 0) {
-                                  <!-- spec 089 (A-94): los adicionales se cobran una vez por línea. -->
-                                  <div class="text-xs text-gray-400 tabular-nums">+ {{ itemAddons(item) | money }} adicionales</div>
+                                  <div
+                                    class="font-sora font-bold text-base tabular-nums text-gray-900"
+                                  >
+                                    {{ itemLineTotal(item) | money }}
+                                  </div>
                                 }
                               </div>
                             </div>
-                            @if (promo) {
+                            @if (promo && !cancelled) {
                               <div class="flex items-center gap-1.5 flex-wrap">
-                                <span class="line-through text-xs text-gray-400 tabular-nums">{{ itemOriginalLineTotal(item) | money }}</span>
+                                <span class="line-through text-xs text-gray-400 tabular-nums">{{
+                                  itemOriginalLineTotal(item) | money
+                                }}</span>
                                 <span
-                                  class="inline-flex items-center gap-1 bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-semibold px-2 py-0.5 rounded-full"
+                                  class="inline-flex items-center gap-1 bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-semibold px-2 py-0.5 rounded-md"
                                 >
                                   <span class="w-3.5 h-3.5 block"><app-icon name="check" /></span>
                                   Ahorras {{ promo.savings | money }}
                                 </span>
                               </div>
                             }
-                            <app-cart-item-options [options]="itemOptionLines(item)" [notes]="item.notes ?? null" />
-                            @if (item.estado_cocina !== 'cancelado') {
-                              <span class="inline-block px-2 py-0.5 rounded-full text-xs" [class]="kitchenClass(item)">
-                                {{ kitchenLabel(item) }}
+                            @if (item.notes && !cancelled) {
+                              <span
+                                class="inline-flex items-center gap-1.5 bg-amber-50 text-amber-700 border border-amber-200 text-xs font-semibold px-2.5 py-1 rounded-md w-fit"
+                              >
+                                <span class="w-3.5 h-3.5 block"><app-icon name="tags" /></span>
+                                {{ item.notes }}
                               </span>
                             }
                           </div>
@@ -528,9 +594,16 @@ const REFRESH_DEBOUNCE_MS = 250;
                       }
                     </ul>
 
-                    <div class="flex items-center justify-between pt-3 border-t border-gray-200">
-                      <span class="font-semibold text-gray-900">Total</span>
-                      <span class="font-sora font-bold text-xl text-gray-900 tabular-nums">{{ orderTotal(order) | money }}</span>
+                    <div class="flex items-center justify-between pt-3 border-t border-gray-300">
+                      <span class="text-xs font-bold tracking-wide text-gray-400 uppercase"
+                        >Total</span
+                      >
+                      <span
+                        class="font-sora font-bold text-xl tabular-nums"
+                        [class]="cancelled ? 'text-gray-400 line-through' : 'text-gray-900'"
+                      >
+                        {{ orderTotal(order) | money }}
+                      </span>
                     </div>
 
                     <!-- Pago (spec 024/025): solo aplica mientras la orden sigue
@@ -540,13 +613,18 @@ const REFRESH_DEBOUNCE_MS = 250;
                          este cambio (research.md spec 025, Decisión 7), que no
                          tiene ningún camino de UI para resolverlo aquí. -->
                     @if (order.status === 'pendiente' && order.current_payment_attempt) {
-                      <div class="pt-3 border-t border-gray-200">
+                      <div class="pt-3 border-t border-gray-300">
                         @if (order.current_payment_attempt.cash_amount != null) {
                           <!-- spec 130 (FR-008): desglose de pago mixto — cada
                                porción confirma por su lado; "Pago confirmado"
                                solo aplica cuando AMBAS ya están resueltas. -->
-                          @if (order.current_payment_attempt.status === 'confirmado' && order.current_payment_attempt.cash_confirmed_at) {
-                            <p class="flex items-center justify-center gap-1.5 text-sm text-emerald-700 font-medium text-center">
+                          @if (
+                            order.current_payment_attempt.status === 'confirmado' &&
+                            order.current_payment_attempt.cash_confirmed_at
+                          ) {
+                            <p
+                              class="flex items-center justify-center gap-1.5 text-sm text-emerald-700 font-medium text-center"
+                            >
                               <span class="w-4 h-4 block"><app-icon name="check-circle" /></span>
                               Pago confirmado — Pago mixto
                             </p>
@@ -565,33 +643,52 @@ const REFRESH_DEBOUNCE_MS = 250;
                           } @else {
                             <div class="flex flex-col gap-1.5">
                               @if (order.current_payment_attempt.cash_confirmed_at) {
-                                <p class="flex items-center justify-center gap-1.5 text-sm text-emerald-700 text-center">
-                                  <span class="w-4 h-4 block"><app-icon name="check-circle" /></span>
-                                  {{ order.current_payment_attempt.cash_amount | money }} en efectivo — confirmado
+                                <p
+                                  class="flex items-center justify-center gap-1.5 text-sm text-emerald-700 text-center"
+                                >
+                                  <span class="w-4 h-4 block"
+                                    ><app-icon name="check-circle"
+                                  /></span>
+                                  {{ order.current_payment_attempt.cash_amount | money }} en
+                                  efectivo — confirmado
                                 </p>
                               } @else {
-                                <p class="flex items-center justify-center gap-1.5 text-sm text-amber-700 text-center">
+                                <p
+                                  class="flex items-center justify-center gap-1.5 text-sm text-amber-700 text-center"
+                                >
                                   <span class="w-4 h-4 block"><app-icon name="wallet" /></span>
-                                  {{ order.current_payment_attempt.cash_amount | money }} en efectivo — pendiente al recibir
+                                  {{ order.current_payment_attempt.cash_amount | money }} en
+                                  efectivo — pendiente al recibir
                                 </p>
                               }
                               @if (order.current_payment_attempt.status === 'confirmado') {
-                                <p class="flex items-center justify-center gap-1.5 text-sm text-emerald-700 text-center">
-                                  <span class="w-4 h-4 block"><app-icon name="check-circle" /></span>
-                                  {{ order.current_payment_attempt.transfer_amount | money }} por transferencia — verificado
+                                <p
+                                  class="flex items-center justify-center gap-1.5 text-sm text-emerald-700 text-center"
+                                >
+                                  <span class="w-4 h-4 block"
+                                    ><app-icon name="check-circle"
+                                  /></span>
+                                  {{ order.current_payment_attempt.transfer_amount | money }} por
+                                  transferencia — verificado
                                 </p>
                               } @else {
-                                <p class="flex items-center justify-center gap-1.5 text-sm text-amber-700 text-center">
+                                <p
+                                  class="flex items-center justify-center gap-1.5 text-sm text-amber-700 text-center"
+                                >
                                   <span class="w-4 h-4 block"><app-icon name="clock" /></span>
-                                  {{ order.current_payment_attempt.transfer_amount | money }} por transferencia — en verificación
+                                  {{ order.current_payment_attempt.transfer_amount | money }} por
+                                  transferencia — en verificación
                                 </p>
                               }
                             </div>
                           }
                         } @else if (order.current_payment_attempt.status === 'confirmado') {
-                          <p class="flex items-center justify-center gap-1.5 text-sm text-emerald-700 font-medium text-center">
+                          <p
+                            class="flex items-center justify-center gap-1.5 text-sm text-emerald-700 font-medium text-center"
+                          >
                             <span class="w-4 h-4 block"><app-icon name="check-circle" /></span>
-                            Pago confirmado — {{ order.current_payment_attempt.payment_method_name }}
+                            Pago confirmado —
+                            {{ order.current_payment_attempt.payment_method_name }}
                           </p>
                         } @else if (order.current_payment_attempt.status === 'rechazado') {
                           <div class="text-center">
@@ -606,12 +703,16 @@ const REFRESH_DEBOUNCE_MS = 250;
                             </button>
                           </div>
                         } @else if (order.current_payment_attempt.is_cash) {
-                          <p class="flex items-center justify-center gap-1.5 text-sm text-amber-700 text-center">
+                          <p
+                            class="flex items-center justify-center gap-1.5 text-sm text-amber-700 text-center"
+                          >
                             <span class="w-4 h-4 block"><app-icon name="wallet" /></span>
                             Vas a pagar en efectivo — el personal confirmará al recibirlo.
                           </p>
                         } @else if (order.current_payment_attempt.receipt_file_url) {
-                          <p class="flex items-center justify-center gap-1.5 text-sm text-amber-700 text-center">
+                          <p
+                            class="flex items-center justify-center gap-1.5 text-sm text-amber-700 text-center"
+                          >
                             <span class="w-4 h-4 block"><app-icon name="upload" /></span>
                             Comprobante enviado — esperando revisión del personal.
                           </p>
@@ -630,7 +731,7 @@ const REFRESH_DEBOUNCE_MS = 250;
                       <button
                         (click)="cancelOrder(order)"
                         [disabled]="cancelling() === order.id"
-                        class="w-full h-10 text-sm font-semibold text-red-600 border border-red-200 rounded-xl hover:bg-red-50 disabled:opacity-40 transition-colors"
+                        class="w-full h-11 text-sm font-semibold text-red-600 border border-red-200 rounded-md hover:bg-red-50 disabled:opacity-40 transition-colors"
                       >
                         {{ cancelling() === order.id ? 'Cancelando...' : 'Cancelar pedido' }}
                       </button>
@@ -638,7 +739,9 @@ const REFRESH_DEBOUNCE_MS = 250;
                   </div>
                 } @empty {
                   <!-- Un panel se cerraba con la ✕; una página necesita su propia salida. -->
-                  <div class="text-center py-16 border border-dashed border-gray-300 rounded-xl text-gray-400">
+                  <div
+                    class="text-center py-16 border border-dashed border-gray-300 rounded-xl text-gray-400"
+                  >
                     <p class="font-medium">Aún no has enviado pedidos</p>
                     <button
                       (click)="goToSection('carta')"
@@ -652,18 +755,19 @@ const REFRESH_DEBOUNCE_MS = 250;
                 @if (orderError()) {
                   <p class="text-xs text-red-600 text-center" role="alert">{{ orderError() }}</p>
                 }
-                @if (myOrders().length > 0) {
-                  <p class="text-xs text-gray-400 text-center pt-2">Se actualiza solo cada pocos segundos 🍨</p>
-                }
               </div>
             } @else if (categories().length === 0) {
               <div class="text-center py-16">
-                <span class="w-12 h-12 text-gray-300 mx-auto mb-4 block" aria-hidden="true"><app-icon name="package" /></span>
+                <span class="w-12 h-12 text-gray-300 mx-auto mb-4 block" aria-hidden="true"
+                  ><app-icon name="package"
+                /></span>
                 <p class="text-gray-600 font-medium">El menú no tiene productos disponibles</p>
               </div>
             } @else if (visibleProducts().length === 0) {
               <div class="text-center py-16">
-                <span class="w-12 h-12 text-gray-300 mx-auto mb-4 block" aria-hidden="true"><app-icon name="search" /></span>
+                <span class="w-12 h-12 text-gray-300 mx-auto mb-4 block" aria-hidden="true"
+                  ><app-icon name="search"
+                /></span>
                 <p class="text-gray-600 font-medium">
                   <span [textContent]="emptyCatalogMessage()"></span>
                 </p>
@@ -680,9 +784,11 @@ const REFRESH_DEBOUNCE_MS = 250;
                     (click)="openProduct(product)"
                     [disabled]="isProductSoldOut(product)"
                     [attr.aria-disabled]="isProductSoldOut(product) ? 'true' : null"
-                    class="text-left bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden hover:border-violet-300 hover:shadow-md active:scale-[0.98] transition-all disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:border-gray-100 disabled:hover:shadow-sm disabled:active:scale-100"
+                    class="text-left bg-white rounded-lg border border-gray-300 overflow-hidden hover:border-violet-300 active:scale-[0.98] transition-all disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:border-gray-300 disabled:active:scale-100"
                   >
-                    <div class="relative w-full aspect-square bg-violet-50 flex items-center justify-center text-4xl overflow-hidden">
+                    <div
+                      class="relative w-full aspect-square bg-violet-50 flex items-center justify-center text-4xl overflow-hidden"
+                    >
                       <!-- spec 093 (escenario 6): sigue visible, atenuado, sin poder
                            agregarse al carrito. spec 148: mismo trato para marca
                            manual y agotado por inventario (FR-012). -->
@@ -699,33 +805,47 @@ const REFRESH_DEBOUNCE_MS = 250;
                              sin emoji — mismo patrón que design/Bienvenida QR.dc.html. -->
                         <span
                           data-testid="promo-badge"
-                          class="dm-badge dm-badge-promo absolute top-2 right-2 shadow-sm"
+                          class="dm-badge dm-badge-promo absolute top-2 right-2"
                         >
                           Promo
                         </span>
                       }
                       @if (product.image_url) {
-                        <img [src]="product.image_url" [alt]="product.name" class="w-full h-full object-cover" />
+                        <img
+                          [src]="product.image_url"
+                          [alt]="product.name"
+                          class="w-full h-full object-cover"
+                        />
                       } @else {
                         <span class="w-10 h-10 text-gray-300"><app-icon name="image-off" /></span>
                       }
                     </div>
                     <div class="p-3">
-                      <p class="font-semibold text-gray-900 text-sm leading-tight">{{ product.name }}</p>
+                      <p class="font-semibold text-gray-900 text-sm leading-tight">
+                        {{ product.name }}
+                      </p>
                       @if (product.description) {
-                        <p class="text-xs text-gray-400 mt-0.5 line-clamp-2">{{ product.description }}</p>
+                        <p class="text-xs text-gray-400 mt-0.5 line-clamp-2">
+                          {{ product.description }}
+                        </p>
                       }
                       @if (productDiscount(product); as disc) {
                         <p class="mt-1.5 flex items-center gap-1.5 flex-wrap">
-                          <span class="text-gray-400 text-xs line-through">{{ priceWithPrefix(product, disc.original) }}</span>
-                          <span class="text-violet-600 font-bold text-sm">{{ priceWithPrefix(product, disc.discounted) }}</span>
+                          <span class="text-gray-400 text-xs line-through">{{
+                            priceWithPrefix(product, disc.original)
+                          }}</span>
+                          <span class="text-violet-600 font-bold text-sm">{{
+                            priceWithPrefix(product, disc.discounted)
+                          }}</span>
                         </p>
                       } @else if (minPromoPrice(product); as promo) {
                         <p class="text-violet-600 font-bold text-sm mt-1.5">
                           {{ promo.isMinimum ? 'Desde ' : '' }}{{ promo.displayText }}
                         </p>
                       } @else {
-                        <p class="text-violet-600 font-bold text-sm mt-1.5">{{ priceLabel(product) }}</p>
+                        <p class="text-violet-600 font-bold text-sm mt-1.5">
+                          {{ priceLabel(product) }}
+                        </p>
                       }
                     </div>
                   </button>
@@ -736,7 +856,7 @@ const REFRESH_DEBOUNCE_MS = 250;
 
           <!-- Cart (desktop). top-32: la cabecera creció con la fila de categorías. -->
           <div class="hidden md:block w-80 shrink-0 sticky top-32">
-            <div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-5 min-h-64">
+            <div class="bg-white rounded-2xl border border-gray-300 p-5 min-h-64">
               <app-cart
                 [error]="orderError()"
                 (submitOrder)="sendOrder()"
@@ -770,24 +890,34 @@ const REFRESH_DEBOUNCE_MS = 250;
 
         <!-- Barra inferior. z-30: por debajo de overlays (z-40) y paneles (z-50), para
              no quedar flotando sobre un panel abierto. -->
-        <nav class="fixed bottom-0 left-0 right-0 bg-white border-t border-gray-200 z-30">
+        <nav class="fixed bottom-0 left-0 right-0 bg-white border-t border-gray-300 z-30">
           <div class="max-w-2xl mx-auto grid grid-cols-4 md:grid-cols-3">
-            <button (click)="goHome()"
+            <button
+              (click)="goHome()"
               class="flex flex-col items-center gap-1 h-16 justify-center transition-colors"
-              [class]="section() === 'carta' ? 'text-violet-700' : 'text-gray-500 hover:text-violet-700'">
+              [class]="
+                section() === 'carta' ? 'text-violet-700' : 'text-gray-500 hover:text-violet-700'
+              "
+            >
               <span class="w-[22px] h-[22px] block"><app-icon name="home" /></span>
               <span class="text-[11px] font-semibold">Inicio</span>
             </button>
 
             <!-- Siempre presente, con globito solo si hay pedidos: un destino de
                  navegación que aparece y desaparece desconcierta. -->
-            <button (click)="goToSection('pedidos')"
+            <button
+              (click)="goToSection('pedidos')"
               class="relative flex flex-col items-center gap-1 h-16 justify-center transition-colors"
-              [class]="section() === 'pedidos' ? 'text-violet-700' : 'text-gray-500 hover:text-violet-700'">
+              [class]="
+                section() === 'pedidos' ? 'text-violet-700' : 'text-gray-500 hover:text-violet-700'
+              "
+            >
               <span class="relative">
                 <span class="w-[22px] h-[22px] block"><app-icon name="receipt" /></span>
                 @if (myOrders().length > 0) {
-                  <span class="absolute -top-1.5 -right-2 min-w-4 h-4 px-1 bg-violet-700 text-white text-[10px] font-bold rounded-full flex items-center justify-center">
+                  <span
+                    class="absolute -top-1.5 -right-2 min-w-4 h-4 px-1 bg-violet-700 text-white text-[10px] font-bold rounded-full flex items-center justify-center"
+                  >
                     {{ myOrders().length }}
                   </span>
                 }
@@ -796,11 +926,16 @@ const REFRESH_DEBOUNCE_MS = 250;
             </button>
 
             <!-- En md+ el carrito ya está fijo en la columna lateral. -->
-            <button (click)="openCartDrawer()" class="md:hidden relative flex flex-col items-center gap-1 h-16 justify-center text-gray-500 hover:text-violet-700 transition-colors">
+            <button
+              (click)="openCartDrawer()"
+              class="md:hidden relative flex flex-col items-center gap-1 h-16 justify-center text-gray-500 hover:text-violet-700 transition-colors"
+            >
               <span class="relative">
                 <span class="w-[22px] h-[22px] block"><app-icon name="cart" /></span>
                 @if (cart.count() > 0) {
-                  <span class="absolute -top-1.5 -right-2 min-w-4 h-4 px-1 bg-violet-700 text-white text-[10px] font-bold rounded-full flex items-center justify-center">
+                  <span
+                    class="absolute -top-1.5 -right-2 min-w-4 h-4 px-1 bg-violet-700 text-white text-[10px] font-bold rounded-full flex items-center justify-center"
+                  >
                     {{ cart.count() }}
                   </span>
                 }
@@ -808,14 +943,16 @@ const REFRESH_DEBOUNCE_MS = 250;
               <span class="text-[11px] font-semibold">Carrito</span>
             </button>
 
-            <button (click)="confirmExit()" class="flex flex-col items-center gap-1 h-16 justify-center text-gray-500 hover:text-violet-700 transition-colors">
+            <button
+              (click)="confirmExit()"
+              class="flex flex-col items-center gap-1 h-16 justify-center text-gray-500 hover:text-violet-700 transition-colors"
+            >
               <span class="w-[22px] h-[22px] block"><app-icon name="exit" /></span>
               <span class="text-[11px] font-semibold">Salir</span>
             </button>
           </div>
         </nav>
       }
-
 
       <!-- Product selection modal -->
       @if (selectedProduct()) {
@@ -858,18 +995,17 @@ const REFRESH_DEBOUNCE_MS = 250;
           (keydown.escape)="closeExitBlocked()"
           class="dm-modal-backdrop flex items-end sm:items-center justify-center p-0 sm:p-4"
         >
-          <div class="dm-modal-sheet w-full max-w-sm p-6 flex flex-col items-center gap-4 text-center">
-            <span class="w-14 h-14 rounded-full bg-amber-50 text-amber-600 grid place-items-center"><span class="w-7 h-7 block"><app-icon name="wallet" /></span></span>
+          <div
+            class="dm-modal-sheet w-full max-w-sm p-6 flex flex-col items-center gap-4 text-center"
+          >
+            <span class="w-14 h-14 rounded-full bg-amber-50 text-amber-600 grid place-items-center"
+              ><span class="w-7 h-7 block"><app-icon name="wallet" /></span
+            ></span>
             <h2 class="font-sora text-lg font-semibold text-gray-900">Tienes un pago pendiente.</h2>
             <p class="text-sm text-gray-500">
               Para salir, dirígete a la caja. Si no deseas llevar tu pedido, indícalo allí.
             </p>
-            <button
-              (click)="closeExitBlocked()"
-              class="w-full dm-btn-primary"
-            >
-              Entendido
-            </button>
+            <button (click)="closeExitBlocked()" class="w-full dm-btn-primary">Entendido</button>
           </div>
         </div>
       }
@@ -888,13 +1024,17 @@ const REFRESH_DEBOUNCE_MS = 250;
           class="dm-modal-backdrop flex items-end sm:items-center justify-center p-0 sm:p-4"
         >
           <div class="dm-modal-sheet w-full max-w-sm">
-            <div class="flex items-center justify-between px-5 py-4 border-b border-gray-100">
+            <div class="flex items-center justify-between px-5 py-4 border-b border-gray-300">
               <h2 class="text-base font-semibold text-gray-900">¿Cómo vas a pagar?</h2>
-              <button (click)="closePayment()" aria-label="Cerrar" class="dm-icon-btn w-9 h-9">✕</button>
+              <button (click)="closePayment()" aria-label="Cerrar" class="dm-icon-btn w-9 h-9">
+                ✕
+              </button>
             </div>
             <div class="px-5 py-4 space-y-4 max-h-[70vh] overflow-y-auto">
               @if (paymentError()) {
-                <p class="text-xs text-red-600 bg-red-50 px-3 py-2 rounded-lg" role="alert">{{ paymentError() }}</p>
+                <p class="text-xs text-red-600 bg-red-50 px-3 py-2 rounded-lg" role="alert">
+                  {{ paymentError() }}
+                </p>
               }
 
               @if (!activeAttempt()) {
@@ -907,7 +1047,7 @@ const REFRESH_DEBOUNCE_MS = 250;
                       <button
                         (click)="choosePaymentMethod(order, m)"
                         [disabled]="paymentSubmitting()"
-                        class="w-full flex items-center gap-2 px-3 py-2.5 border border-gray-200 rounded-xl text-sm font-medium text-gray-700 hover:border-emerald-400 hover:bg-emerald-50 disabled:opacity-40 transition-colors text-left"
+                        class="w-full flex items-center gap-2 px-3 py-2.5 border border-gray-300 rounded-2xl text-sm font-medium text-gray-700 hover:border-emerald-400 hover:bg-emerald-50 disabled:opacity-40 transition-colors text-left"
                       >
                         {{ m.is_cash ? '💵' : '📲' }} {{ m.name }}
                       </button>
@@ -928,8 +1068,8 @@ const REFRESH_DEBOUNCE_MS = 250;
                   </div>
                 }
                 <p class="text-xs text-gray-500">
-                  Muestra el comprobante desde la app de tu banco al cajero cuando te entreguen
-                  el pedido.
+                  Muestra el comprobante desde la app de tu banco al cajero cuando te entreguen el
+                  pedido.
                 </p>
                 <button
                   type="button"
@@ -947,7 +1087,6 @@ const REFRESH_DEBOUNCE_MS = 250;
           </div>
         </div>
       }
-
     </div>
   `,
 })
@@ -1034,7 +1173,9 @@ export class PublicMenuComponent implements OnInit, OnDestroy, AvailabilityTarge
   /** spec 081: si `selectedProduct` se abrió desde la pestaña "Promociones" (foto fija al abrir). */
   readonly selectedProductFromPromotions = signal(false);
   /** spec 081 (research.md D5): cuántas unidades ya hay en el carrito para una variante+opciones, al momento de abrir el modal. */
-  readonly selectedProductExistingQtyFor = signal<(variantId: string, optionKey: string) => number>(() => 0);
+  readonly selectedProductExistingQtyFor = signal<(variantId: string, optionKey: string) => number>(
+    () => 0,
+  );
   readonly cartDrawerOpen = signal(false);
   readonly orderError = signal<string | null>(null);
 
@@ -1091,7 +1232,11 @@ export class PublicMenuComponent implements OnInit, OnDestroy, AvailabilityTarge
     const options: ChosenMenuOption[] = [];
     let missing = 0;
     for (const sel of line.optionSelections) {
-      let match: { option: MenuOption; groupName: string; selectionMode: OptionGroupSelectionMode } | null = null;
+      let match: {
+        option: MenuOption;
+        groupName: string;
+        selectionMode: OptionGroupSelectionMode;
+      } | null = null;
       for (const group of variant.option_groups) {
         const option = group.options.find((o) => o.id === sel.optionId);
         if (option) {
@@ -1121,7 +1266,14 @@ export class PublicMenuComponent implements OnInit, OnDestroy, AvailabilityTarge
     return {
       product,
       stale,
-      selection: { product, variant, options, toppings, quantity: line.quantity, notes: line.notes },
+      selection: {
+        product,
+        variant,
+        options,
+        toppings,
+        quantity: line.quantity,
+        notes: line.notes,
+      },
     };
   });
 
@@ -1218,7 +1370,8 @@ export class PublicMenuComponent implements OnInit, OnDestroy, AvailabilityTarge
     if (this.activeCategoryId() === this.promotionsTabId) {
       return 'No hay promociones activas en este momento.';
     }
-    if (this.searchOpen() && this.search()) return `Ningún producto coincide con «${this.search()}»`;
+    if (this.searchOpen() && this.search())
+      return `Ningún producto coincide con «${this.search()}»`;
     return 'Esta categoría no tiene productos disponibles';
   });
 
@@ -1444,7 +1597,10 @@ export class PublicMenuComponent implements OnInit, OnDestroy, AvailabilityTarge
     if (product.variants.length === 0) return null;
     const cheapest = product.variants.reduce(
       (min, v) =>
-        effectivePrice(v.price, v.discounted_price) < effectivePrice(min.price, min.discounted_price) ? v : min,
+        effectivePrice(v.price, v.discounted_price) <
+        effectivePrice(min.price, min.discounted_price)
+          ? v
+          : min,
       product.variants[0],
     );
     return discountInfo(cheapest.price, cheapest.discounted_price, cheapest.discount_kind);
@@ -1548,10 +1704,7 @@ export class PublicMenuComponent implements OnInit, OnDestroy, AvailabilityTarge
     this.searchOpen.set(true);
     // `autofocus` no es idiomático en Angular ni fiable entre navegadores; se
     // mueve el foco a mano una vez el `@if (searchOpen())` ya pintó el input.
-    afterNextRender(
-      () => this.searchInputRef?.nativeElement.focus(),
-      { injector: this.injector },
-    );
+    afterNextRender(() => this.searchInputRef?.nativeElement.focus(), { injector: this.injector });
   }
 
   /** Cierra el buscador y limpia: reabrirlo con el texto anterior desconcierta. */
@@ -1670,7 +1823,9 @@ export class PublicMenuComponent implements OnInit, OnDestroy, AvailabilityTarge
         const detalle = adjusted
           .map((a) => `${a.option_name} de ${a.previous_quantity} a ${a.new_quantity}`)
           .join(', ');
-        this.orderError.set(`Se ajustó la cantidad de: ${detalle} (nuevo límite por la cantidad de producto).`);
+        this.orderError.set(
+          `Se ajustó la cantidad de: ${detalle} (nuevo límite por la cantidad de producto).`,
+        );
       }
     } catch (err) {
       this.showCartError(err);
@@ -1715,12 +1870,49 @@ export class PublicMenuComponent implements OnInit, OnDestroy, AvailabilityTarge
     return orderStatusClass(order.status);
   }
 
-  kitchenLabel(item: DiningOrderItem): string {
-    return kitchenStatusLabel(item.estado_cocina);
+  /**
+   * Colores de la insignia de estado solo para "Mis pedidos" (rediseño a
+   * pedido del usuario, calcado de una referencia visual): ámbar/cian/verde/
+   * rojo según avanza el pedido, en vez de la paleta violeta/gris que usa
+   * `orderStatusClass()` en el resto de pantallas (panel del mesero, caja…).
+   * Deliberadamente no toca `order-status.util.ts` -- esas otras pantallas no
+   * forman parte de este rediseño y comparten ese archivo.
+   */
+  private static readonly QR_STATUS_CLASSES: Record<DiningOrder['status'], string> = {
+    pendiente: 'bg-amber-100 text-amber-700 uppercase',
+    confirmado: 'bg-sky-100 text-sky-700 uppercase',
+    entregada: 'bg-green-100 text-green-700 uppercase',
+    cancelada: 'bg-red-100 text-red-600 uppercase',
+  };
+
+  qrStatusClass(order: DiningOrder): string {
+    return (
+      PublicMenuComponent.QR_STATUS_CLASSES[order.status] ?? 'bg-gray-100 text-gray-500 uppercase'
+    );
   }
 
-  kitchenClass(item: DiningOrderItem): string {
-    return kitchenStatusClass(item.estado_cocina);
+  /** Frase corta junto a la insignia de estado, propia de esta pantalla. */
+  qrStatusHint(order: DiningOrder): string {
+    switch (order.status) {
+      case 'pendiente':
+        return 'Esperando al personal';
+      case 'confirmado':
+        return 'El personal ya recibió tu pedido';
+      case 'entregada':
+        return 'Tu pedido fue entregado';
+      case 'cancelada':
+        return 'Este pedido fue cancelado';
+      default:
+        return '';
+    }
+  }
+
+  /** Resumen en texto plano de las opciones elegidas (p. ej. "Gomitas"), para la línea de variante. */
+  optionsSummary(item: DiningOrderItem): string {
+    return this.itemOptionLines(item)
+      .map((o) => o.text)
+      .filter(Boolean)
+      .join(', ');
   }
 
   async cancelOrder(order: DiningOrder): Promise<void> {
@@ -1778,7 +1970,9 @@ export class PublicMenuComponent implements OnInit, OnDestroy, AvailabilityTarge
       try {
         this.paymentMethods.set(await this.api.getPaymentMethods());
       } catch (err) {
-        this.paymentError.set(this.api.extractError(err, 'No se pudieron cargar los métodos de pago.'));
+        this.paymentError.set(
+          this.api.extractError(err, 'No se pudieron cargar los métodos de pago.'),
+        );
       }
     }
   }
@@ -1812,7 +2006,6 @@ export class PublicMenuComponent implements OnInit, OnDestroy, AvailabilityTarge
       this.paymentSubmitting.set(false);
     }
   }
-
 
   /**
    * Salida del comensal.
@@ -1862,17 +2055,24 @@ export class PublicMenuComponent implements OnInit, OnDestroy, AvailabilityTarge
   itemOptionLines(item: DiningOrderItem): CartOptionLine[] {
     const lk = this.lookup();
     return (item.options ?? [])
-      .map((o): CartOptionLine => ({
-        groupLabel: lk.optionGroupLabel(o.option_id),
-        text: lk.optionLabelWithQuantity(o.option_id, o.quantity ?? 1),
-      }))
+      .map(
+        (o): CartOptionLine => ({
+          groupLabel: lk.optionGroupLabel(o.option_id),
+          text: lk.optionLabelWithQuantity(o.option_id, o.quantity ?? 1),
+        }),
+      )
       .filter((o) => o.text);
   }
 
   /** Hora del pedido en la zona del NEGOCIO, no en la del dispositivo del comensal (spec 138, FR-008). El idioma
    *  sigue siendo el del dispositivo (`[]`), como antes. */
   orderTime(order: DiningOrder): string {
-    return formatInZone(order.created_at, this.businessTimezone(), { hour: '2-digit', minute: '2-digit' }, []);
+    return formatInZone(
+      order.created_at,
+      this.businessTimezone(),
+      { hour: '2-digit', minute: '2-digit' },
+      [],
+    );
   }
 
   /** ¿Esta línea tiene un descuento vigente distinto de su precio de lista? */
@@ -1913,11 +2113,6 @@ export class PublicMenuComponent implements OnInit, OnDestroy, AvailabilityTarge
   /** Subtotal de lista de la línea (sin descuento), para el tachado. */
   itemOriginalLineTotal(item: DiningOrderItem): number {
     return lineTotalGross(item);
-  }
-
-  /** spec 089: adicionales de la línea (cobrados una vez), para mostrarlos aparte del precio por unidad. */
-  itemAddons(item: DiningOrderItem): number {
-    return Number(item.addons_total ?? 0);
   }
 
   /** Suma de las líneas del pedido, con descuentos ya aplicados. */

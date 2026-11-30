@@ -7,6 +7,7 @@ import { DinerPaymentMethod } from '../../interfaces/diner.interface';
 import { IconComponent } from '../../../../shared/icon/icon.component';
 import { MoneyPipe } from '../../../../shared/money.pipe';
 import { CheckoutStepIndicatorComponent } from './checkout-step-indicator.component';
+import { CheckoutProgressBarComponent } from './checkout-progress-bar.component';
 import { CheckoutProgressStore } from './checkout-progress.store';
 import { SoldOutCartAlertComponent } from './sold-out-cart-alert.component';
 import { parseSoldOutConflict } from '../../../../core/availability/availability.util';
@@ -20,23 +21,25 @@ import { parseSoldOutConflict } from '../../../../core/availability/availability
 @Component({
   selector: 'app-payment-method-step',
   standalone: true,
-  imports: [IconComponent, MoneyPipe, CheckoutStepIndicatorComponent, SoldOutCartAlertComponent],
+  imports: [IconComponent, MoneyPipe, CheckoutStepIndicatorComponent, CheckoutProgressBarComponent, SoldOutCartAlertComponent],
   template: `
-    <div class="min-h-screen bg-gray-50 flex flex-col">
-      <div class="bg-white border-b border-gray-100 sticky top-0 z-10">
-        <div class="max-w-lg mx-auto px-4 py-3 flex items-center justify-between gap-3">
-          <button (click)="back()" aria-label="Volver" class="p-1 -ml-1 text-gray-500 hover:text-violet-600 transition-colors">
+    <div class="min-h-screen flex flex-col" style="background:#F4F6F9">
+      <div class="bg-white sticky top-0 z-10">
+        <div class="max-w-lg mx-auto h-14 px-2 flex items-center justify-between gap-3">
+          <button (click)="back()" aria-label="Volver" class="w-11 h-11 rounded-full grid place-items-center text-gray-500 hover:bg-gray-100 transition-colors">
             <span class="w-5 h-5 block"><app-icon name="back" /></span>
           </button>
           <app-checkout-step-indicator [step]="2" [total]="3" label="Método de pago" />
-          <button (click)="exit()" aria-label="Salir sin enviar" class="p-1 -mr-1 text-gray-400 hover:text-red-600 transition-colors">
+          <button (click)="exit()" aria-label="Salir sin enviar" class="w-11 h-11 rounded-full grid place-items-center text-gray-500 hover:bg-gray-100 transition-colors">
             <span class="w-5 h-5 block"><app-icon name="close" /></span>
           </button>
         </div>
+        <app-checkout-progress-bar [step]="2" [total]="3" />
       </div>
 
       <div class="flex-1 max-w-lg w-full mx-auto px-4 py-6">
-        <h1 class="text-lg font-bold text-gray-900 mb-4">¿Cómo vas a pagar?</h1>
+        <h1 class="font-sora text-xl font-bold text-gray-900 tracking-tight">¿Cómo vas a pagar?</h1>
+        <p class="text-sm text-gray-500 mt-1 mb-5">Elige una opción. Pagas al recibir tu pedido.</p>
 
         @if (error()) {
           <p class="text-xs text-red-600 bg-red-50 px-3 py-2 rounded-lg mb-3" role="alert">{{ error() }}</p>
@@ -52,26 +55,63 @@ import { parseSoldOutConflict } from '../../../../core/availability/availability
         @if (methods().length === 0 && !error()) {
           <p class="text-sm text-gray-400 text-center py-8">Cargando métodos de pago…</p>
         } @else {
-          <div class="space-y-2">
+          <div class="space-y-3">
             @for (m of methods(); track m.id) {
               <button
-                (click)="choose(m)"
+                type="button"
+                (click)="selectMethod(m)"
                 [disabled]="submitting() || cart.hasAffectedLines()"
-                class="w-full flex items-center gap-3 px-4 py-3 bg-white border border-gray-200 rounded-xl text-sm font-medium text-gray-700 hover:border-emerald-400 hover:bg-emerald-50 disabled:opacity-40 transition-colors text-left"
+                class="w-full flex items-center gap-3 p-4 bg-white border rounded-2xl text-left transition-colors disabled:opacity-40"
+                [class.border-violet-400]="selectedMethod()?.id === m.id"
+                [class.ring-2]="selectedMethod()?.id === m.id"
+                [class.ring-violet-100]="selectedMethod()?.id === m.id"
+                [class.border-gray-300]="selectedMethod()?.id !== m.id"
               >
-                <span class="w-5 h-5 shrink-0 text-emerald-600">
-                  <app-icon [name]="m.is_cash || m.type === 'mixed' ? 'cash' : 'transfer'" />
+                <span class="w-10 h-10 rounded-xl bg-gray-50 border border-gray-300 grid place-items-center text-gray-700 shrink-0">
+                  <span class="w-5 h-5 block"><app-icon [name]="methodIcon(m)" /></span>
                 </span>
-                {{ m.name }}
+                <span class="min-w-0 flex-1">
+                  <span class="block font-semibold text-gray-900 text-[15px]">{{ m.name }}</span>
+                  <span class="block text-sm text-gray-500 mt-0.5">{{ methodDescription(m) }}</span>
+                </span>
+                <span
+                  class="w-5 h-5 rounded-full border-2 shrink-0 grid place-items-center"
+                  [class.border-violet-600]="selectedMethod()?.id === m.id"
+                  [class.border-gray-300]="selectedMethod()?.id !== m.id"
+                >
+                  @if (selectedMethod()?.id === m.id) {
+                    <span class="w-2.5 h-2.5 rounded-full bg-violet-600"></span>
+                  }
+                </span>
               </button>
             }
           </div>
         }
-
-        @if (submitting()) {
-          <p class="text-xs text-gray-400 text-center mt-3">Enviando pedido…</p>
-        }
       </div>
+
+      @if (methods().length > 0) {
+        <div class="sticky bottom-0 bg-white border-t border-gray-300">
+          <div class="max-w-lg mx-auto px-4 py-4">
+            <div class="flex items-baseline justify-between mb-3">
+              <span class="text-xs font-semibold text-gray-400 uppercase tracking-wide">Total</span>
+              <span class="font-sora text-2xl font-bold text-gray-900 tabular-nums">{{ cart.total() | money }}</span>
+            </div>
+            <button
+              (click)="confirm()"
+              [disabled]="!selectedMethod() || submitting() || cart.hasAffectedLines()"
+              class="w-full h-14 bg-violet-700 hover:bg-violet-800 text-white font-semibold rounded-2xl transition-colors disabled:bg-gray-200 disabled:text-gray-400"
+            >
+              @if (submitting()) {
+                <span>Enviando pedido…</span>
+              } @else if (selectedMethod()) {
+                <span>Continuar</span>
+              } @else {
+                <span>Elige un método</span>
+              }
+            </button>
+          </div>
+        </div>
+      }
     </div>
   `,
 })
@@ -88,6 +128,10 @@ export class PaymentMethodStepComponent implements OnInit {
   readonly methods = this.progress.paymentMethods;
   readonly error = signal<string | null>(null);
   readonly submitting = signal(false);
+  /** Método marcado con el radio, a falta de confirmar con el botón del pie
+   *  -- elegir ya no envía/navega de una vez (rediseño); eso solo pasa en
+   *  `confirm()`. */
+  readonly selectedMethod = signal<DinerPaymentMethod | null>(null);
 
   async ngOnInit(): Promise<void> {
     this.cart.seenCheckoutTotalOnce();
@@ -99,12 +143,38 @@ export class PaymentMethodStepComponent implements OnInit {
     }
   }
 
+  /** Marca el método elegido con el radio -- no envía ni navega todavía; eso
+   *  es cosa del botón "Continuar" del pie (`confirm()`). */
+  selectMethod(method: DinerPaymentMethod): void {
+    if (this.cart.hasAffectedLines()) return;
+    this.selectedMethod.set(method);
+  }
+
+  methodIcon(m: DinerPaymentMethod): string {
+    if (m.is_cash) return 'cash';
+    if (m.type === 'mixed') return 'wallet';
+    return 'transfer';
+  }
+
+  methodDescription(m: DinerPaymentMethod): string {
+    if (m.is_cash) return 'Pagas al cajero al recibir';
+    if (m.type === 'mixed') return 'Parte en efectivo y parte por transferencia';
+    return 'Transfieres y muestras el comprobante';
+  }
+
+  /** Confirma el método ya marcado con el radio (botón del pie). */
+  async confirm(): Promise<void> {
+    const method = this.selectedMethod();
+    if (!method) return;
+    await this.choose(method);
+  }
+
   /**
    * Elige el método. Se guarda **antes** de decidir el siguiente paso (T006):
    * `receipt_file_url` siempre se resetea aquí, así que volver y elegir un
    * método distinto nunca arrastra el comprobante del anterior (T015).
    */
-  async choose(method: DinerPaymentMethod): Promise<void> {
+  private async choose(method: DinerPaymentMethod): Promise<void> {
     if (this.cart.hasAffectedLines()) return;
     this.error.set(null);
     this.progress.write({
@@ -169,8 +239,11 @@ export class PaymentMethodStepComponent implements OnInit {
     this.router.navigate(['/menu/t', this.token, 'checkout', 'review']);
   }
 
-  /** Salir sin enviar (FR-004): no crea ningún pedido, el carrito no se toca. */
+  /** Salir sin enviar (FR-004): no crea ningún pedido, el carrito no se toca.
+   *  Limpia el progreso guardado para que la próxima entrada al checkout
+   *  siempre arranque en el paso 1 (revisión), nunca reanude en este paso. */
   exit(): void {
+    this.progress.clear();
     this.router.navigate(['/menu/t', this.token]);
   }
 }

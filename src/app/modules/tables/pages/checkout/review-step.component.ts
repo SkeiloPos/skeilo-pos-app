@@ -2,9 +2,11 @@ import { Component, OnInit, inject } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { DiningCartService } from '../../services/dining-cart.service';
 import { IconComponent } from '../../../../shared/icon/icon.component';
+import { MoneyPipe } from '../../../../shared/money.pipe';
 import { CheckoutStepIndicatorComponent } from './checkout-step-indicator.component';
-import { CheckoutOrderSummaryComponent } from './checkout-order-summary.component';
+import { CheckoutProgressBarComponent } from './checkout-progress-bar.component';
 import { SoldOutCartAlertComponent } from './sold-out-cart-alert.component';
+import { formatProductCount } from './checkout-product-count';
 
 /**
  * Paso 1 — resumen del pedido (spec 034, US2, FR-001). Sustituye al primer
@@ -15,10 +17,10 @@ import { SoldOutCartAlertComponent } from './sold-out-cart-alert.component';
 @Component({
   selector: 'app-review-step',
   standalone: true,
-  imports: [IconComponent, CheckoutStepIndicatorComponent, CheckoutOrderSummaryComponent, SoldOutCartAlertComponent],
+  imports: [IconComponent, MoneyPipe, CheckoutStepIndicatorComponent, CheckoutProgressBarComponent, SoldOutCartAlertComponent],
   template: `
     <div class="min-h-screen flex flex-col" style="background:#F4F6F9">
-      <div class="bg-white border-b border-gray-200 sticky top-0 z-10">
+      <div class="bg-white sticky top-0 z-10">
         <div class="max-w-lg mx-auto h-14 px-2 flex items-center justify-between gap-3">
           <span class="w-11"></span>
           <app-checkout-step-indicator [step]="1" [total]="3" label="Revisa tu pedido" />
@@ -26,37 +28,79 @@ import { SoldOutCartAlertComponent } from './sold-out-cart-alert.component';
             <span class="w-5 h-5 block"><app-icon name="close" /></span>
           </button>
         </div>
+        <app-checkout-progress-bar [step]="1" [total]="3" />
       </div>
 
-      <div class="flex-1 max-w-lg w-full mx-auto px-4 py-6 flex flex-col gap-5">
-        <h1 class="font-sora text-[22px] font-semibold text-gray-900 tracking-tight">Tu pedido</h1>
+      <div class="flex-1 max-w-lg w-full mx-auto px-4 py-6">
+        <div class="flex items-baseline justify-between mb-4">
+          <h1 class="font-sora text-[22px] font-semibold text-gray-900 tracking-tight">Tu pedido</h1>
+          <span class="text-sm text-gray-400">{{ countLabel() }}</span>
+        </div>
 
-        <!-- spec 092 (FR-021, FR-022) — el resumen que vivía embebido aquí es
-             ahora el componente compartido que este paso y el de datos de pago
-             consumen, para que los dos no puedan divergir (RN-004). NO se le
-             pasa collapsible: su default es false, así que este paso lo muestra
-             siempre expandido, sin chevron y sin control de colapso.
-             La fila "Ahorro" aparece cuando hay promoción vigente — cambio
-             visible autorizado por el negocio el 2026-10-02 (A-103, D6). -->
-        <app-checkout-order-summary
-          [lines]="cart.lines()"
-          [total]="cart.total()"
-          [count]="cart.count()"
-          [savings]="cart.savings()"
-          [affectedLines]="cart.affectedLines()"
-          [totalChangedTo]="cart.totalChangedTo()"
-        />
+        <!-- spec 092 (FR-021) -- cada línea con su cantidad, variante y
+             precio; sin total ni "Ahorro" adentro (rediseño): el total ahora
+             vive en la barra fija del pie, junto al botón de continuar. -->
+        <div class="bg-white rounded-2xl border border-gray-300 divide-y divide-gray-100">
+          @for (line of cart.lines(); track line.id) {
+            <div class="flex items-start gap-3 px-4 py-3.5">
+              <span class="shrink-0 mt-0.5 w-7 h-7 rounded-lg bg-gray-100 text-gray-500 text-xs font-semibold grid place-items-center">
+                {{ line.quantity }}x
+              </span>
+              <div class="min-w-0 flex-1">
+                <p data-testid="line-product-name" class="font-semibold text-gray-900 truncate">{{ line.productName }}</p>
+                <p class="text-sm text-gray-500 truncate">{{ line.variantName }}</p>
+                @if (line.optionNames.length > 0) {
+                  <p class="text-xs text-gray-400 truncate">{{ line.optionNames.join(', ') }}</p>
+                }
+                @if ((line.toppingNames ?? []).length > 0) {
+                  <p class="text-xs text-gray-400 truncate">{{ (line.toppingNames ?? []).join(', ') }}</p>
+                }
+                @if (line.notes) {
+                  <p class="text-xs text-gray-400 italic truncate">"{{ line.notes }}"</p>
+                }
+                <!-- spec 148 (US2, T057): línea agotada marcada con el elemento afectado. -->
+                @if (cart.affectedLines().get(line.id); as label) {
+                  <p class="text-xs font-semibold text-red-600">Agotado: {{ label }}</p>
+                }
+              </div>
+              <span class="font-semibold text-gray-900 shrink-0 tabular-nums">{{ line.lineTotal | money }}</span>
+            </div>
+          }
+        </div>
+
+        @if (cart.savings() > 0) {
+          <div class="mt-3 flex justify-between items-baseline px-1">
+            <span class="text-sm text-gray-500">Ahorro</span>
+            <span class="font-sora text-sm font-semibold text-emerald-600 tabular-nums">{{ cart.savings() | money }}</span>
+          </div>
+        }
+
+        <!-- spec 148 (US2, T062): el total cambió desde que este paso lo vio. -->
+        @if (cart.totalChangedTo() !== null) {
+          <p role="status" class="text-xs text-violet-700 mt-3 px-1">El total cambió a {{ cart.totalChangedTo() | money }}</p>
+        }
 
         <!-- spec 148 (US2, T061): alerta compartida + bloqueo del confirmar. -->
-        <app-sold-out-cart-alert />
+        <div class="mt-4">
+          <app-sold-out-cart-alert />
+        </div>
+      </div>
 
-        <button
-          (click)="continue()"
-          [disabled]="cart.isEmpty() || cart.hasAffectedLines()"
-          class="w-full h-14 bg-violet-700 hover:bg-violet-800 text-white font-semibold rounded-2xl transition-colors disabled:opacity-50"
-        >
-          Elegir método de pago
-        </button>
+      <div class="sticky bottom-0 bg-white border-t border-gray-300">
+        <div class="max-w-lg mx-auto px-4 py-4">
+          <div class="flex items-baseline justify-between mb-3">
+            <span class="text-xs font-semibold text-gray-400 uppercase tracking-wide">Total</span>
+            <span class="font-sora text-2xl font-bold text-gray-900 tabular-nums">{{ cart.total() | money }}</span>
+          </div>
+          <button
+            (click)="continue()"
+            [disabled]="cart.isEmpty() || cart.hasAffectedLines()"
+            class="w-full h-14 bg-violet-700 hover:bg-violet-800 text-white font-semibold rounded-2xl transition-colors disabled:opacity-50 flex items-center justify-center gap-2"
+          >
+            <span>Elegir método de pago</span>
+            <span class="w-4 h-4 block"><app-icon name="arrow-right" /></span>
+          </button>
+        </div>
       </div>
     </div>
   `,
@@ -70,6 +114,11 @@ export class ReviewStepComponent implements OnInit {
 
   ngOnInit(): void {
     this.cart.seenCheckoutTotalOnce();
+  }
+
+  /** FR-006: mismo número y misma palabra que el bloque de total del paso de pago. */
+  countLabel(): string {
+    return formatProductCount(this.cart.count());
   }
 
   continue(): void {
