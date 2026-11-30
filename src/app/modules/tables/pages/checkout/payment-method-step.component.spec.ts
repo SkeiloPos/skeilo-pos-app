@@ -29,6 +29,7 @@ describe('PaymentMethodStepComponent', () => {
     checkoutTotalSeen: ReturnType<typeof signal<number | null>>;
     totalChangedTo: ReturnType<typeof signal<number | null>>;
     seenCheckoutTotalOnce: ReturnType<typeof vi.fn>;
+    total: ReturnType<typeof signal<number>>;
   };
   let router: { navigate: ReturnType<typeof vi.fn> };
   let progress: {
@@ -50,6 +51,7 @@ describe('PaymentMethodStepComponent', () => {
       checkoutTotalSeen: signal<number | null>(null),
       totalChangedTo: signal<number | null>(null),
       seenCheckoutTotalOnce: vi.fn(),
+      total: signal(11000),
     };
     router = { navigate: vi.fn() };
     progress = {
@@ -86,18 +88,24 @@ describe('PaymentMethodStepComponent', () => {
   const buttons = (): HTMLButtonElement[] =>
     Array.from(fixture.nativeElement.querySelectorAll('button'));
 
-  it('lista los métodos de pago y permite elegir uno', async () => {
+  it('lista los métodos de pago y permite marcarlo con el radio', async () => {
     await createComponent([buildMethod({ id: 'pm-nequi', name: 'Nequi', type: 'transfer', is_cash: false })]);
 
     const boton = buttons().find((b) => b.textContent?.includes('Nequi'));
     expect(boton).toBeTruthy();
     expect(boton!.disabled).toBe(false);
+
+    boton!.click();
+    fixture.detectChanges();
+    expect(component.selectedMethod()?.id).toBe('pm-nequi');
   });
 
-  it('elegir efectivo envía el pedido y navega a confirmación', async () => {
+  it('elegir efectivo y confirmar envía el pedido y navega a confirmación', async () => {
     await createComponent([buildMethod()]);
 
     buttons().find((b) => b.textContent?.includes('Efectivo'))!.click();
+    fixture.detectChanges();
+    buttons().find((b) => b.textContent?.includes('Continuar'))!.click();
     await fixture.whenStable();
 
     expect(router.navigate).toHaveBeenCalledWith(['/menu/t', 'test-token', 'checkout', 'confirmation']);
@@ -116,12 +124,15 @@ describe('PaymentMethodStepComponent', () => {
     expect(boton.disabled).toBe(true);
   });
 
-  it('choose() no envía ni navega mientras haya líneas afectadas (defensa en profundidad)', async () => {
+  it('selectMethod()/confirm() no marcan ni envían mientras haya líneas afectadas (defensa en profundidad)', async () => {
     await createComponent([buildMethod()]);
     cart.affectedLines.set(new Map([['i1', 'Granizado de mora']]));
     fixture.detectChanges();
 
-    await component.choose(buildMethod());
+    component.selectMethod(buildMethod());
+    expect(component.selectedMethod()).toBeNull();
+
+    await component.confirm();
 
     expect(router.navigate).not.toHaveBeenCalled();
     expect(progress.write).not.toHaveBeenCalled();

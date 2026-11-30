@@ -15,6 +15,8 @@ class FakeDiningCartService {
   readonly isEmpty = signal(false);
   readonly affectedLines = signal<ReadonlyMap<string, string>>(new Map());
   readonly hasAffectedLines = () => this.affectedLines().size > 0;
+  /** spec rediseño (Carrito Drawer): badge "N ítems" de la cabecera. */
+  readonly count = () => this.lines().reduce((n, l) => n + l.quantity, 0);
   steps = new Map<string, number>();
   stepFor(line: CartLine): number {
     return this.steps.get(line.id) ?? 1;
@@ -174,8 +176,7 @@ describe('CartComponent', () => {
       (fixture.nativeElement as HTMLElement).querySelectorAll('[data-testid="editar-adicionales"]'),
     ) as HTMLButtonElement[];
     expect(botones.length).toBe(2);
-    expect(botones[0].textContent).toContain('Editar');
-    expect(botones[0].className).toContain('min-h-11'); // 44 px
+    expect(botones[0].getAttribute('aria-label')).toBe('Editar adicionales');
     botones[1].click();
 
     expect(emitted).toEqual(['l2']);

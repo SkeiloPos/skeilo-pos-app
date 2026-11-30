@@ -9,6 +9,7 @@ import { MoneyPipe } from '../../../../shared/money.pipe';
 import { ToastService } from '../../../../shared/feedback/toast.service';
 import { ToastContainerComponent } from '../../../../shared/feedback/toast-container.component';
 import { CheckoutStepIndicatorComponent } from './checkout-step-indicator.component';
+import { CheckoutProgressBarComponent } from './checkout-progress-bar.component';
 import { CheckoutProgressStore } from './checkout-progress.store';
 import { CheckoutOrderSummaryComponent } from './checkout-order-summary.component';
 import { SoldOutCartAlertComponent } from './sold-out-cart-alert.component';
@@ -33,6 +34,7 @@ import { parseSoldOutConflict } from '../../../../core/availability/availability
     IconComponent,
     MoneyPipe,
     CheckoutStepIndicatorComponent,
+    CheckoutProgressBarComponent,
     ToastContainerComponent,
     CheckoutOrderSummaryComponent,
     SoldOutCartAlertComponent,
@@ -40,7 +42,7 @@ import { parseSoldOutConflict } from '../../../../core/availability/availability
   template: `
     <app-toast-container />
     <div class="min-h-screen bg-gray-50 flex flex-col">
-      <div class="bg-white border-b border-gray-100 sticky top-0 z-10">
+      <div class="bg-white border-b border-gray-300 sticky top-0 z-10">
         <div class="max-w-lg mx-auto px-4 py-3 flex items-center justify-between gap-3">
           <button
             (click)="back()"
@@ -60,6 +62,7 @@ import { parseSoldOutConflict } from '../../../../core/availability/availability
             <span class="w-5 h-5 block"><app-icon name="close" /></span>
           </button>
         </div>
+        <app-checkout-progress-bar [step]="3" [total]="3" />
       </div>
 
       <div class="flex-1 max-w-lg w-full mx-auto px-4 py-6">
@@ -77,84 +80,89 @@ import { parseSoldOutConflict } from '../../../../core/availability/availability
              visible sin ninguna interacción ni ninguna espera de red (SC-001). -->
         <div
           data-testid="payment-total"
-          class="bg-white rounded-2xl border border-gray-100 shadow-sm p-5 mb-4 text-center"
+          class="bg-white rounded-2xl border border-gray-300 p-5 mb-4 flex items-center justify-between gap-4"
         >
-          <p class="text-sm text-gray-500">{{ totalLabel() }}</p>
-          <p class="text-3xl font-bold text-gray-900 leading-tight mt-1">
-            {{ transferAmount() | money }}
-          </p>
-          @if (mixedCashAmount() !== null) {
-            <p class="text-sm text-gray-600 mt-1">
-              Más {{ mixedCashAmount() | money }} en efectivo al recibir el pedido
+          <div class="min-w-0">
+            <p class="text-sm font-semibold text-gray-900">{{ totalLabel() }}</p>
+          </div>
+          <div class="text-right shrink-0">
+            <p class="text-3xl font-bold text-gray-900 leading-tight">
+              {{ transferAmount() | money }}
             </p>
-          }
-          <!-- spec 132 (FR-003/FR-004): instrucción de referencia para incluir
-               en el mensaje de la transferencia -- mesa y número de pedido,
-               cuando ya se conocen (número de pedido solo tras confirmar). -->
-          <p class="text-xs text-gray-400 mt-2">Incluye tu mesa como referencia al transferir.</p>
+            @if (mixedCashAmount() !== null) {
+              <p class="text-xs text-gray-500 mt-1">
+                Más {{ mixedCashAmount() | money }} en efectivo al recibir el pedido
+              </p>
+            }
+          </div>
         </div>
 
         @if (!method()) {
           <p class="text-sm text-gray-400 text-center py-8">Cargando datos de pago…</p>
         } @else {
           <!-- spec 092 (FR-001, FR-016, research.md D9) — el nombre del método
-               queda DEBAJO del bloque de total y ENCIMA del bloque de datos
-               bancarios.
+               queda DEBAJO del bloque de total, como encabezado del bloque de
+               datos bancarios.
                spec 130: en un pago mixto, este es el método de transferencia
                REAL elegido para el resto ('transfer_method_id'), no "Pago
                mixto" en sí (data-model.md: ese no tiene cuenta propia). -->
-          <h1 class="text-lg font-bold text-gray-900 mb-1">{{ method()!.name }}</h1>
-          <p class="text-sm text-gray-500 mb-4">Transfiere el valor exacto para enviar el pedido.</p>
-
           <div
             data-testid="bank-info"
-            class="bg-white rounded-2xl border border-gray-100 p-4 space-y-4"
+            class="bg-white rounded-2xl border border-gray-300 p-5"
           >
-            @for (f of textFields(); track f.key) {
-              <div class="flex items-center justify-between gap-3 flex-wrap">
-                <div>
-                  <p class="text-xs font-semibold text-gray-400 uppercase tracking-wide">
-                    {{ f.label ?? f.key }}
-                  </p>
-                  <p class="text-xl font-bold text-gray-900 tabular-nums">
-                    {{ method()!.payment_info?.[f.key] }}
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  (click)="copyField(f.key, method()!.payment_info?.[f.key] ?? '')"
-                  title="Copiar"
-                  aria-label="Copiar"
-                  class="h-11 px-3.5 border border-gray-300 rounded-lg text-sm font-semibold text-gray-700 hover:bg-gray-50 transition-colors flex items-center gap-2 shrink-0"
-                >
-                  <span class="w-4 h-4 block"><app-icon name="copy" /></span>
-                  {{ copiedKey() === f.key ? 'Copiado' : 'Copiar' }}
-                </button>
-              </div>
-            }
-            @for (f of imageFields(); track f.key) {
-              <div class="space-y-2">
-                <div class="flex items-center justify-between gap-2">
-                  <p class="text-xs font-semibold text-gray-400 uppercase tracking-wide">
-                    O escanea el código QR
-                  </p>
+            <h1 class="text-lg font-bold text-gray-900 mb-4">{{ method()!.name }}</h1>
+
+            <div class="space-y-4">
+              @for (f of textFields(); track f.key) {
+                <div class="flex items-center justify-between gap-3 flex-wrap">
+                  <div class="min-w-0">
+                    <p class="text-xs font-semibold text-gray-400 uppercase tracking-wide">
+                      {{ f.label ?? f.key }}
+                    </p>
+                    <p class="text-xl font-bold text-gray-900 tabular-nums truncate">
+                      {{ method()!.payment_info?.[f.key] }}
+                    </p>
+                  </div>
                   <button
                     type="button"
-                    (click)="downloadImage(method()!.payment_info?.[f.key] ?? '', qrFilename(f))"
-                    title="Descargar"
-                    aria-label="Descargar"
-                    class="text-violet-600 hover:text-violet-700 transition-colors shrink-0"
+                    (click)="copyField(f.key, method()!.payment_info?.[f.key] ?? '')"
+                    title="Copiar"
+                    aria-label="Copiar"
+                    class="h-11 px-3.5 border border-gray-300 rounded-lg text-sm font-semibold text-gray-700 hover:bg-gray-50 transition-colors flex items-center gap-2 shrink-0"
                   >
-                    <span class="w-4 h-4 block"><app-icon name="download" /></span>
+                    <span class="w-4 h-4 block"><app-icon name="copy" /></span>
+                    {{ copiedKey() === f.key ? 'Copiado' : 'Copiar' }}
                   </button>
                 </div>
-                <img
-                  [src]="method()!.payment_info?.[f.key]"
-                  [alt]="f.label ?? f.key"
-                  class="w-full max-w-[240px] rounded-xl border border-gray-200 mx-auto"
-                />
-              </div>
-            }
+              }
+
+              @if (textFields().length > 0 && imageFields().length > 0) {
+                <div class="border-t border-gray-300"></div>
+              }
+
+              @for (f of imageFields(); track f.key) {
+                <div class="flex items-center gap-4">
+                  <img
+                    [src]="method()!.payment_info?.[f.key]"
+                    [alt]="f.label ?? f.key"
+                    class="w-24 h-24 rounded-xl border border-gray-300 object-cover shrink-0"
+                  />
+                  <div class="min-w-0">
+                    <p class="text-sm font-semibold text-gray-900">O escanea el código QR</p>
+                    <button
+                      type="button"
+                      (click)="downloadImage(method()!.payment_info?.[f.key] ?? '', qrFilename(f))"
+                      title="Descargar"
+                      aria-label="Descargar"
+                      class="mt-1.5 inline-flex items-center gap-1.5 text-sm font-semibold text-violet-600 hover:text-violet-700 transition-colors"
+                    >
+                      <span class="w-4 h-4 block"><app-icon name="download" /></span>
+                      Guardar QR
+                    </button>
+                  </div>
+                </div>
+              }
+            </div>
           </div>
 
           <!-- spec 092 (FR-005, FR-016) — el resumen va ENTRE los datos
@@ -174,18 +182,6 @@ import { parseSoldOutConflict } from '../../../../core/availability/availability
             />
           </div>
 
-          <!-- spec 132 (FR-008/FR-023): aviso de mostrar el comprobante al
-               cajero en la entrega, en vez del paso de subida retirado. -->
-          <div
-            class="mt-4 flex items-start gap-2.5 p-3.5 bg-violet-50 border border-violet-100 rounded-xl"
-          >
-            <span class="w-5 h-5 text-violet-600 shrink-0 mt-0.5"><app-icon name="check-circle" /></span>
-            <p class="text-sm text-violet-900">
-              Al recibir tu pedido, muestra el comprobante desde la app de tu banco al cajero.
-              No necesitas subir ningún archivo ahora.
-            </p>
-          </div>
-
           <!-- spec 148 (US2, T062): pago mixto -- el efectivo ya guardado cubre el nuevo total. -->
           @if (mixedCashCoversTotal()) {
             <div class="mt-4 bg-amber-50 border border-amber-200 rounded-xl px-3 py-2" role="alert">
@@ -195,8 +191,22 @@ import { parseSoldOutConflict } from '../../../../core/availability/availability
               </button>
             </div>
           }
+        }
+      </div>
 
-          <div class="mt-4 space-y-2">
+      @if (method()) {
+        <!-- spec 132 (FR-008/FR-023): aviso de mostrar el comprobante al
+             cajero en la entrega, en vez del paso de subida retirado, más el
+             botón de envío -- ambos fijos al pie, siempre a la vista. -->
+        <div class="sticky bottom-0 bg-white border-t border-gray-300">
+          <div class="max-w-lg mx-auto px-4 py-4">
+            <div class="flex items-start gap-2.5 mb-4">
+              <span class="w-5 h-5 text-violet-600 shrink-0 mt-0.5"><app-icon name="check-circle" /></span>
+              <p class="text-sm text-gray-700 leading-snug">
+                Al recibir tu pedido, muestra el comprobante desde la app de tu banco al cajero.
+                <span class="font-semibold text-gray-900">No necesitas subir ningún archivo ahora.</span>
+              </p>
+            </div>
             <button
               (click)="confirmSend()"
               [disabled]="submitting() || cart.hasAffectedLines() || mixedCashCoversTotal()"
@@ -209,8 +219,8 @@ import { parseSoldOutConflict } from '../../../../core/availability/availability
               }
             </button>
           </div>
-        }
-      </div>
+        </div>
+      }
     </div>
   `,
 })
@@ -441,8 +451,11 @@ export class TransferDetailsStepComponent implements OnInit {
     this.router.navigate(['/menu/t', this.token, 'checkout', 'method']);
   }
 
-  /** Salir sin enviar (FR-004): no crea ningún pedido, el carrito no se toca. */
+  /** Salir sin enviar (FR-004): no crea ningún pedido, el carrito no se toca.
+   *  Limpia el progreso guardado para que la próxima entrada al checkout
+   *  siempre arranque en el paso 1 (revisión), nunca reanude en este paso. */
   exit(): void {
+    this.progress.clear();
     this.router.navigate(['/menu/t', this.token]);
   }
 

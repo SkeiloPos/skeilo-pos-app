@@ -5,6 +5,7 @@ import { DiningCartService } from '../../services/dining-cart.service';
 import { IconComponent } from '../../../../shared/icon/icon.component';
 import { MoneyPipe } from '../../../../shared/money.pipe';
 import { CheckoutStepIndicatorComponent } from './checkout-step-indicator.component';
+import { CheckoutProgressBarComponent } from './checkout-progress-bar.component';
 import { CheckoutProgressStore } from './checkout-progress.store';
 import { SoldOutCartAlertComponent } from './sold-out-cart-alert.component';
 
@@ -17,10 +18,10 @@ import { SoldOutCartAlertComponent } from './sold-out-cart-alert.component';
 @Component({
   selector: 'app-cash-amount-step',
   standalone: true,
-  imports: [IconComponent, MoneyPipe, CheckoutStepIndicatorComponent, SoldOutCartAlertComponent],
+  imports: [IconComponent, MoneyPipe, CheckoutStepIndicatorComponent, CheckoutProgressBarComponent, SoldOutCartAlertComponent],
   template: `
     <div class="min-h-screen bg-gray-50 flex flex-col">
-      <div class="bg-white border-b border-gray-100 sticky top-0 z-10">
+      <div class="bg-white border-b border-gray-300 sticky top-0 z-10">
         <div class="max-w-lg mx-auto px-4 py-3 flex items-center justify-between gap-3">
           <button (click)="back()" aria-label="Volver" class="p-1 -ml-1 text-gray-500 hover:text-violet-600 transition-colors">
             <span class="w-5 h-5 block"><app-icon name="back" /></span>
@@ -30,6 +31,7 @@ import { SoldOutCartAlertComponent } from './sold-out-cart-alert.component';
             <span class="w-5 h-5 block"><app-icon name="close" /></span>
           </button>
         </div>
+        <app-checkout-progress-bar [step]="2" [total]="3" />
       </div>
 
       <div class="flex-1 max-w-lg w-full mx-auto px-4 py-6">
@@ -68,7 +70,7 @@ import { SoldOutCartAlertComponent } from './sold-out-cart-alert.component';
             [value]="rawAmount() ?? ''"
             (input)="onAmountInput($event)"
             placeholder="0"
-            class="mt-1 h-12 w-full px-3 bg-white border border-gray-200 rounded-xl text-lg font-semibold text-gray-900 focus:outline-none focus:ring-2 focus:ring-violet-200 focus:border-violet-400"
+            class="mt-1 h-12 w-full px-3 bg-white border border-gray-300 rounded-xl text-lg font-semibold text-gray-900 focus:outline-none focus:ring-2 focus:ring-violet-200 focus:border-violet-400"
           />
         </label>
 
@@ -89,7 +91,7 @@ import { SoldOutCartAlertComponent } from './sold-out-cart-alert.component';
                   class="w-full flex items-center gap-3 px-4 py-3 border rounded-xl text-sm font-medium text-left transition-colors"
                   [class.border-violet-400]="selectedTransferMethodId() === m.id"
                   [class.bg-violet-50]="selectedTransferMethodId() === m.id"
-                  [class.border-gray-200]="selectedTransferMethodId() !== m.id"
+                  [class.border-gray-300]="selectedTransferMethodId() !== m.id"
                   [class.bg-white]="selectedTransferMethodId() !== m.id"
                 >
                   <span class="w-5 h-5 shrink-0 text-emerald-600"><app-icon name="transfer" /></span>
@@ -224,8 +226,11 @@ export class CashAmountStepComponent implements OnInit {
     this.router.navigate(['/menu/t', this.token, 'checkout', 'method']);
   }
 
-  /** Salir sin enviar (FR-004): no crea ningún pedido, el carrito no se toca. */
+  /** Salir sin enviar (FR-004): no crea ningún pedido, el carrito no se toca.
+   *  Limpia el progreso guardado para que la próxima entrada al checkout
+   *  siempre arranque en el paso 1 (revisión), nunca reanude en este paso. */
   exit(): void {
+    this.progress.clear();
     this.router.navigate(['/menu/t', this.token]);
   }
 }
