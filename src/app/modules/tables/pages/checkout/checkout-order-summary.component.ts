@@ -6,17 +6,13 @@ import { MoneyPipe } from '../../../../shared/money.pipe';
 import { formatProductCount } from './checkout-product-count';
 
 /**
- * spec 092 (FR-008) — a partir de cuántas **líneas** el resumen llega contraído.
- *
- * Es una decisión de **producto**, no un cálculo de altura (spec → *Assumptions*),
- * así que vive con nombre y en un único punto de cambio: ajustarlo es un cambio
- * de una línea con su test al lado, no una búsqueda por el repo. Los tests de
- * frontera la importan en vez de repetir el literal (research.md D8).
- *
- * El umbral se mide en **líneas**; el conteo que se le muestra al comensal se
- * mide en **unidades**. Son dos medidas distintas a propósito.
+ * spec 092 (FR-008), ajustado a pedido del usuario: el resumen colapsable
+ * (paso 3) siempre llega **cerrado** por defecto, sin importar cuántas líneas
+ * tenga el pedido -- ya no hay un umbral de líneas que lo expanda. La
+ * constante se conserva (en 0) para no romper los imports existentes de los
+ * tests de frontera.
  */
-export const UMBRAL_EXPANDIDO_POR_DEFECTO = 3;
+export const UMBRAL_EXPANDIDO_POR_DEFECTO = 0;
 
 /**
  * spec 092 — resumen del pedido del checkout del comensal: el **artefacto único**
@@ -49,7 +45,7 @@ export const UMBRAL_EXPANDIDO_POR_DEFECTO = 3;
            atributo y cerraría de golpe el panel que el comensal acaba de abrir
            (research.md D2, FR-009). -->
       <details
-        class="group bg-white rounded-2xl border border-gray-300"
+        class="group bg-white rounded-md border border-gray-300"
         [attr.open]="initiallyOpen ? '' : null"
       >
         <summary
@@ -72,7 +68,7 @@ export const UMBRAL_EXPANDIDO_POR_DEFECTO = 3;
     } @else {
       <!-- FR-022: el paso de revisión lo muestra plano, sin <details>, sin
            <summary>, sin chevron y sin control de colapso. -->
-      <div class="bg-white rounded-2xl border border-gray-300 p-5 space-y-2.5">
+      <div class="bg-white rounded-md border border-gray-300 p-5 space-y-2.5">
         <ng-container [ngTemplateOutlet]="contenido"></ng-container>
       </div>
     }
@@ -83,29 +79,44 @@ export const UMBRAL_EXPANDIDO_POR_DEFECTO = 3;
          corregiría el formato en una rama y no en la otra. -->
     <ng-template #contenido>
       @for (line of lines; track line.id) {
-        <div class="flex items-start justify-between gap-2">
+        <div>
           <!-- min-w-0 + truncate: los textos largos se recortan en vez de
-               ensanchar la caja, desde 320 px (FR-019, SC-009). -->
-          <div class="min-w-0">
-            <p class="text-gray-800 truncate">
-              <span class="font-medium">{{ line.quantity }}×</span>
-              {{ line.productName }} · {{ line.variantName }}
+               ensanchar la caja, desde 320 px (FR-019, SC-009). Mismo formato
+               que el paso de revisión (FR-021): cantidad+producto con el total
+               de línea a la derecha, presentación con el precio unitario a la
+               derecha debajo, y cada adición en su propio bloque. -->
+          <div class="flex items-start justify-between gap-2">
+            <p class="min-w-0 truncate text-gray-800">
+              <span class="font-medium">{{ line.quantity }}×</span> {{ line.productName }}
             </p>
-            @if (line.optionNames.length > 0) {
-              <p class="text-xs text-gray-400 truncate">{{ line.optionNames.join(', ') }}</p>
-            }
-            @if ((line.toppingNames ?? []).length > 0) {
-              <p class="text-xs text-gray-400 truncate">{{ (line.toppingNames ?? []).join(', ') }}</p>
-            }
-            @if (line.notes) {
-              <p class="text-xs text-gray-400 italic truncate">"{{ line.notes }}"</p>
-            }
-            <!-- spec 148 (US2, T057): línea agotada marcada con el elemento afectado. -->
-            @if (affectedLines.get(line.id); as label) {
-              <p class="text-xs font-semibold text-red-600">Agotado: {{ label }}</p>
-            }
+            <span class="font-sora text-[15px] font-semibold text-gray-900 shrink-0 tabular-nums">{{ line.lineTotal | money }}</span>
           </div>
-          <span class="font-sora text-[15px] font-semibold text-gray-900 shrink-0 tabular-nums">{{ line.lineTotal | money }}</span>
+          <!-- El precio unitario solo se repite aquí cuando hay adiciones que
+               justifiquen el desglose -- sin ellas ya es igual al total de la
+               línea de arriba (o a ese total entre la cantidad), mostrarlo sería
+               redundante. -->
+          <p class="text-xs text-gray-400 truncate flex justify-between gap-2">
+            <span class="truncate">{{ line.variantName }}</span>
+            @if ((line.addonItems ?? []).length > 0) {
+              <span class="shrink-0 tabular-nums">{{ line.unitPrice | money }}</span>
+            }
+          </p>
+          <!-- spec 089/129, rediseño del resumen del checkout: una fila por
+               adición (no un texto unido con ", "), cada una en su propio
+               bloque -- siempre una debajo de otra. -->
+          @for (item of line.addonItems ?? []; track item.label) {
+            <p class="text-xs text-gray-400 tabular-nums truncate flex justify-between gap-2">
+              <span class="truncate">{{ item.quantity }} x {{ item.label }}</span>
+              <span class="shrink-0">{{ item.total | money }}</span>
+            </p>
+          }
+          @if (line.notes) {
+            <p class="text-xs text-gray-400 italic truncate">"{{ line.notes }}"</p>
+          }
+          <!-- spec 148 (US2, T057): línea agotada marcada con el elemento afectado. -->
+          @if (affectedLines.get(line.id); as label) {
+            <p class="text-xs font-semibold text-red-600">Agotado: {{ label }}</p>
+          }
         </div>
       }
       <div class="border-t border-gray-300 pt-3.5 mt-1 space-y-2">
@@ -176,6 +187,6 @@ export class CheckoutOrderSummaryComponent implements OnInit {
   }
 
   ngOnInit(): void {
-    this.initiallyOpen = this.lines.length <= UMBRAL_EXPANDIDO_POR_DEFECTO;
+    this.initiallyOpen = false;
   }
 }

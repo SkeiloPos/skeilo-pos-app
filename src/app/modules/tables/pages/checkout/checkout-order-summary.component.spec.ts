@@ -76,27 +76,26 @@ describe('CheckoutOrderSummaryComponent', () => {
     fixture.nativeElement.querySelector('details');
   const summary = (): HTMLElement | null => fixture.nativeElement.querySelector('summary');
 
-  // ── FR-008: fronteras del umbral ──────────────────────────────────────────
+  // ── FR-008 (ajustado): siempre llega contraído, sin importar las líneas ────
 
-  it(`con ${UMBRAL_EXPANDIDO_POR_DEFECTO} líneas o menos llega expandido (FR-008, frontera inferior)`, () => {
-    render({ lines: buildLines(UMBRAL_EXPANDIDO_POR_DEFECTO), collapsible: true, count: 3 });
+  it('con pocas líneas llega contraído (ajuste: ya no hay umbral que lo expanda)', () => {
+    render({ lines: buildLines(UMBRAL_EXPANDIDO_POR_DEFECTO + 1), collapsible: true, count: 3 });
 
     expect(details()).toBeTruthy();
-    expect(details()!.hasAttribute('open')).toBe(true);
+    expect(details()!.hasAttribute('open')).toBe(false);
   });
 
-  it(`con más de ${UMBRAL_EXPANDIDO_POR_DEFECTO} líneas llega contraído (FR-008, frontera superior)`, () => {
-    render({ lines: buildLines(UMBRAL_EXPANDIDO_POR_DEFECTO + 1), collapsible: true, count: 4 });
+  it('con muchas líneas también llega contraído', () => {
+    render({ lines: buildLines(UMBRAL_EXPANDIDO_POR_DEFECTO + 2), collapsible: true, count: 4 });
 
     expect(details()!.hasAttribute('open')).toBe(false);
   });
 
-  it('el umbral se mide en líneas, no en unidades: 2 líneas con 8 unidades llega expandido', () => {
-    // FR-003/FR-006 cuentan unidades y FR-008 cuenta líneas: son dos medidas
-    // distintas a propósito y el componente no las mezcla.
+  it('el conteo del resumen se mide en unidades, no en líneas: 2 líneas con 8 unidades', () => {
+    // FR-003/FR-006 cuentan unidades y el componente no las mezcla con las líneas.
     render({ lines: buildLines(2), collapsible: true, count: 8 });
 
-    expect(details()!.hasAttribute('open')).toBe(true);
+    expect(details()!.hasAttribute('open')).toBe(false);
     expect(summary()!.textContent).toContain('8 productos');
   });
 
@@ -125,7 +124,11 @@ describe('CheckoutOrderSummaryComponent', () => {
 
   it('el mismo pedido produce las mismas líneas y el mismo total en los dos modos (FR-021, research.md D4)', () => {
     const lines = [
-      buildLine({ id: 'a', productName: 'Helado', variantName: 'Vaso', quantity: 2, optionNames: ['Tocino x2'], notes: 'sin sal', lineTotal: 33000 }),
+      buildLine({
+        id: 'a', productName: 'Helado', variantName: 'Vaso', quantity: 2,
+        addonItems: [{ label: 'Tocino', quantity: 2, total: 2000 }],
+        notes: 'sin sal', lineTotal: 33000,
+      }),
       buildLine({ id: 'b', productName: 'Malteada', variantName: 'Grande', lineTotal: 12000 }),
     ];
 
@@ -137,7 +140,7 @@ describe('CheckoutOrderSummaryComponent', () => {
 
     // El modo colapsable añade el título y el conteo del <summary>; todo lo
     // demás —cada línea y cada total— tiene que aparecer igual en los dos.
-    for (const fragmento of ['2×', 'Helado', 'Vaso', 'Tocino x2', 'sin sal', '$ 33.000', 'Malteada', 'Grande', '$ 12.000', 'Total', '$ 45.000']) {
+    for (const fragmento of ['2×', 'Helado', 'Vaso', '2 x Tocino', 'sin sal', '$ 33.000', 'Malteada', 'Grande', '$ 12.000', 'Total', '$ 45.000']) {
       expect(plano).toContain(fragmento);
       expect(colapsable).toContain(fragmento);
     }
@@ -145,14 +148,17 @@ describe('CheckoutOrderSummaryComponent', () => {
 
   // ── FR-007: contenido de cada línea ───────────────────────────────────────
 
-  it('una línea con adicionales y nota muestra los seis datos (FR-007)', () => {
+  it('una línea con adicionales y nota muestra sus datos, uno por bloque (FR-007)', () => {
     render({
       lines: [
         buildLine({
           quantity: 2,
           productName: 'Granizado del diablo',
           variantName: 'Vaso',
-          optionNames: ['Tocino x2', 'Queso'],
+          addonItems: [
+            { label: 'Tocino', quantity: 2, total: 2000 },
+            { label: 'Queso', quantity: 1, total: 1000 },
+          ],
           notes: 'sin sal',
           lineTotal: 33000,
         }),
@@ -164,24 +170,24 @@ describe('CheckoutOrderSummaryComponent', () => {
     expect(text()).toContain('2×');
     expect(text()).toContain('Granizado del diablo');
     expect(text()).toContain('Vaso');
-    expect(text()).toContain('Tocino x2, Queso'); // unidos con ", "
+    expect(text()).toContain('2 x Tocino'); // cada adición en su propio bloque
+    expect(text()).toContain('1 x Queso');
     expect(text()).toContain('sin sal');
     expect(text()).toContain('$ 33.000');
   });
 
-  it('una línea sin adicionales y sin nota no pinta esos dos renglones (FR-007)', () => {
-    render({ lines: [buildLine({ optionNames: [], notes: null })] });
+  it('una línea sin adicionales y sin nota solo pinta la presentación con su precio (FR-007)', () => {
+    render({ lines: [buildLine({ addonItems: [], notes: null })] });
 
-    // Los renglones secundarios son los `text-gray-400`; sin adicionales ni
-    // nota no debe quedar ninguno dentro de la línea.
-    const secundarios = fixture.nativeElement.querySelectorAll('p.text-gray-400');
-    expect(secundarios.length).toBe(0);
+    // La presentación+precio SIEMPRE está (es el único `text-gray-400` fijo);
+    // sin adiciones ni nota no debe quedar nada más.
+    expect(fixture.nativeElement.querySelectorAll('p.text-gray-400').length).toBe(1);
   });
 
   it('una nota vacía se trata como ausente, no como una nota en blanco (FR-007)', () => {
     render({ lines: [buildLine({ notes: '' })] });
 
-    expect(fixture.nativeElement.querySelectorAll('p.text-gray-400').length).toBe(0);
+    expect(fixture.nativeElement.querySelectorAll('p.text-gray-400').length).toBe(1);
   });
 
   it('respeta el orden en que llegan las líneas: el componente no reordena', () => {
@@ -290,13 +296,13 @@ describe('CheckoutOrderSummaryComponent', () => {
     // expresión viva, un cambio de líneas cerraría de golpe el panel que el
     // comensal acaba de abrir.
     render({ lines: buildLines(2), count: 2, collapsible: true });
-    expect(details()!.hasAttribute('open')).toBe(true);
+    expect(details()!.hasAttribute('open')).toBe(false);
 
-    details()!.open = false; // el comensal lo cierra
+    details()!.open = true; // el comensal lo abre
     fixture.componentInstance.lines = buildLines(5); // y el carrito cambia
     fixture.detectChanges();
 
-    expect(details()!.open).toBe(false); // sigue cerrado: Angular no lo reabrió
+    expect(details()!.open).toBe(true); // sigue abierto: Angular no lo cerró
   });
 
   // ── FR-019 / SC-009: sin desborde horizontal ──────────────────────────────
@@ -306,14 +312,20 @@ describe('CheckoutOrderSummaryComponent', () => {
       lines: [
         buildLine({
           productName: 'Granizado del diablo con doble porción de arequipe y maní',
-          optionNames: ['Tocino x2', 'Queso costeño', 'Arequipe extra'],
+          addonItems: [
+            { label: 'Tocino', quantity: 2, total: 2000 },
+            { label: 'Queso costeño', quantity: 1, total: 1000 },
+            { label: 'Arequipe extra', quantity: 1, total: 1500 },
+          ],
           notes: 'por favor sin sal y con mucho hielo, muchas gracias',
         }),
       ],
     });
 
     const recortados = fixture.nativeElement.querySelectorAll('.truncate');
-    expect(recortados.length).toBe(3); // nombre + adicionales + nota
+    // nombre (1) + presentación+precio (<p> y su <span> interno, 2) + 3 bloques
+    // de adición (cada uno: el <p> y su <span> interno, 6) + nota (1)
+    expect(recortados.length).toBe(10);
     expect(fixture.nativeElement.querySelector('.min-w-0')).toBeTruthy();
   });
 

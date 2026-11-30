@@ -185,6 +185,46 @@ describe('DiningCartService', () => {
     expect(cart.total()).toBe(33000);
   });
 
+  it('CartLine expone addonItems: una entrada por opción (con el extra_price del menú) y por adición-producto (con su unit_price)', async () => {
+    cart.indexMenu([
+      {
+        products: [
+          {
+            id: 'p1', name: 'Granizado', description: null, image_url: null, available: true,
+            variants: [{ id: 'v1', name: 'Vaso', price: 15000, available: true, option_groups: [] }],
+            option_groups: [
+              {
+                id: 'g1', name: 'Adicionales', min_select: 0, max_select: 2, consume: false,
+                selection_mode: 'conteo' as const, max_quantity_per_option: null, max_total_quantity: null,
+                options: [{ id: 'toc', name: 'Tocino', extra_price: 1500, available: true }],
+              },
+            ],
+            toppings: [{ id: 'top', name: 'Chispas', unit_price: 1000, available: true }],
+          },
+        ],
+      },
+    ]);
+
+    await load({
+      ...emptyCart('Ana'),
+      total: '39000',
+      items: [
+        {
+          id: 'i1', product_variant_id: 'v1', quantity: 2, unit_price: '15000', addons_total: '5000',
+          line_total: '39000', notes: null,
+          options: [{ id: 'o1', option_id: 'toc', quantity: 2, per_line: true }],
+          toppings: [{ id: 'top', quantity: 3, unit_price: '1000' }],
+        },
+      ],
+    });
+
+    const [line] = cart.lines();
+    expect(line.addonItems).toEqual([
+      { label: 'Tocino', quantity: 2, total: 3000 }, // 2 × extra_price (1.500) del menú
+      { label: 'Chispas', quantity: 3, total: 3000 }, // 3 × unit_price (1.000), ya viene en la respuesta
+    ]);
+  });
+
   // ── spec 117 (A-126): grupo "cantidad" fuera del eje 089 -------------------
 
   it('verificación de lectura (T028): una línea de un grupo "cantidad" no 1:1 ya separada por el backend se lee igual, sin cambio de código', async () => {

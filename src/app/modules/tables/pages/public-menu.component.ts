@@ -177,7 +177,7 @@ const REFRESH_DEBOUNCE_MS = 250;
           style="background:#F4F6F9"
         >
           <div
-            class="w-full max-w-md bg-white border border-gray-300 rounded-2xl p-8 flex flex-col items-center gap-5"
+            class="w-full max-w-md bg-white border border-gray-300 rounded-md p-8 flex flex-col items-center gap-5"
           >
             @if (businessLogo()) {
               <img
@@ -203,7 +203,7 @@ const REFRESH_DEBOUNCE_MS = 250;
           style="background:#F4F6F9"
         >
           <div
-            class="w-full max-w-md bg-white border border-gray-300 rounded-2xl p-8 flex flex-col items-center gap-5"
+            class="w-full max-w-md bg-white border border-gray-300 rounded-md p-8 flex flex-col items-center gap-5"
           >
             @if (businessLogo()) {
               <img
@@ -236,7 +236,7 @@ const REFRESH_DEBOUNCE_MS = 250;
           style="background:#F4F6F9"
         >
           <div
-            class="w-full max-w-md bg-white rounded-2xl border border-gray-300 p-8 flex flex-col items-center gap-6 text-center"
+            class="w-full max-w-md bg-white rounded-md border border-gray-300 p-8 flex flex-col items-center gap-6 text-center"
           >
             @if (businessLogo()) {
               <img
@@ -856,7 +856,7 @@ const REFRESH_DEBOUNCE_MS = 250;
 
           <!-- Cart (desktop). top-32: la cabecera creció con la fila de categorías. -->
           <div class="hidden md:block w-80 shrink-0 sticky top-32">
-            <div class="bg-white rounded-2xl border border-gray-300 p-5 min-h-64">
+            <div class="bg-white rounded-md border border-gray-300 p-5 min-h-64">
               <app-cart
                 [error]="orderError()"
                 (submitOrder)="sendOrder()"
@@ -1047,7 +1047,7 @@ const REFRESH_DEBOUNCE_MS = 250;
                       <button
                         (click)="choosePaymentMethod(order, m)"
                         [disabled]="paymentSubmitting()"
-                        class="w-full flex items-center gap-2 px-3 py-2.5 border border-gray-300 rounded-2xl text-sm font-medium text-gray-700 hover:border-emerald-400 hover:bg-emerald-50 disabled:opacity-40 transition-colors text-left"
+                        class="w-full flex items-center gap-2 px-3 py-2.5 border border-gray-300 rounded-md text-sm font-medium text-gray-700 hover:border-emerald-400 hover:bg-emerald-50 disabled:opacity-40 transition-colors text-left"
                       >
                         {{ m.is_cash ? '💵' : '📲' }} {{ m.name }}
                       </button>

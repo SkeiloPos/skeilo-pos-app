@@ -47,7 +47,7 @@ import { soldOutMessage } from '../../../core/availability/availability.util';
       class="flex flex-col"
       [class]="
         showClose
-          ? 'dm-modal-sheet fixed bottom-0 left-0 right-0 z-50 max-h-[86vh] overflow-hidden p-5'
+          ? 'dm-modal-sheet fixed bottom-0 left-0 right-0 z-50 max-h-[86vh] overflow-hidden p-4'
           : ''
       "
     >
@@ -128,21 +128,36 @@ import { soldOutMessage } from '../../../core/availability/availability.util';
 
                   <div class="min-w-0 flex-1 flex flex-col justify-between">
                     <div class="min-w-0">
-                      <p class="font-semibold text-gray-900 text-sm truncate">
-                        {{ line.productName }}
-                      </p>
-                      <p class="text-xs text-gray-500 truncate mt-0.5">
-                        {{ line.variantName }}
-                        @if (lineDetail(line); as detail) {
-                          · {{ detail }}
-                        }
-                      </p>
-                      <!-- spec 089 (A-94): los adicionales se cobran una vez por línea, no por
-                           unidad -- se mantiene el desglose aparte del precio de presentación. -->
-                      <p class="text-xs text-gray-400 tabular-nums mt-0.5">
-                        {{ line.unitPrice | money }} c/u
-                        @if (line.addonsTotal > 0) {
-                          · + {{ line.addonsTotal | money }} adicionales
+                      <div class="flex items-start justify-between gap-2">
+                        <p class="font-semibold text-gray-900 text-sm truncate">
+                          {{ line.productName }}
+                        </p>
+                        <div class="flex flex-col items-end shrink-0">
+                          <span class="font-sora font-bold text-gray-900 tabular-nums">{{
+                            line.lineTotal | money
+                          }}</span>
+                          @if (line.grossLineTotal && line.grossLineTotal !== line.lineTotal) {
+                            <span class="text-xs text-gray-400 line-through tabular-nums">{{
+                              line.grossLineTotal | money
+                            }}</span>
+                          }
+                        </div>
+                      </div>
+                      <p class="text-xs text-gray-500 truncate mt-0.5 flex items-center gap-1">
+                        <span class="truncate"
+                          >{{ line.variantName }}
+                          @if (lineDetail(line); as detail) {
+                            · {{ detail }}
+                          }</span
+                        >
+                        @if (line.notes) {
+                          <span
+                            class="shrink-0 w-3.5 h-3.5 text-violet-500"
+                            [attr.title]="line.notes"
+                            [attr.aria-label]="'Nota: ' + line.notes"
+                          >
+                            <app-icon name="message-square" />
+                          </span>
                         }
                       </p>
                       @if (affectedLineLabel(line.id); as label) {
@@ -159,83 +174,77 @@ import { soldOutMessage } from '../../../core/availability/availability.util';
                       }
                     </div>
 
-                    <!-- Stepper segmentado (desing/Carrito Drawer.dc.html): mismo contrato de
-                         siempre -- el paso lo decide stepFor(line) y "−" retira la línea al
-                         llegar a 0 (spec 081/FR-006), solo que ahora en caja rectangular en vez
-                         de píldora. 44 px: objetivo táctil mínimo cómodo con el pulgar. -->
-                    <div
-                      class="mt-1.5 inline-flex items-center border border-gray-300 rounded-lg h-8 w-fit shrink-0"
-                    >
-                      <button
-                        (click)="
-                          quantityChanged.emit({
-                            itemId: line.id,
-                            quantity: line.quantity - cart.stepFor(line),
-                          })
-                        "
-                        [disabled]="cart.busy()"
-                        [attr.aria-label]="
-                          line.quantity === cart.stepFor(line) ? 'Quitar del pedido' : 'Quitar uno'
-                        "
-                        class="w-9 h-full min-h-11 rounded-l-lg text-gray-700 hover:bg-gray-50 text-lg font-bold leading-none flex items-center justify-center transition-colors disabled:opacity-40"
+                    <!-- Stepper segmentado (desing/Carrito Drawer.dc.html) a la izquierda y
+                         editar/eliminar agrupados a la derecha, en la misma fila
+                         ("justify-between" reparte el espacio entre ambos grupos en vez de
+                         dejarlos pegados) -- el paso lo decide stepFor(line) y "−" retira la
+                         línea al llegar a 0 (spec 081/FR-006). 44 px: objetivo táctil mínimo
+                         cómodo con el pulgar. -->
+                    <div class="mt-1.5 flex items-center justify-between gap-2">
+                      <div
+                        class="inline-flex items-center border border-gray-300 rounded-lg h-11 w-fit shrink-0"
                       >
-                        −
-                      </button>
-                      <span
-                        class="w-7 text-center text-sm font-bold text-gray-900 tabular-nums font-sora"
-                        >{{ line.quantity }}</span
-                      >
-                      <button
-                        (click)="
-                          quantityChanged.emit({
-                            itemId: line.id,
-                            quantity: line.quantity + cart.stepFor(line),
-                          })
-                        "
-                        [disabled]="cart.busy()"
-                        aria-label="Añadir uno"
-                        class="w-9 h-full min-h-11 rounded-r-lg text-violet-700 hover:bg-violet-50 text-lg font-bold leading-none flex items-center justify-center transition-colors disabled:opacity-40"
-                      >
-                        +
-                      </button>
-                    </div>
-                  </div>
+                        <button
+                          (click)="
+                            quantityChanged.emit({
+                              itemId: line.id,
+                              quantity: line.quantity - cart.stepFor(line),
+                            })
+                          "
+                          [disabled]="cart.busy()"
+                          [attr.aria-label]="
+                            line.quantity === cart.stepFor(line)
+                              ? 'Quitar del pedido'
+                              : 'Quitar uno'
+                          "
+                          class="w-11 h-full min-h-11 rounded-l-lg text-gray-700 hover:bg-gray-50 text-lg font-bold leading-none flex items-center justify-center transition-colors disabled:opacity-40"
+                        >
+                          −
+                        </button>
+                        <span
+                          class="w-8 text-center text-base font-bold text-gray-900 tabular-nums font-sora"
+                          >{{ line.quantity }}</span
+                        >
+                        <button
+                          (click)="
+                            quantityChanged.emit({
+                              itemId: line.id,
+                              quantity: line.quantity + cart.stepFor(line),
+                            })
+                          "
+                          [disabled]="cart.busy()"
+                          aria-label="Añadir uno"
+                          class="w-11 h-full min-h-11 rounded-r-lg text-violet-700 hover:bg-violet-50 text-lg font-bold leading-none flex items-center justify-center transition-colors disabled:opacity-40"
+                        >
+                          +
+                        </button>
+                      </div>
 
-                  <div class="flex flex-col items-end justify-between shrink-0">
-                    <div class="flex flex-col items-end">
-                      <span class="font-sora font-bold text-gray-900 tabular-nums">{{
-                        line.lineTotal | money
-                      }}</span>
-                      @if (line.grossLineTotal && line.grossLineTotal !== line.lineTotal) {
-                        <span class="text-xs text-gray-400 line-through tabular-nums">{{
-                          line.grossLineTotal | money
-                        }}</span>
-                      }
-                    </div>
-                    <div class="flex items-center gap-0.5">
-                      @if (canEditAddons(line)) {
-                        <!-- spec 089 (Historia 3): editar/quitar los adicionales y la nota sin eliminar
-                             la línea. Mismo alto que el stepper (h-8) para que quede alineado. -->
+                      <div class="flex items-center gap-0.5 shrink-0">
+                        @if (canEditAddons(line)) {
+                          <!-- spec 089 (Historia 3): editar/quitar los adicionales y la nota sin eliminar
+                               la línea. Mismo alto que el stepper (h-11) para que quede alineado. -->
+                          <button
+                            type="button"
+                            data-testid="editar-adicionales"
+                            aria-label="Editar adicionales"
+                            (click)="editAddons.emit(line.id)"
+                            [disabled]="cart.busy()"
+                            class="h-11 w-11 inline-flex items-center justify-center text-violet-700 hover:bg-violet-50 rounded-lg disabled:opacity-40"
+                          >
+                            <app-mi-icon name="edit" [size]="20" />
+                          </button>
+                        }
                         <button
                           type="button"
-                          data-testid="editar-adicionales"
-                          aria-label="Editar adicionales"
-                          (click)="editAddons.emit(line.id)"
+                          aria-label="Eliminar línea"
+                          (click)="quantityChanged.emit({ itemId: line.id, quantity: 0 })"
                           [disabled]="cart.busy()"
-                          class="h-8 w-8 inline-flex items-center justify-center text-violet-700 hover:bg-violet-50 rounded-lg disabled:opacity-40"
+                          class="h-11 w-11 inline-flex items-center justify-center text-gray-400 hover:text-red-600 hover:bg-red-50 rounded-lg disabled:opacity-40"
                         >
-                          <app-mi-icon name="edit" [size]="18" />
+                          <app-mi-icon name="delete" [size]="20" />
                         </button>
-                      }
-                      <button
-                        type="button"
-                        aria-label="Eliminar línea"
-                        (click)="quantityChanged.emit({ itemId: line.id, quantity: 0 })"
-                        [disabled]="cart.busy()"
-                        class="h-8 w-8 inline-flex items-center justify-center text-gray-400 hover:text-red-600 hover:bg-red-50 rounded-lg disabled:opacity-40"
-                      >
-                        <app-mi-icon name="delete" [size]="18" />
-                      </button>
+                      </div>
                     </div>
                   </div>
                 </div>
@@ -312,20 +321,14 @@ export class CartComponent {
   }
 
   /**
-   * spec rediseño (desing/Carrito Drawer.dc.html): opciones + adiciones + nota en una
-   * sola cadena ("+ Tocino x1, Gomitas x1 · "sin azúcar""), igual que `det.join(' · ')`
-   * del mockup -- antes cada una ocupaba su propia línea.
+   * spec rediseño (desing/Carrito Drawer.dc.html): opciones + adiciones en una sola
+   * cadena ("+ Tocino x1, Gomitas x1"). La nota ya NO se concatena aquí -- se
+   * muestra aparte, como ícono (`noteIcon`/`title`), para que un comentario largo no
+   * empuje ni trunque el resto de la línea.
    */
-  lineDetail(line: {
-    optionNames: string[];
-    toppingNames?: string[];
-    notes: string | null;
-  }): string {
-    const parts: string[] = [];
+  lineDetail(line: { optionNames: string[]; toppingNames?: string[] }): string {
     const extras = [...line.optionNames, ...(line.toppingNames ?? [])];
-    if (extras.length > 0) parts.push('+ ' + extras.join(', '));
-    if (line.notes) parts.push(`“${line.notes}”`);
-    return parts.join(' · ');
+    return extras.length > 0 ? '+ ' + extras.join(', ') : '';
   }
 
   readonly cart = inject(DiningCartService);

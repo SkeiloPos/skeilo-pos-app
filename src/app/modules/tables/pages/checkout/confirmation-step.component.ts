@@ -70,7 +70,7 @@ import { CheckoutProgressStore } from './checkout-progress.store';
             </div>
           }
 
-          <section aria-label="Estado del pedido" class="w-full bg-white rounded-2xl border border-gray-300 p-5 text-left flex flex-col gap-3">
+          <section aria-label="Estado del pedido" class="w-full bg-white rounded-md border border-gray-300 p-5 text-left flex flex-col gap-3">
             @if (o.current_payment_attempt?.cash_amount != null) {
               <!-- spec 130 (rediseño) — pago mixto: una sola tarjeta con el
                    desglose completo, en vez de dos avisos sueltos. Mismo
@@ -134,7 +134,7 @@ import { CheckoutProgressStore } from './checkout-progress.store';
 
           <button
             (click)="goToMenu()"
-            class="w-full h-14 bg-violet-700 hover:bg-violet-800 text-white font-semibold rounded-2xl transition-colors"
+            class="w-full h-14 bg-violet-700 hover:bg-violet-800 text-white font-semibold rounded-md transition-colors"
           >
             Volver al menú
           </button>
