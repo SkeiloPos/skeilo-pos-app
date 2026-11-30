@@ -161,7 +161,7 @@ import { soldOutMessage } from '../../../core/availability/availability.util';
 
       <!-- Error -->
       @if (error) {
-        <div class="bg-red-50 border border-red-200 rounded-lg px-3 py-2 mb-3">
+        <div class="bg-red-50 border border-red-200 rounded-lg px-3 py-2 mb-3" role="alert">
           <p class="text-red-600 text-sm">{{ error }}</p>
         </div>
       }
@@ -176,7 +176,7 @@ import { soldOutMessage } from '../../../core/availability/availability.util';
       <button
         (click)="submitOrder.emit()"
         [disabled]="cart.isEmpty() || submitting || cart.hasAffectedLines()"
-        class="w-full h-13 py-3 bg-violet-700 text-white text-base font-semibold rounded-2xl hover:bg-violet-800 disabled:opacity-40 disabled:cursor-not-allowed transition-colors mt-auto"
+        class="w-full dm-btn-primary mt-auto disabled:opacity-40 disabled:cursor-not-allowed"
       >
         {{ submitting ? 'Enviando...' : 'Revisar pedido' }}
       </button>

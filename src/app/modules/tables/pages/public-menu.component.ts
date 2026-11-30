@@ -1,6 +1,19 @@
-import { Component, OnDestroy, OnInit, computed, effect, inject, signal } from '@angular/core';
+import {
+  Component,
+  ElementRef,
+  Injector,
+  OnDestroy,
+  OnInit,
+  ViewChild,
+  afterNextRender,
+  computed,
+  effect,
+  inject,
+  signal,
+} from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { HttpErrorResponse } from '@angular/common/http';
+import { CdkTrapFocus } from '@angular/cdk/a11y';
 import {
   MenuCategory,
   MenuOption,
@@ -94,9 +107,16 @@ const REFRESH_DEBOUNCE_MS = 250;
   // spec 066: `MoneyPipe` sale de aquí porque su único uso en esta plantilla era la
   // insignia por tipo (`🏷️ -{{ disc.amountOff | money }}`) que A-67 reemplaza por la
   // genérica. Los precios de la tarjeta usan `priceWithPrefix`/`priceLabel`.
-  imports: [CartComponent, ProductSelectComponent, IconComponent, MoneyPipe, CartItemOptionsComponent],
+  imports: [
+    CartComponent,
+    ProductSelectComponent,
+    IconComponent,
+    MoneyPipe,
+    CartItemOptionsComponent,
+    CdkTrapFocus,
+  ],
   template: `
-    <div class="min-h-screen bg-gray-50">
+    <div class="diner-theme min-h-screen bg-gray-50">
 
       <!-- Spec 077 (RF-005): confirmación de pago en tiempo real, sin recargar. -->
       @if (paymentConfirmed()) {
@@ -108,17 +128,33 @@ const REFRESH_DEBOUNCE_MS = 250;
         </div>
       }
 
-      <!-- Loading -->
+      <!-- Loading: skeleton con la jerarquía real (cabecera + tabs + grid de
+           productos) en vez de un solo spinner — salto fijo, sin brillo/pulso
+           (la animación va al SALIR de este estado, igual criterio que el
+           skeleton de navegación del panel). -->
       @if (view() === 'loading') {
-        <div class="flex items-center justify-center min-h-screen">
-          <div class="w-10 h-10 border-4 border-violet-600 border-t-transparent rounded-full animate-spin"></div>
+        <div class="min-h-screen bg-gray-50" role="status" aria-label="Cargando el menú…">
+          <div class="max-w-2xl mx-auto px-5 py-3 flex items-center gap-2.5">
+            <div class="dm-skel-block w-9 h-9 rounded-lg"></div>
+            <div class="dm-skel-block h-5 w-32"></div>
+          </div>
+          <div class="max-w-2xl mx-auto px-3 py-3 flex gap-2">
+            <div class="dm-skel-block h-8 w-20 rounded-full"></div>
+            <div class="dm-skel-block h-8 w-24 rounded-full"></div>
+            <div class="dm-skel-block h-8 w-20 rounded-full"></div>
+          </div>
+          <div class="max-w-2xl mx-auto px-4 py-5 grid grid-cols-2 md:grid-cols-3 gap-4">
+            @for (i of [0, 1, 2, 3, 4, 5]; track i) {
+              <div class="dm-skel-block aspect-square"></div>
+            }
+          </div>
         </div>
       }
 
       <!-- Error -->
       @if (view() === 'error') {
-        <div class="flex flex-col items-center justify-center min-h-screen px-4 text-center">
-          <div class="text-6xl mb-4">🚫</div>
+        <div class="flex flex-col items-center justify-center min-h-screen px-4 text-center" role="alert">
+          <div class="text-6xl mb-4" aria-hidden="true">🚫</div>
           <h1 class="text-xl font-bold text-gray-800">{{ errorMessage() }}</h1>
           <p class="text-gray-500 text-sm mt-2">Verifica que el código QR sea correcto.</p>
         </div>
@@ -212,20 +248,20 @@ const REFRESH_DEBOUNCE_MS = 250;
                   [class.border-gray-300]="!nameError()"
                 />
                 @if (nameError()) {
-                  <p class="flex items-center gap-1.5 text-sm font-semibold text-red-600">
+                  <p class="flex items-center gap-1.5 text-sm font-semibold text-red-600" role="alert">
                     <span class="w-4 h-4 block"><app-icon name="triangle-alert" /></span>
                     Escribe tu nombre para continuar.
                   </p>
                 }
               </div>
               @if (errorMessage()) {
-                <p class="text-red-600 text-sm bg-red-50 px-3 py-2 rounded-lg">{{ errorMessage() }}</p>
+                <p class="text-red-600 text-sm bg-red-50 px-3 py-2 rounded-lg" role="alert">{{ errorMessage() }}</p>
               }
               <button
                 data-testid="confirmar-nombre"
                 (click)="confirmName()"
                 [disabled]="joining() || !legalDocument()"
-                class="w-full h-12 bg-violet-700 hover:bg-violet-800 text-white font-semibold rounded-xl transition-colors disabled:opacity-50"
+                class="w-full dm-btn-primary"
               >
                 {{ joining() ? 'Abriendo sesión...' : 'Continuar' }}
               </button>
@@ -316,17 +352,21 @@ const REFRESH_DEBOUNCE_MS = 250;
                 <div class="flex items-center gap-2 w-full py-2">
                   <span class="w-5 h-5 block text-gray-400 shrink-0"><app-icon name="search" /></span>
                   <!-- type=text y no search: el navegador añade su propia ✕ y quedaban
-                       dos aspas seguidas. inputmode conserva el teclado de búsqueda. -->
+                       dos aspas seguidas. inputmode conserva el teclado de búsqueda. El
+                       foco se mueve desde el TS (afterNextRender) al abrir: el atributo
+                       autofocus no es idiomático en Angular y no siempre dispara de forma
+                       fiable. -->
                   <input
+                    #searchInput
                     type="text"
                     inputmode="search"
-                    autofocus
                     [value]="search()"
                     (input)="search.set($any($event.target).value)"
                     placeholder="Buscar producto…"
-                    class="flex-1 min-w-0 py-1.5 text-sm bg-transparent focus:outline-none"
+                    aria-label="Buscar producto"
+                    class="flex-1 min-w-0 py-1.5 text-sm bg-transparent rounded-md focus:outline-none focus-visible:ring-2 focus-visible:ring-violet-400"
                   />
-                  <button (click)="closeSearch()" aria-label="Cerrar búsqueda" class="shrink-0 text-gray-400 hover:text-gray-600 w-8 h-8 grid place-items-center">
+                  <button (click)="closeSearch()" aria-label="Cerrar búsqueda" class="dm-icon-btn shrink-0 w-8 h-8">
                     <span class="w-4 h-4 block"><app-icon name="close" /></span>
                   </button>
                 </div>
@@ -334,39 +374,53 @@ const REFRESH_DEBOUNCE_MS = 250;
                 <button
                   (click)="openSearch()"
                   aria-label="Buscar producto"
-                  class="shrink-0 w-11 h-12 grid place-items-center text-gray-500 hover:text-violet-700 transition-colors"
+                  class="dm-icon-btn shrink-0 w-11 h-12"
                 >
                   <span class="w-5 h-5 block"><app-icon name="search" /></span>
                 </button>
-                <nav class="flex-1 min-w-0 overflow-x-auto">
+                <!-- Pestañas de categoría como tablist real (patrón APG "Tabs"): flechas
+                     ←/→ mueven el foco entre pestañas con tabindex itinerante (0 solo en
+                     la activa), Home/End al primero/último. selectCategory() no cambia. -->
+                <div
+                  role="tablist"
+                  aria-label="Categorías del menú"
+                  class="flex-1 min-w-0 overflow-x-auto"
+                  (keydown)="onTabKeydown($event)"
+                >
                   <div class="flex gap-1 min-w-max">
                     <!-- spec 144 (FR-005/FR-006): la pestaña solo existe mientras haya al
                          menos un anuncio de promoción vigente + visible en QR + alcanzable
                          (revierte la decisión de spec 081, que la dejaba siempre visible). -->
                     @if (promotionAnnouncements().length > 0) {
                       <button
+                        type="button"
+                        role="tab"
+                        id="tab-promos"
+                        [attr.aria-selected]="activeCategoryId() === promotionsTabId"
+                        aria-controls="panel-menu"
+                        [attr.tabindex]="activeCategoryId() === promotionsTabId ? 0 : -1"
                         (click)="selectCategory(promotionsTabId)"
-                        class="px-4 h-12 text-sm font-semibold whitespace-nowrap border-b-2 -mb-px transition-colors"
-                        [class]="activeCategoryId() === promotionsTabId
-                          ? 'border-violet-700 text-violet-700'
-                          : 'border-transparent text-gray-500 hover:text-gray-700'"
+                        class="dm-tab"
                       >
                         Promociones
                       </button>
                     }
                     @for (category of categories(); track category.id) {
                       <button
+                        type="button"
+                        role="tab"
+                        [id]="'tab-' + category.id"
+                        [attr.aria-selected]="activeCategory()?.id === category.id"
+                        aria-controls="panel-menu"
+                        [attr.tabindex]="activeCategory()?.id === category.id ? 0 : -1"
                         (click)="selectCategory(category.id)"
-                        class="px-4 h-12 text-sm font-semibold whitespace-nowrap border-b-2 -mb-px transition-colors"
-                        [class]="activeCategory()?.id === category.id
-                          ? 'border-violet-700 text-violet-700'
-                          : 'border-transparent text-gray-500 hover:text-gray-700'"
+                        class="dm-tab"
                       >
                         {{ category.name }}
                       </button>
                     }
                   </div>
-                </nav>
+                </div>
               }
             </div>
           }
@@ -375,7 +429,12 @@ const REFRESH_DEBOUNCE_MS = 250;
         <!-- pb-24: deja sitio a la barra inferior fija, o taparía la última fila. -->
         <div class="max-w-2xl mx-auto px-4 py-5 pb-24 md:flex md:gap-6 md:items-start">
           <!-- Menu column -->
-          <div class="flex-1 min-w-0">
+          <div
+            class="flex-1 min-w-0"
+            [attr.role]="section() === 'carta' ? 'tabpanel' : null"
+            [attr.id]="section() === 'carta' ? 'panel-menu' : null"
+            [attr.aria-labelledby]="section() === 'carta' ? activeTabId() : null"
+          >
             @if (section() === 'pedidos') {
               <div class="space-y-4">
                 @for (order of myOrders(); track order.id) {
@@ -591,7 +650,7 @@ const REFRESH_DEBOUNCE_MS = 250;
                 }
 
                 @if (orderError()) {
-                  <p class="text-xs text-red-600 text-center">{{ orderError() }}</p>
+                  <p class="text-xs text-red-600 text-center" role="alert">{{ orderError() }}</p>
                 }
                 @if (myOrders().length > 0) {
                   <p class="text-xs text-gray-400 text-center pt-2">Se actualiza solo cada pocos segundos 🍨</p>
@@ -599,12 +658,12 @@ const REFRESH_DEBOUNCE_MS = 250;
               </div>
             } @else if (categories().length === 0) {
               <div class="text-center py-16">
-                <div class="text-5xl mb-4">📋</div>
+                <span class="w-12 h-12 text-gray-300 mx-auto mb-4 block" aria-hidden="true"><app-icon name="package" /></span>
                 <p class="text-gray-600 font-medium">El menú no tiene productos disponibles</p>
               </div>
             } @else if (visibleProducts().length === 0) {
               <div class="text-center py-16">
-                <div class="text-5xl mb-4">🔍</div>
+                <span class="w-12 h-12 text-gray-300 mx-auto mb-4 block" aria-hidden="true"><app-icon name="search" /></span>
                 <p class="text-gray-600 font-medium">
                   <span [textContent]="emptyCatalogMessage()"></span>
                 </p>
@@ -628,7 +687,7 @@ const REFRESH_DEBOUNCE_MS = 250;
                            agregarse al carrito. spec 148: mismo trato para marca
                            manual y agotado por inventario (FR-012). -->
                       @if (isProductSoldOut(product)) {
-                        <span class="absolute top-2 right-2 text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-red-100 text-red-700">
+                        <span class="dm-badge dm-badge-sold-out absolute top-2 right-2">
                           Agotado
                         </span>
                       } @else if (hasPromotion(product)) {
@@ -640,7 +699,7 @@ const REFRESH_DEBOUNCE_MS = 250;
                              sin emoji — mismo patrón que design/Bienvenida QR.dc.html. -->
                         <span
                           data-testid="promo-badge"
-                          class="absolute top-2 right-2 text-xs font-bold px-2.5 py-0.5 rounded-full bg-white text-violet-700 border border-violet-300 shadow-sm"
+                          class="dm-badge dm-badge-promo absolute top-2 right-2 shadow-sm"
                         >
                           Promo
                         </span>
@@ -692,11 +751,19 @@ const REFRESH_DEBOUNCE_MS = 250;
         <!-- Cart drawer (mobile). El botón flotante se fue a la barra inferior. -->
         <div class="md:hidden">
           @if (cartDrawerOpen()) {
-            <div class="fixed inset-0 bg-black/40 z-40" (click)="cartDrawerOpen.set(false)"></div>
-            <div class="fixed bottom-0 left-0 right-0 bg-white rounded-t-2xl shadow-xl z-50 p-5 max-h-[80vh] overflow-y-auto">
+            <div class="dm-modal-backdrop z-40" (click)="closeCartDrawer()"></div>
+            <div
+              role="dialog"
+              aria-modal="true"
+              aria-label="Tu carrito"
+              cdkTrapFocus
+              cdkTrapFocusAutoCapture
+              (keydown.escape)="closeCartDrawer()"
+              class="dm-modal-sheet fixed bottom-0 left-0 right-0 z-50 p-5 max-h-[80vh] overflow-y-auto"
+            >
               <!-- El título lo pone app-cart; aquí solo el cierre, o salía dos veces. -->
               <div class="flex items-center justify-end -mb-2">
-                <button (click)="cartDrawerOpen.set(false)" class="text-gray-400 hover:text-gray-600 text-lg">✕</button>
+                <button (click)="closeCartDrawer()" aria-label="Cerrar carrito" class="dm-icon-btn w-9 h-9 text-lg">✕</button>
               </div>
               <app-cart
                 [error]="orderError()"
@@ -737,7 +804,7 @@ const REFRESH_DEBOUNCE_MS = 250;
             </button>
 
             <!-- En md+ el carrito ya está fijo en la columna lateral. -->
-            <button (click)="cartDrawerOpen.set(true)" class="md:hidden relative flex flex-col items-center gap-1 h-16 justify-center text-gray-500 hover:text-violet-700 transition-colors">
+            <button (click)="openCartDrawer()" class="md:hidden relative flex flex-col items-center gap-1 h-16 justify-center text-gray-500 hover:text-violet-700 transition-colors">
               <span class="relative">
                 <span class="w-[22px] h-[22px] block"><app-icon name="cart" /></span>
                 @if (cart.count() > 0) {
@@ -766,7 +833,7 @@ const REFRESH_DEBOUNCE_MS = 250;
           [existingQtyFor]="selectedProductExistingQtyFor()"
           [addonsPerLine]="true"
           (added)="onProductAdded($event)"
-          (cancelled)="selectedProduct.set(null)"
+          (cancelled)="closeProductSelect()"
         />
       }
 
@@ -790,16 +857,24 @@ const REFRESH_DEBOUNCE_MS = 250;
            "Entendido", sin reintento ni bypass — igual al estado "exitBlock"
            del diseño de referencia. -->
       @if (exitBlocked()) {
-        <div role="dialog" aria-modal="true" aria-label="Tienes un pago pendiente." class="fixed inset-0 bg-black/40 flex items-end sm:items-center justify-center z-50 p-0 sm:p-4">
-          <div class="bg-white rounded-t-2xl sm:rounded-2xl shadow-xl w-full max-w-sm p-6 flex flex-col items-center gap-4 text-center">
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Tienes un pago pendiente."
+          cdkTrapFocus
+          cdkTrapFocusAutoCapture
+          (keydown.escape)="closeExitBlocked()"
+          class="dm-modal-backdrop flex items-end sm:items-center justify-center p-0 sm:p-4"
+        >
+          <div class="dm-modal-sheet w-full max-w-sm p-6 flex flex-col items-center gap-4 text-center">
             <span class="w-14 h-14 rounded-full bg-amber-50 text-amber-600 grid place-items-center"><span class="w-7 h-7 block"><app-icon name="wallet" /></span></span>
             <h2 class="font-sora text-lg font-semibold text-gray-900">Tienes un pago pendiente.</h2>
             <p class="text-sm text-gray-500">
               Para salir, dirígete a la caja. Si no deseas llevar tu pedido, indícalo allí.
             </p>
             <button
-              (click)="exitBlocked.set(false)"
-              class="w-full h-12 bg-violet-700 hover:bg-violet-800 text-white font-semibold rounded-xl transition-colors"
+              (click)="closeExitBlocked()"
+              class="w-full dm-btn-primary"
             >
               Entendido
             </button>
@@ -811,15 +886,23 @@ const REFRESH_DEBOUNCE_MS = 250;
            cambios). Solo se abre desde "Reintentar pago" sobre un pedido ya
            existente; el pago inicial ahora pasa por la revisión de abajo. -->
       @if (payingOrder(); as order) {
-        <div class="fixed inset-0 bg-black/40 flex items-end sm:items-center justify-center z-50 p-0 sm:p-4">
-          <div class="bg-white rounded-t-2xl sm:rounded-2xl shadow-xl w-full max-w-sm">
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="¿Cómo vas a pagar?"
+          cdkTrapFocus
+          cdkTrapFocusAutoCapture
+          (keydown.escape)="closePayment()"
+          class="dm-modal-backdrop flex items-end sm:items-center justify-center p-0 sm:p-4"
+        >
+          <div class="dm-modal-sheet w-full max-w-sm">
             <div class="flex items-center justify-between px-5 py-4 border-b border-gray-100">
               <h2 class="text-base font-semibold text-gray-900">¿Cómo vas a pagar?</h2>
-              <button (click)="closePayment()" class="text-gray-400 hover:text-gray-600 transition-colors">✕</button>
+              <button (click)="closePayment()" aria-label="Cerrar" class="dm-icon-btn w-9 h-9">✕</button>
             </div>
             <div class="px-5 py-4 space-y-4 max-h-[70vh] overflow-y-auto">
               @if (paymentError()) {
-                <p class="text-xs text-red-600 bg-red-50 px-3 py-2 rounded-lg">{{ paymentError() }}</p>
+                <p class="text-xs text-red-600 bg-red-50 px-3 py-2 rounded-lg" role="alert">{{ paymentError() }}</p>
               }
 
               @if (!activeAttempt()) {
@@ -877,7 +960,20 @@ const REFRESH_DEBOUNCE_MS = 250;
   `,
 })
 export class PublicMenuComponent implements OnInit, OnDestroy, AvailabilityTarget {
+  private readonly injector = inject(Injector);
   private readonly route = inject(ActivatedRoute);
+
+  /** Elemento que tenía el foco antes de abrir el diálogo/modal activo — para
+   * devolverlo ahí al cerrar (WCAG 2.4.3). `captureFocus()` se llama en el
+   * método que abre cada diálogo; `restoreFocus()` en el que lo cierra. */
+  private lastFocusedElement: HTMLElement | null = null;
+  private captureFocus(): void {
+    this.lastFocusedElement = document.activeElement as HTMLElement | null;
+  }
+  private restoreFocus(): void {
+    this.lastFocusedElement?.focus();
+    this.lastFocusedElement = null;
+  }
   private readonly router = inject(Router);
   private readonly api = inject(DinerService);
   private readonly tokenStore = inject(DinerTokenStore);
@@ -949,6 +1045,16 @@ export class PublicMenuComponent implements OnInit, OnDestroy, AvailabilityTarge
   readonly selectedProductExistingQtyFor = signal<(variantId: string, optionKey: string) => number>(() => 0);
   readonly cartDrawerOpen = signal(false);
   readonly orderError = signal<string | null>(null);
+
+  openCartDrawer(): void {
+    this.captureFocus();
+    this.cartDrawerOpen.set(true);
+  }
+
+  closeCartDrawer(): void {
+    this.cartDrawerOpen.set(false);
+    this.restoreFocus();
+  }
 
   // ── spec 089 (Historia 3): editar los adicionales de una línea del carrito ──
 
@@ -1032,6 +1138,7 @@ export class PublicMenuComponent implements OnInit, OnDestroy, AvailabilityTarge
     if (!line || !this.findVariant(line.productVariantId)) return;
     this.editError.set(null);
     this.orderError.set(null);
+    this.captureFocus();
     this.editingLine.set(line);
   }
 
@@ -1039,6 +1146,7 @@ export class PublicMenuComponent implements OnInit, OnDestroy, AvailabilityTarge
   closeEdit(): void {
     this.editingLine.set(null);
     this.editError.set(null);
+    this.restoreFocus();
   }
 
   async onEditSaved(selection: ProductSelection): Promise<void> {
@@ -1147,6 +1255,39 @@ export class PublicMenuComponent implements OnInit, OnDestroy, AvailabilityTarge
       null
     );
   });
+
+  /** Id del `role="tab"` activo, para `aria-labelledby` del panel de productos. */
+  readonly activeTabId = computed<string | null>(() => {
+    if (this.activeCategoryId() === PROMOTIONS_TAB_ID && this.promotionAnnouncements().length > 0) {
+      return 'tab-promos';
+    }
+    const cat = this.activeCategory();
+    return cat ? `tab-${cat.id}` : null;
+  });
+
+  /**
+   * Patrón APG "Tabs": ←/→ mueven el foco entre pestañas (con wraparound),
+   * Home/End al primero/último. Solo mueve el foco y dispara `selectCategory`
+   * sobre la pestaña destino — no cambia cómo se selecciona una categoría.
+   */
+  onTabKeydown(event: KeyboardEvent): void {
+    const keys = ['ArrowLeft', 'ArrowRight', 'Home', 'End'];
+    if (!keys.includes(event.key)) return;
+    const tablist = event.currentTarget as HTMLElement;
+    const tabs = Array.from(tablist.querySelectorAll<HTMLElement>('[role="tab"]'));
+    if (tabs.length === 0) return;
+    const currentIndex = tabs.findIndex((tab) => tab === document.activeElement);
+    let nextIndex = currentIndex;
+    if (event.key === 'ArrowRight') nextIndex = (currentIndex + 1) % tabs.length;
+    else if (event.key === 'ArrowLeft') nextIndex = (currentIndex - 1 + tabs.length) % tabs.length;
+    else if (event.key === 'Home') nextIndex = 0;
+    else if (event.key === 'End') nextIndex = tabs.length - 1;
+    if (nextIndex === currentIndex) return;
+    event.preventDefault();
+    const nextTab = tabs[nextIndex];
+    nextTab.focus();
+    nextTab.click();
+  }
 
   /**
    * Lo que se pinta en la rejilla.
@@ -1389,6 +1530,7 @@ export class PublicMenuComponent implements OnInit, OnDestroy, AvailabilityTarge
   }
 
   openProduct(product: MenuProduct): void {
+    this.captureFocus();
     this.selectedProduct.set(product);
     this.selectedProductFromPromotions.set(this.activeCategoryId() === PROMOTIONS_TAB_ID);
     // Cierre sobre el carrito tal como está al abrir (spec 081, research.md D5) — no
@@ -1408,8 +1550,16 @@ export class PublicMenuComponent implements OnInit, OnDestroy, AvailabilityTarge
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
+  @ViewChild('searchInput') private searchInputRef?: ElementRef<HTMLInputElement>;
+
   openSearch(): void {
     this.searchOpen.set(true);
+    // `autofocus` no es idiomático en Angular ni fiable entre navegadores; se
+    // mueve el foco a mano una vez el `@if (searchOpen())` ya pintó el input.
+    afterNextRender(
+      () => this.searchInputRef?.nativeElement.focus(),
+      { injector: this.injector },
+    );
   }
 
   /** Cierra el buscador y limpia: reabrirlo con el texto anterior desconcierta. */
@@ -1457,6 +1607,7 @@ export class PublicMenuComponent implements OnInit, OnDestroy, AvailabilityTarge
    */
   confirmExit(): void {
     if (this.hasOwnPendingPayment()) {
+      this.captureFocus();
       this.exitBlocked.set(true);
       return;
     }
@@ -1464,6 +1615,11 @@ export class PublicMenuComponent implements OnInit, OnDestroy, AvailabilityTarge
       ? 'Vas a salir de la mesa. Tus pedidos ya enviados siguen en cocina. ¿Continuar?'
       : '¿Seguro que quieres salir de la mesa?';
     if (confirm(aviso)) this.exit();
+  }
+
+  closeExitBlocked(): void {
+    this.exitBlocked.set(false);
+    this.restoreFocus();
   }
 
   /**
@@ -1484,8 +1640,14 @@ export class PublicMenuComponent implements OnInit, OnDestroy, AvailabilityTarge
     });
   }
 
-  async onProductAdded(selection: ProductSelection): Promise<void> {
+  /** Cierra el modal de selección de producto y devuelve el foco a quien lo abrió. */
+  closeProductSelect(): void {
     this.selectedProduct.set(null);
+    this.restoreFocus();
+  }
+
+  async onProductAdded(selection: ProductSelection): Promise<void> {
+    this.closeProductSelect();
     this.orderError.set(null);
     try {
       await this.cart.add(
@@ -1597,6 +1759,7 @@ export class PublicMenuComponent implements OnInit, OnDestroy, AvailabilityTarge
    * directo al paso de subir el archivo en vez de pedir el método de nuevo.
    */
   async openPayment(order: DiningOrder): Promise<void> {
+    this.captureFocus();
     this.paymentError.set(null);
     this.selectedMethod.set(null);
     this.activeAttempt.set(null);
@@ -1633,6 +1796,7 @@ export class PublicMenuComponent implements OnInit, OnDestroy, AvailabilityTarge
     this.selectedMethod.set(null);
     this.activeAttempt.set(null);
     this.paymentError.set(null);
+    this.restoreFocus();
   }
 
   async choosePaymentMethod(order: DiningOrder, method: DinerPaymentMethod): Promise<void> {

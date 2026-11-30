@@ -24,7 +24,8 @@ import {
 } from '../../products/interfaces/product.interface';
 import { normalizeText } from '../../../shared/normalize-text';
 import { DiscountInfo, discountInfo, effectivePrice, packagePrice } from '../../promotions/services/promotion-pricing.util';
-import { IconMiComponent } from '../../../shared/icon-mi/icon-mi.component';
+import { IconComponent } from '../../../shared/icon/icon.component';
+import { CdkTrapFocus } from '@angular/cdk/a11y';
 import { isProductSoldOut } from '../../../core/availability/availability.util';
 
 /** Una opción elegida junto con cuántas unidades de ella (spec 065). Siempre
@@ -74,58 +75,62 @@ export interface ProductSelection {
 @Component({
   selector: 'app-product-select',
   standalone: true,
-  imports: [MoneyPipe, IconMiComponent],
+  imports: [MoneyPipe, IconComponent, CdkTrapFocus],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div class="fixed inset-0 bg-black/40 flex items-end sm:items-center justify-center z-50 sm:p-4">
-      <div class="bg-white rounded-t-3xl sm:rounded-3xl shadow-2xl w-full sm:max-w-md max-h-[94vh] flex flex-col overflow-hidden">
-        <!-- Header -->
-        <header class="relative shrink-0 bg-white">
-          <!-- Sin foto no se reserva alto: un emoji gigante solo restaría sitio a los sabores. -->
-          @if (product.image_url) {
-            <div class="relative h-52 w-full overflow-hidden bg-violet-50">
-              <img [src]="product.image_url" [alt]="product.name" class="w-full h-full object-cover object-center" />
-              <div class="absolute inset-0 bg-gradient-to-t from-black/70 via-black/10 to-transparent"></div>
-              <button type="button" (click)="cancelled.emit()" aria-label="Cerrar ventana"
-                class="absolute top-4 right-4 z-10 w-9 h-9 flex items-center justify-center rounded-full bg-black/40 backdrop-blur-md text-white hover:bg-black/60 transition-colors">
-                <app-mi-icon name="close" [size]="18" />
-              </button>
-            </div>
-          } @else {
-            <div class="flex items-center justify-end px-4 pt-4">
-              <button type="button" (click)="cancelled.emit()" aria-label="Cerrar ventana"
-                class="w-8 h-8 flex items-center justify-center rounded-full text-gray-400 hover:text-gray-600 hover:bg-gray-100 transition-colors">
-                <app-mi-icon name="close" [size]="16" />
-              </button>
-            </div>
-          }
+    <div
+      class="diner-theme dm-modal-backdrop flex items-end sm:items-center justify-center sm:p-4"
+      (keydown.escape)="cancelled.emit()"
+    >
+      <div
+        role="dialog"
+        aria-modal="true"
+        [attr.aria-label]="product.name"
+        cdkTrapFocus
+        cdkTrapFocusAutoCapture
+        class="dm-modal-sheet w-full sm:max-w-md max-h-[94vh] flex flex-col overflow-hidden"
+      >
+        <!-- Agarradera de hoja inferior: puramente decorativa (affordance de "se puede
+             deslizar"), sin lógica -- el cierre real sigue siendo el botón de abajo. -->
+        <div class="w-9 h-1 rounded-full bg-gray-300 mx-auto mt-2 mb-1 shrink-0" aria-hidden="true"></div>
 
-          <div class="px-5 pt-3 pb-4">
-            <div class="flex items-start justify-between gap-3">
-              <div class="min-w-0">
-                <h1 class="text-xl font-bold text-gray-900 tracking-tight truncate">{{ product.name }}</h1>
-                @if (product.description) {
-                  <p class="text-sm text-gray-500 mt-0.5">{{ product.description }}</p>
-                }
-              </div>
-              <div class="text-right shrink-0">
-                <!-- spec 081 (FR-015, corregido tras probar en un entorno real): en cuanto la
-                     cantidad configurada satisface el mínimo de la regla vigente, deja de ser un
-                     precio "desde" por unidad -- es el total exacto que se va a cobrar, el mismo
-                     que muestra el botón "Agregar" más abajo. No depende de si el modal se abrió
-                     desde "Promociones" -- solo de si la cantidad ya califica. -->
-                @if (product.variants.length > 1 && !packageDealActive()) {
-                  <span class="block text-[11px] font-semibold text-[var(--terminal-color-primary,#7c3aed)] bg-[var(--terminal-color-primary-soft,#f5f3ff)] px-2 py-0.5 rounded">Desde</span>
-                }
-                <p data-testid="header-price" class="text-lg font-extrabold text-[var(--terminal-color-primary,#7c3aed)] mt-0.5">
-                  {{ (packageDealActive() ? lineTotal() : startingPrice()) | money }}
-                </p>
-              </div>
+        <!-- Header: una sola fila (miniatura + texto), igual con o sin foto -- antes
+             había dos layouts distintos según product.image_url, y la rama "con foto"
+             (hero a pantalla completa) no tenía ninguna prueba que la cubriera. -->
+        <header class="relative shrink-0 bg-white px-4 pt-3 pb-4 flex gap-3.5">
+          <div class="w-20 h-20 shrink-0 rounded-xl overflow-hidden bg-violet-50 flex items-center justify-center">
+            @if (product.image_url) {
+              <img [src]="product.image_url" [alt]="product.name" class="w-full h-full object-cover object-center" />
+            } @else {
+              <span class="w-8 h-8 text-violet-300"><app-icon name="image-off" /></span>
+            }
+          </div>
+          <div class="min-w-0 flex-1 pr-9">
+            <h1 class="font-sora text-xl font-bold text-gray-900 tracking-tight leading-tight">{{ product.name }}</h1>
+            @if (product.description) {
+              <p class="text-sm text-gray-500 mt-1 leading-snug line-clamp-2">{{ product.description }}</p>
+            }
+            <div class="flex items-center gap-2 mt-2">
+              <!-- spec 081 (FR-015, corregido tras probar en un entorno real): en cuanto la
+                   cantidad configurada satisface el mínimo de la regla vigente, deja de ser un
+                   precio "desde" por unidad -- es el total exacto que se va a cobrar, el mismo
+                   que muestra el botón "Agregar" más abajo. No depende de si el modal se abrió
+                   desde "Promociones" -- solo de si la cantidad ya califica. -->
+              @if (product.variants.length > 1 && !packageDealActive()) {
+                <span class="text-[11px] font-semibold text-white bg-[#5b21b6] px-2 py-0.5 rounded-lg">Desde</span>
+              }
+              <p data-testid="header-price" class="font-sora text-lg font-extrabold text-[var(--terminal-color-primary,#7c3aed)]">
+                {{ (packageDealActive() ? lineTotal() : startingPrice()) | money }}
+              </p>
             </div>
           </div>
+          <button type="button" (click)="cancelled.emit()" aria-label="Cerrar ventana"
+            class="absolute top-2 right-4 w-9 h-9 flex items-center justify-center rounded-full bg-gray-100 text-gray-900 hover:bg-gray-200 transition-colors">
+            <span class="w-[18px] h-[18px] block"><app-icon name="close" /></span>
+          </button>
         </header>
 
-        <main class="flex-1 overflow-y-auto px-5 py-2 space-y-6">
+        <main class="flex-1 overflow-y-auto border-t border-gray-100 px-5 pt-3.5 pb-2 space-y-6">
           @if (unavailableChosen().length > 0) {
             <!-- spec 089 (Historia 3): adicional elegido que ya no está disponible (sin stock).
                  Va arriba, fuera de los grupos plegables: sin quitarlo no se puede guardar. -->
@@ -159,100 +164,97 @@ export interface ProductSelection {
                   <span class="flex items-center justify-center w-6 h-6 rounded-full bg-[var(--terminal-color-primary-active,#6d28d9)] text-white text-xs font-bold shrink-0">1</span>
                   <h2 class="text-base font-semibold text-gray-900">Elige tu presentación</h2>
                 </div>
-                <span class="text-[11px] font-bold tracking-wide uppercase px-2 py-1 rounded bg-gray-100 text-gray-600">Obligatorio</span>
+                <span class="text-[10px] font-bold tracking-wide uppercase px-2 py-0.5 rounded-lg bg-[#ede9fe] text-[#5b21b6] border border-[#c4b5fd]">Obligatorio</span>
               </div>
 
-              <div class="flex flex-col gap-2.5" role="radiogroup" aria-label="Presentación">
+              <!-- Chips horizontales (en vez de una lista vertical de tarjetas-radio):
+                   el tamaño es una elección de una sola dimensión -- igual que en una
+                   carta física, se compara de un vistazo, no leyendo fila por fila.
+                   El <input type="radio"> sigue gobernando la selección (sr-only). -->
+              <div class="flex flex-wrap gap-2" role="radiogroup" aria-label="Presentación">
                 @for (v of product.variants; track v.id) {
                   <label
-                    class="relative flex items-start gap-3 min-h-14 p-3.5 rounded-2xl border-2 transition-colors"
+                    class="relative flex flex-1 basis-0 min-w-[92px] flex-col items-center justify-center text-center min-h-16 px-2.5 py-3 rounded-xl border-2 transition-colors"
                     [class]="v.available === false
                       ? 'border-gray-200 bg-gray-50 cursor-not-allowed'
                       : variantId() === v.id
-                        ? 'border-[var(--terminal-color-primary-active,#6d28d9)] bg-[var(--terminal-color-primary-soft,#f5f3ff)] cursor-pointer'
+                        ? 'border-[#7c3aed] bg-[#f5f3ff] cursor-pointer'
                         : 'border-gray-200 bg-white hover:border-gray-300 cursor-pointer'"
                   >
-                    <!-- Radio visual propio (aro + punto), para que el aspecto coincida con el
-                         diseño de referencia; el <input> real sigue gobernando la selección. -->
-                    <span class="w-5 h-5 mt-0.5 rounded-full border-2 grid place-items-center shrink-0"
-                      [class]="variantId() === v.id ? 'border-[var(--terminal-color-primary-active,#6d28d9)]' : 'border-gray-300'">
-                      <span class="w-2.5 h-2.5 rounded-full bg-[var(--terminal-color-primary-active,#6d28d9)]" [class.opacity-0]="variantId() !== v.id"></span>
-                    </span>
                     <input type="radio" name="variant" class="sr-only"
                       [checked]="variantId() === v.id" [disabled]="v.available === false"
                       (change)="selectVariant(v)" />
-                    <span class="flex-1 min-w-0 flex items-start justify-between gap-3">
-                      <span class="min-w-0">
-                        <!-- spec 087 (FR-014): el nombre de la presentación se ajusta en varias
-                             líneas, nunca se trunca con "…" — la promoción es una etiqueta
-                             secundaria en su propia línea. -->
-                        <!--
-                          Bugfix (modo oscuro del panel, .panel-theme[data-theme='dark']
-                          en styles.css): violet-* queda fuera del remapeo a propósito, así
-                          que el fondo de la fila seleccionada (bg-violet-50) nunca se
-                          oscurece -- pero text-gray-900 sí se remapea a un gris casi blanco,
-                          quedando casi ilegible sobre ese fondo claro que nunca cambia. La
-                          fila sin seleccionar usa bg-white (sí remapeado a superficie
-                          oscura), con lo que el mismo gris-casi-blanco combina bien ahí; por
-                          eso solo la seleccionada se veía mal. Mismo patrón ya usado en
-                          selects de método de pago (payment-attempt-review-panel.component.ts,
-                          payment-input.component.ts): texto fijo en la familia del fondo
-                          (violet-900), no gray-900, cuando está seleccionada.
-                        -->
-                        <span data-testid="variant-name" class="block font-semibold break-words"
-                          [class]="variantId() === v.id ? 'text-[var(--terminal-color-primary-active,#4c1d95)]' : 'text-gray-900'">{{ v.name }}</span>
-                        <!-- spec 066 (FR-008): condición corta + equivalente por unidad, en
-                             tono discreto para no competir con el precio. Texto ya compuesto
-                             por el backend. spec 081 (FR-016, corregido): en cuanto la cantidad
-                             configurada ya satisface el mínimo, se omite el equivalente por
-                             unidad -- el precio de la fila lo reemplaza con el tachado + total
-                             del paquete, justo al lado. No depende de si se llegó desde
-                             "Promociones". -->
-                        @if (v.promotion) {
-                          <span data-testid="variant-promo" class="block w-fit max-w-full whitespace-normal break-words text-xs font-medium text-[var(--terminal-color-primary-active,#6d28d9)] bg-[var(--terminal-color-primary-soft,#ede9fe)] px-1.5 py-0.5 rounded mt-1">
-                            {{ rowPackagePromo(v) ? v.promotion.short_condition : v.promotion.display_text }}
-                          </span>
-                        }
+                    <!-- spec 087 (FR-014): el nombre de la presentación se ajusta en varias
+                         líneas, nunca se trunca con "…" — la promoción es una etiqueta
+                         secundaria en su propia línea. -->
+                    <!--
+                      El nombre siempre se ve igual de oscuro (mockup detalle.html: #0F172A
+                      sin importar la selección) -- pero NO con la clase text-gray-900 en
+                      ambas ramas. Bugfix (modo oscuro del panel, .panel-theme[data-theme='dark']
+                      en styles.css): violet-* queda fuera del remapeo a propósito, así que
+                      el fondo de la fila seleccionada (bg-[#f5f3ff]) nunca se oscurece --
+                      pero text-gray-900 sí se remapea a un gris casi blanco, quedando casi
+                      ilegible sobre ese fondo claro que nunca cambia. La fila sin
+                      seleccionar usa bg-white (sí remapeado a superficie oscura), con lo que
+                      el mismo gris-casi-blanco combina bien ahí -- por eso solo la
+                      seleccionada necesita un tono fijo (#0f172a, no ligado a la variable
+                      de Tailwind) en vez de la clase remapeable. Mismo patrón ya usado en
+                      selects de método de pago (payment-attempt-review-panel.component.ts,
+                      payment-input.component.ts).
+                    -->
+                    <span data-testid="variant-name" class="block font-semibold break-words"
+                      [class]="variantId() === v.id ? 'text-[#0f172a]' : 'text-gray-900'">{{ v.name }}</span>
+                    <!-- spec 066 (FR-008): condición corta, en tono discreto para no competir
+                         con el precio. Texto ya compuesto por el backend -- a pedido del
+                         usuario, siempre short_condition ("2 x $15.000"), nunca el
+                         equivalente por unidad ("· $7.500 c/u"): el chip ya es chico y ese
+                         dato no hace falta para decidir. -->
+                    @if (v.promotion) {
+                      <span data-testid="variant-promo" class="block w-fit max-w-full whitespace-normal break-words text-[10px] leading-snug font-medium text-[var(--terminal-color-primary-active,#6d28d9)] bg-[var(--terminal-color-primary-soft,#ede9fe)] px-1.5 py-0.5 rounded">
+                        {{ v.promotion.short_condition }}
                       </span>
-                      <span class="shrink-0 text-right">
-                        @if (v.available === false) {
-                          <span class="text-xs font-semibold text-gray-400">Agotado</span>
-                        } @else if (discountFor(v); as disc) {
-                          <span class="flex items-baseline gap-1.5 whitespace-nowrap">
-                            <!-- spec 066 (research.md D-13): la insignia de porcentaje se
-                                 acota al tipo 'percent'. Con un precio de paquete de
-                                 cantidad mínima 1 ($8.000 -> $6.000) el frontend fabricaría
-                                 un -25% que la regla nunca enuncia, y FR-007 lo prohíbe.
-                                 La guarda mira el campo crudo de la presentación, no
-                                 disc.kind: discountInfo colapsa a 'percent' todo lo que no
-                                 sea 'fixed', así que ahí el tipo real ya se perdió. -->
-                            @if (disc.kind === 'fixed' || v.discount_kind === 'percent') {
-                              <span class="text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-rose-100 text-rose-700">
-                                @if (disc.kind === 'fixed') {
-                                  <span>-{{ disc.amountOff | money }}</span>
-                                } @else {
-                                  <span>-{{ disc.percent }}%</span>
-                                }
-                              </span>
+                    }
+                    @if (v.available === false) {
+                      <span class="text-xs font-semibold text-gray-400">Agotado</span>
+                    } @else if (discountFor(v); as disc) {
+                      <span class="flex flex-col items-center gap-0.5">
+                        <!-- spec 066 (research.md D-13): la insignia de porcentaje se
+                             acota al tipo 'percent'. Con un precio de paquete de
+                             cantidad mínima 1 ($8.000 -> $6.000) el frontend fabricaría
+                             un -25% que la regla nunca enuncia, y FR-007 lo prohíbe.
+                             La guarda mira el campo crudo de la presentación, no
+                             disc.kind: discountInfo colapsa a 'percent' todo lo que no
+                             sea 'fixed', así que ahí el tipo real ya se perdió. -->
+                        @if (disc.kind === 'fixed' || v.discount_kind === 'percent') {
+                          <span class="text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-rose-100 text-rose-700">
+                            @if (disc.kind === 'fixed') {
+                              <span>-{{ disc.amountOff | money }}</span>
+                            } @else {
+                              <span>-{{ disc.percent }}%</span>
                             }
-                            <span class="text-xs line-through" [class]="variantId() === v.id ? 'text-violet-400' : 'text-gray-400'">{{ disc.original | money }}</span>
-                            <span class="font-sora text-sm font-bold text-[var(--terminal-color-primary-active,#6d28d9)] tabular-nums">{{ disc.discounted | money }}</span>
                           </span>
-                        } @else if (rowPackagePromo(v); as promo) {
-                          <!-- spec 081 (FR-016, corregido): min_qty > 1 nunca puebla
-                               discounted_price (discountFor arriba da null); en cuanto la cantidad
-                               configurada para ESTA variante ya satisface min_qty, se tacha el
-                               precio de lista y se muestra el total de un paquete completo. -->
-                          <span class="flex items-baseline gap-1.5 whitespace-nowrap">
-                            <span class="text-xs line-through" [class]="variantId() === v.id ? 'text-violet-400' : 'text-gray-400'">{{ v.price | money }}</span>
-                            <span class="font-sora text-sm font-bold text-[var(--terminal-color-primary-active,#6d28d9)] tabular-nums">{{ packageTotal(v, promo) | money }}</span>
-                          </span>
-                        } @else {
-                          <span class="font-sora text-sm font-bold tabular-nums"
-                            [class]="variantId() === v.id ? 'text-[var(--terminal-color-primary-active,#4c1d95)]' : 'text-gray-900'">{{ variantPrice(v) | money }}</span>
                         }
+                        <!-- Apilado (no en fila): un chip de 92px no siempre tiene sitio
+                             para "$11.000" + "$15.000" lado a lado sin desbordarse o verse
+                             amontonado -- apilado siempre cabe, sin importar la cifra. -->
+                        <span class="flex flex-col items-center leading-tight">
+                          <span class="text-[11px] line-through" [class]="variantId() === v.id ? 'text-violet-400' : 'text-gray-400'">{{ disc.original | money }}</span>
+                          <span class="font-sora text-sm font-bold text-[#5b21b6] tabular-nums">{{ disc.discounted | money }}</span>
+                        </span>
                       </span>
-                    </span>
+                    } @else if (rowPackagePromo(v); as promo) {
+                      <!-- spec 081 (FR-016, corregido): min_qty > 1 nunca puebla
+                           discounted_price (discountFor arriba da null); en cuanto la cantidad
+                           configurada para ESTA variante ya satisface min_qty, se tacha el
+                           precio de lista y se muestra el total de un paquete completo. -->
+                      <span class="flex flex-col items-center leading-tight">
+                        <span class="text-[11px] line-through" [class]="variantId() === v.id ? 'text-violet-400' : 'text-gray-400'">{{ v.price | money }}</span>
+                        <span class="font-sora text-sm font-bold text-[#5b21b6] tabular-nums">{{ packageTotal(v, promo) | money }}</span>
+                      </span>
+                    } @else {
+                      <span class="font-sora text-sm font-bold tabular-nums"
+                        [class]="variantId() === v.id ? 'text-[#5b21b6]' : 'text-[#475569]'">{{ variantPrice(v) | money }}</span>
+                    }
                   </label>
                 }
               </div>
@@ -284,8 +286,13 @@ export interface ProductSelection {
                     </span>
                   </span>
                   <span class="flex items-center gap-2 shrink-0">
-                    <span class="text-[11px] font-bold tracking-wide uppercase px-2 py-0.5 rounded"
-                      [class]="requiredCount(group) > 0 ? 'bg-gray-200 text-gray-700' : 'bg-[var(--terminal-color-primary-soft,#ede9fe)] text-[var(--terminal-color-primary-active,#6d28d9)]'">
+                    <!-- mismo par de insignias que "Elige tu presentación" (arriba) y
+                         "Adiciones disponibles" (abajo): Obligatorio = violeta, Opcional =
+                         neutro -- antes estaba invertido respecto al mockup detalle.html. -->
+                    <span class="text-[10px] font-bold tracking-wide uppercase px-2 py-0.5 rounded-lg"
+                      [class]="requiredCount(group) > 0
+                        ? 'bg-[#ede9fe] text-[#5b21b6] border border-[#c4b5fd]'
+                        : 'bg-[#f8fafc] text-[#334155] border border-[#cbd5e1]'">
                       {{ requiredCount(group) > 0 ? 'Obligatorio' : 'Opcional' }}
                     </span>
                     <span class="text-xs font-medium"
@@ -392,37 +399,51 @@ export interface ProductSelection {
                presentación -- las mismas para cualquier variante elegida. -->
           @if ((product.toppings ?? []).length > 0) {
             <section class="pt-2">
-              <div class="rounded-2xl border border-gray-100 overflow-hidden">
-                <div class="px-4 py-3">
-                  <span class="block text-sm font-bold text-gray-900">Adiciones disponibles</span>
+              <div class="flex items-center justify-between mb-3">
+                <div class="flex items-center gap-2.5">
+                  <span class="flex items-center justify-center w-6 h-6 rounded-full bg-[var(--terminal-color-primary,#7c3aed)] text-white text-xs font-bold shrink-0">{{ activeGroups().length + 2 }}</span>
+                  <h2 class="text-base font-semibold text-gray-900">Adiciones disponibles</h2>
                 </div>
-                <div class="px-4 pb-4 space-y-2">
-                  @for (topping of product.toppings; track topping.id) {
-                    <div data-testid="topping-row" class="flex items-center justify-between gap-2 px-3 py-2.5 bg-white rounded-xl border border-gray-200"
-                      [class.opacity-50]="!topping.available">
-                      <span class="min-w-0">
-                        <span class="block text-sm font-medium text-gray-800 truncate">{{ topping.name }}</span>
-                        <span class="block text-xs text-gray-500">
-                          + {{ topping.unit_price | money }}
-                          @if (!topping.available) { <span> · Agotado </span> }
-                        </span>
+                <span class="text-[10px] font-bold tracking-wide uppercase px-2 py-0.5 rounded-lg bg-[#f8fafc] text-[#334155] border border-[#cbd5e1]">Opcional</span>
+              </div>
+              <div class="flex flex-col gap-2.5">
+                @for (topping of product.toppings; track topping.id) {
+                  <div data-testid="topping-row" class="flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl border-2 transition-colors"
+                    [class]="toppingQuantity(topping.id) > 0 ? 'border-[#7c3aed] bg-[#f5f3ff]' : 'border-gray-200 bg-white'"
+                    [class.opacity-50]="!topping.available">
+                    <span class="min-w-0">
+                      <span class="block text-sm font-semibold text-gray-900 truncate">{{ topping.name }}</span>
+                      <span class="block text-xs font-bold text-[#6d28d9] mt-0.5">
+                        + {{ topping.unit_price | money }} c/u
+                        @if (!topping.available) { <span class="font-medium text-gray-400"> · Agotado </span> }
                       </span>
-                      <div class="flex items-center gap-2 shrink-0 bg-gray-100 rounded-full p-1 border border-gray-200">
+                    </span>
+                    <!-- Divulgación progresiva (mockup detalle.html): en reposo solo se ve
+                         un botón "+"; el stepper completo (−, cantidad, +) aparece recién al
+                         elegir la primera unidad, para no abrumar una lista larga con tres
+                         controles por fila que casi siempre empiezan en cero. -->
+                    @if (toppingQuantity(topping.id) > 0) {
+                      <div class="flex items-center gap-1.5 shrink-0">
                         <button type="button" data-testid="topping-minus" (click)="decrementTopping(topping)"
-                          [disabled]="toppingQuantity(topping.id) === 0"
                           aria-label="Quitar una unidad"
-                          class="w-7 h-7 rounded-full bg-white text-gray-700 shadow-sm hover:bg-gray-50 active:scale-95 text-base font-bold leading-none flex items-center justify-center transition disabled:opacity-40"
-                        >−</button>
-                        <span data-testid="topping-qty-value" class="w-5 text-center text-sm font-semibold text-gray-800">{{ toppingQuantity(topping.id) }}</span>
+                          class="w-[34px] h-[34px] rounded-lg bg-white text-gray-900 border border-gray-300 hover:bg-gray-50 active:scale-95 flex items-center justify-center transition"
+                        ><span class="w-4 h-4 block"><app-icon name="minus" /></span></button>
+                        <span data-testid="topping-qty-value" class="min-w-[24px] text-center font-sora text-sm font-bold text-gray-900">{{ toppingQuantity(topping.id) }}</span>
                         <button type="button" data-testid="topping-plus" (click)="incrementTopping(topping)"
                           [disabled]="!topping.available"
                           aria-label="Añadir una unidad"
-                          class="w-7 h-7 rounded-full bg-[var(--terminal-color-primary,#7c3aed)] text-white shadow-sm hover:bg-[var(--terminal-color-primary-active,#6d28d9)] active:scale-95 text-base font-bold leading-none flex items-center justify-center transition disabled:opacity-40"
-                        >+</button>
+                          class="w-[34px] h-[34px] rounded-lg bg-[#ede9fe] text-[#5b21b6] hover:bg-[#e0d9fc] active:scale-95 flex items-center justify-center transition disabled:opacity-40"
+                        ><span class="w-4 h-4 block"><app-icon name="plus" /></span></button>
                       </div>
-                    </div>
-                  }
-                </div>
+                    } @else {
+                      <button type="button" data-testid="topping-plus" (click)="incrementTopping(topping)"
+                        [disabled]="!topping.available"
+                        aria-label="Añadir una unidad"
+                        class="shrink-0 w-[34px] h-[34px] rounded-lg bg-[#ede9fe] text-[#5b21b6] hover:bg-[#e0d9fc] active:scale-95 flex items-center justify-center transition disabled:opacity-40"
+                      ><span class="w-4 h-4 block"><app-icon name="plus" /></span></button>
+                    }
+                  </div>
+                }
               </div>
             </section>
           }
@@ -430,7 +451,7 @@ export interface ProductSelection {
           <!-- Notas -->
           <section class="pt-2 pb-2">
             <div class="flex items-center gap-2 mb-2">
-              <span class="flex items-center justify-center w-6 h-6 rounded-full bg-[var(--terminal-color-primary,#7c3aed)] text-white text-xs font-bold">{{ activeGroups().length + 2 }}</span>
+              <span class="flex items-center justify-center w-6 h-6 rounded-full bg-[var(--terminal-color-primary,#7c3aed)] text-white text-xs font-bold">{{ notesStepNumber() }}</span>
               <h2 class="text-base font-bold text-gray-900">Instrucciones especiales</h2>
             </div>
             <div class="ml-8">
@@ -440,60 +461,61 @@ export interface ProductSelection {
                 placeholder="Ej: sin azúcar, poco hielo…"
                 maxlength="500"
                 rows="2"
-                class="w-full text-sm rounded-xl border border-gray-200 bg-gray-50 focus:bg-white focus:border-violet-500 focus:ring-2 focus:ring-violet-200 placeholder:text-gray-400 p-3 transition"
+                class="w-full text-sm rounded-xl border border-gray-300 bg-[#f8fafc] focus:bg-white focus:border-[#7c3aed] focus:ring-2 focus:ring-violet-200 placeholder:text-gray-400 p-3 transition"
               ></textarea>
             </div>
           </section>
         </main>
 
         <!-- Footer -->
-        <footer class="p-4 bg-white border-t border-gray-100 shrink-0 space-y-3">
-          <div class="flex items-center justify-between">
-            <span class="text-sm font-bold text-gray-900">Cantidad</span>
+        <footer class="p-4 bg-white border-t border-gray-100 shrink-0 space-y-2">
+          @if (externalError) {
+            <p data-testid="error-externo" role="alert" class="text-red-600 text-xs">{{ externalError }}</p>
+          }
+          <div class="flex items-center gap-3">
             @if (quantityLocked) {
               <!-- spec 089: al editar los adicionales de una línea, la cantidad no cambia. -->
               <span data-testid="cantidad-fija" class="text-lg font-semibold text-gray-800">{{ quantity() }}</span>
             } @else {
-            <!-- 44 px: el objetivo táctil mínimo cómodo con el pulgar. -->
-            <div class="flex items-center gap-3 bg-gray-100 p-1 rounded-full border border-gray-200">
-              <button
-                type="button"
-                (click)="dec()"
-                [disabled]="quantity() === 1"
-                aria-label="Quitar uno"
-                class="w-11 h-11 rounded-full bg-white text-gray-700 shadow-sm hover:bg-gray-50 active:scale-95 text-xl font-bold leading-none flex items-center justify-center transition disabled:opacity-40"
-              >−</button>
-              <span class="w-8 text-center text-lg font-semibold text-gray-800">{{ quantity() }}</span>
-              <button
-                type="button"
-                (click)="inc()"
-                aria-label="Añadir uno"
-                class="w-11 h-11 rounded-full bg-[var(--terminal-color-primary,#7c3aed)] text-white shadow-sm hover:bg-[var(--terminal-color-primary-active,#6d28d9)] active:scale-95 text-xl font-bold leading-none flex items-center justify-center transition"
-              >+</button>
-            </div>
+              <!-- Caja con borde en vez de la píldora circular: mismo tratamiento que el
+                   mockup (detalle.html) para la cantidad del producto, junto al botón
+                   "Agregar" en vez de en una fila propia con su etiqueta. -->
+              <div class="flex items-center border border-gray-300 rounded-xl h-14 px-1 bg-white shrink-0">
+                <button
+                  type="button"
+                  (click)="dec()"
+                  [disabled]="quantity() === 1"
+                  aria-label="Quitar uno"
+                  class="w-11 h-12 rounded-lg bg-transparent text-gray-900 flex items-center justify-center transition disabled:opacity-40"
+                ><span class="w-[18px] h-[18px] block"><app-icon name="minus" /></span></button>
+                <span class="min-w-7 text-center font-sora text-[17px] font-semibold text-gray-900">{{ quantity() }}</span>
+                <button
+                  type="button"
+                  (click)="inc()"
+                  aria-label="Añadir uno"
+                  class="w-11 h-12 rounded-lg bg-transparent text-gray-900 flex items-center justify-center transition"
+                ><span class="w-[18px] h-[18px] block"><app-icon name="plus" /></span></button>
+              </div>
             }
+            <!-- Con el grupo plegado, un botón atenuado sin más no dice qué falta. -->
+            <button
+              type="button"
+              data-testid="confirmar-producto"
+              (click)="confirm()"
+              [disabled]="!canConfirm()"
+              class="flex-1 h-14 bg-[var(--terminal-color-primary,#7c3aed)] hover:bg-[var(--terminal-color-primary-active,#6d28d9)] active:scale-[0.98] text-white font-bold rounded-xl flex flex-col items-center justify-center leading-tight shadow-[0_1px_2px_rgba(15,23,42,0.18)] disabled:opacity-40 disabled:cursor-not-allowed transition-all"
+            >
+              <!-- Spec 134 (FR-021, nivel B): [textContent] reemplaza todos los hijos del <span> en
+                   cada cambio, así la etiqueta y el total siguen al estado real aunque un traductor
+                   haya envuelto su texto. -->
+              @if (blockingLabel(); as falta) {
+                <span class="text-sm sm:text-base" [textContent]="falta"></span>
+              } @else {
+                <span class="text-[15px]" [textContent]="initialSelection ? 'Guardar cambios' : 'Agregar'"></span>
+                <span class="font-sora text-[15px] tabular-nums" [textContent]="lineTotal() | money"></span>
+              }
+            </button>
           </div>
-          @if (externalError) {
-            <p data-testid="error-externo" role="alert" class="text-red-600 text-xs">{{ externalError }}</p>
-          }
-          <!-- Con el grupo plegado, un botón atenuado sin más no dice qué falta. -->
-          <button
-            type="button"
-            (click)="confirm()"
-            [disabled]="!canConfirm()"
-            class="w-full h-12 bg-[var(--terminal-color-primary,#7c3aed)] hover:bg-[var(--terminal-color-primary-active,#6d28d9)] active:scale-[0.99] text-white font-bold rounded-2xl flex items-center justify-center gap-2 shadow-lg shadow-violet-500/25 disabled:opacity-40 disabled:cursor-not-allowed transition-all text-sm sm:text-base"
-          >
-            <!-- Spec 134 (FR-021, nivel B): [textContent] reemplaza todos los hijos del <span> en
-                 cada cambio, así la etiqueta y el total siguen al estado real aunque un traductor
-                 haya envuelto su texto. -->
-            @if (blockingLabel(); as falta) {
-              <span [textContent]="falta"></span>
-            } @else {
-              <span [textContent]="initialSelection ? 'Guardar cambios' : 'Agregar'"></span>
-              <span class="w-1.5 h-1.5 rounded-full bg-white/40"></span>
-              <span [textContent]="lineTotal() | money"></span>
-            }
-          </button>
         </footer>
       </div>
     </div>
@@ -615,6 +637,14 @@ export class ProductSelectComponent implements OnInit, OnChanges {
   readonly activeGroups = computed<MenuOptionGroup[]>(
     () => this.selectedVariant()?.option_groups ?? [],
   );
+
+  /** Número de paso de "Instrucciones especiales": 1 (presentación) + un paso por cada
+   *  grupo de opciones activo + un paso más si hay adiciones de producto -- esa sección
+   *  es la única que no siempre se pinta, así que la numeración no puede ser un offset fijo. */
+  notesStepNumber(): number {
+    const hasToppings = (this.product.toppings ?? []).length > 0;
+    return this.activeGroups().length + 2 + (hasToppings ? 1 : 0);
+  }
 
   /**
    * Cambiar de tamaño reconcilia lo ya elegido en vez de dejarlo obsoleto: se conserva

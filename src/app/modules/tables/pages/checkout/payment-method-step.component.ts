@@ -39,7 +39,7 @@ import { parseSoldOutConflict } from '../../../../core/availability/availability
         <h1 class="text-lg font-bold text-gray-900 mb-4">¿Cómo vas a pagar?</h1>
 
         @if (error()) {
-          <p class="text-xs text-red-600 bg-red-50 px-3 py-2 rounded-lg mb-3">{{ error() }}</p>
+          <p class="text-xs text-red-600 bg-red-50 px-3 py-2 rounded-lg mb-3" role="alert">{{ error() }}</p>
         }
 
         <!-- spec 148 (US2, T058): alerta compartida + bloqueo de la elección de método. -->
