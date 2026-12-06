@@ -8,6 +8,7 @@ import {
 import { DiningSessionService } from '../../tables/services/dining-session.service';
 import { TableService } from '../../tables/services/table.service';
 import { MenuService } from '../../../core/services/menu.service';
+import { Sale } from '../../sales/interfaces/sales.interface';
 import { buildMenuLookup } from '../../tables/services/menu-lookup';
 import {
   kitchenStatusClass,
@@ -147,10 +148,17 @@ const TOAST_FALLO_AL_COPIAR = 'No se pudieron copiar los datos';
                     {{ order()!.created_at | tenantDate: 'dd/MM/yyyy' }} · {{ order()!.created_at | tenantDate: 'HH:mm' | to12HourTime }}
                   </p>
                 </div>
-                @if (paymentMethod(); as metodo) {
+                @if (paymentBreakdown().length > 0) {
                   <div>
                     <p class="text-xs text-gray-400">Método de pago</p>
-                    <p class="font-medium text-gray-800">{{ metodo }}</p>
+                    @for (pago of paymentBreakdown(); track pago.name) {
+                      <p class="font-medium text-gray-800">
+                        {{ pago.name }}
+                        @if (paymentBreakdown().length > 1) {
+                          <span class="text-gray-500 font-normal">· {{ pago.amount | money }}</span>
+                        }
+                      </p>
+                    }
                   </div>
                 }
                 <div>
@@ -351,6 +359,9 @@ export class OrderDetailComponent implements OnInit {
 
   readonly order = signal<DiningOrder | null>(null);
   readonly isLoading = signal(true);
+  /** Venta real de la orden, para desglosar un pago mixto (ver `paymentBreakdown`).
+   *  Mismo patrón que `PosTerminalStore.prefetchPaidOrderSales`. */
+  private readonly sale = signal<Sale | null>(null);
 
   private readonly lookup = computed(() => buildMenuLookup(this.menuService.categories()));
 
@@ -364,7 +375,17 @@ export class OrderDetailComponent implements OnInit {
     this.menuService.loadMenu();
     this.tableService.loadTables();
     try {
-      this.order.set(await this.api.getOrder(id));
+      const order = await this.api.getOrder(id);
+      this.order.set(order);
+      if (order.paid) {
+        this.api
+          .findSaleForOrder(id)
+          .then((found) => this.sale.set(found))
+          .catch(() => {
+            // Igual que en la precarga de la Terminal de Mesas: si falla, se
+            // queda con el nombre único ya resuelto en `payment_method_name`.
+          });
+      }
     } catch {
       this.order.set(null);
     } finally {
@@ -433,6 +454,19 @@ export class OrderDetailComponent implements OnInit {
     const o = this.order();
     if (!o?.paid) return null;
     return o.payment_method_name ?? o.current_payment_attempt?.payment_method_name ?? null;
+  }
+
+  /** Desglose por método cuando el pago fue mixto (ej. efectivo + tarjeta),
+   *  leído de `Sale.payments` (`findSaleForOrder`, ver `ngOnInit`). Si la
+   *  venta todavía no resolvió o no trae el desglose, cae al nombre único de
+   *  `paymentMethod()` para no dejar la fila vacía. */
+  paymentBreakdown(): { name: string; amount: number }[] {
+    const payments = this.sale()?.payments ?? [];
+    if (payments.length > 0) {
+      return payments.map((p) => ({ name: p.payment_method_name, amount: Number(p.amount) }));
+    }
+    const metodo = this.paymentMethod();
+    return metodo ? [{ name: metodo, amount: 0 }] : [];
   }
 
   paymentStatusLabel(): string {

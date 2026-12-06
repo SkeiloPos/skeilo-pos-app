@@ -18,7 +18,7 @@ describe('OrderDetailComponent', () => {
   let fixture: ComponentFixture<OrderDetailComponent>;
   let http: HttpTestingController;
 
-  beforeEach(() => {
+  beforeEach(async () => {
     TestBed.resetTestingModule();
     TestBed.configureTestingModule({
       imports: [OrderDetailComponent],
@@ -48,6 +48,14 @@ describe('OrderDetailComponent', () => {
       customer_name: null,
       items: [],
     } as DiningOrder);
+    // `paid: true` dispara `findSaleForOrder` para el desglose de pago mixto
+    // (ver `paymentBreakdown`), en una continuación posterior al `await` de
+    // `getOrder` -- hay que ceder el turno antes de poder esperarla. Sin
+    // payments, no afecta a estos tests.
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    http
+      .expectOne(`${API}/sales?customer_order_id=o1&size=1`)
+      .flush({ items: [], total: 0, page: 1, size: 1, pages: 0 });
   });
 
   afterEach(() => http.verify());
