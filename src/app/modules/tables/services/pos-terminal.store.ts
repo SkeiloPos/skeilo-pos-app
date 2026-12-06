@@ -471,6 +471,29 @@ export class PosTerminalStore {
     };
   });
 
+  /**
+   * Desglose por método de pago de lo ya cobrado de la mesa seleccionada,
+   * sumando `Sale.payments` de cada pedido `paid` (mismas ventas cacheadas
+   * que usa `selectedTablePaidSummary`) — así un pago mixto (ej. efectivo +
+   * tarjeta) se ve como dos filas en vez de un único nombre colapsado.
+   */
+  readonly selectedTablePaymentBreakdown = computed(() => {
+    const tableId = this.selectedTableId();
+    if (!tableId) return [];
+    const cache = this.checkoutSaleByOrderId();
+    const sales = this.tableOrders(tableId)
+      .filter((o) => o.paid)
+      .map((o) => cache[o.id])
+      .filter((s): s is Sale => !!s);
+    const byMethod = new Map<string, number>();
+    for (const sale of sales) {
+      for (const p of sale.payments ?? []) {
+        byMethod.set(p.payment_method_name, (byMethod.get(p.payment_method_name) ?? 0) + Number(p.amount));
+      }
+    }
+    return Array.from(byMethod, ([name, amount]) => ({ name, amount }));
+  });
+
   // ─── Estado ────────────────────────────────────────────────────────────────
   readonly orders = signal<DiningOrder[]>([]);
   readonly selectedTableId = signal<string | null>(null);

@@ -7,6 +7,7 @@ import {
   signal,
   untracked,
 } from '@angular/core';
+import { NgTemplateOutlet } from '@angular/common';
 import { Router } from '@angular/router';
 import { PosTerminalStore } from '../services/pos-terminal.store';
 import { PaymentAttempt, getSidebarMode } from '../interfaces/dining.interface';
@@ -70,6 +71,7 @@ import { IconLucideComponent } from '../../../shared/icon-lucide/icon-lucide.com
   selector: 'app-pos-checkout-panel',
   standalone: true,
   imports: [
+    NgTemplateOutlet,
     SessionBillPanelComponent,
     PaymentInputComponent,
     BillSummaryComponent,
@@ -103,10 +105,120 @@ import { IconLucideComponent } from '../../../shared/icon-lucide/icon-lucide.com
   // propio alto completo, no un bloque más de un scroll compartido.
   host: {
     class:
-      'w-full flex flex-col border-t min-w-0 lg:w-[40%] lg:shrink-0 lg:min-h-0 lg:overflow-y-auto lg:border-t-0 lg:border-l',
+      'w-full flex flex-col min-w-0 lg:w-[40%] lg:shrink-0 lg:min-h-0 lg:overflow-y-auto lg:border-l',
     style: 'border-color:var(--terminal-color-border,#e5e7eb);background:var(--terminal-color-surface,#fff)',
   },
   template: `
+      <!--
+        Escritorio (≥lg): panel visible siempre, igual que antes (columna
+        lateral fija). Por debajo de lg este contenido ya no se apila inline
+        bajo app-pos-order-panel -- vive en la hoja inferior/barra fija de más
+        abajo (mismo patrón que manual-order-page.component.ts), así la lista
+        de ítems queda como única vista en el scroll de móvil.
+      -->
+      <div class="hidden lg:flex lg:flex-col lg:min-h-0 lg:flex-1">
+        <ng-container *ngTemplateOutlet="checkoutBody" />
+      </div>
+
+      <!-- Hoja inferior (solo <lg): mismo contenido que la columna de
+           escritorio, vía el ng-template compartido. -->
+      @if (viewingCheckout()) {
+        <div
+          class="lg:hidden fixed inset-0 z-40"
+          style="background:rgba(9,13,22,.6)"
+          (click)="viewingCheckout.set(false)"
+        ></div>
+        <div
+          role="dialog"
+          aria-modal="true"
+          [attr.aria-label]="sheetTitle()"
+          class="lg:hidden fixed inset-x-0 bottom-0 z-50 max-h-[88vh] flex flex-col overflow-hidden rounded-t-[20px]"
+          style="background:var(--terminal-color-surface,#fff)"
+        >
+          <div class="shrink-0 flex justify-center pt-2">
+            <span class="w-10 h-1 rounded-full" style="background:var(--terminal-color-border-strong,#cbd5e1)"></span>
+          </div>
+          <div class="shrink-0 flex items-center justify-between px-4 py-2">
+            <h2
+              class="text-[18px] font-semibold tracking-tight"
+              style="font-family:Sora,ui-sans-serif,system-ui,sans-serif;color:var(--terminal-color-text-primary,#090d16)"
+            >
+              {{ sheetTitle() }}
+            </h2>
+            <button
+              type="button"
+              (click)="viewingCheckout.set(false)"
+              aria-label="Cerrar"
+              class="w-9 h-9 rounded-full flex items-center justify-center hover:bg-[var(--terminal-color-surface-soft,#edf1f5)]"
+              style="color:var(--terminal-color-text-secondary,#334155)"
+            >
+              <app-lucide-icon name="x" [size]="18" />
+            </button>
+          </div>
+          <div class="flex-1 min-h-0 overflow-y-auto">
+            <ng-container *ngTemplateOutlet="checkoutBody" />
+          </div>
+        </div>
+      }
+
+      <!-- Barra fija "Cobrar pedido"/"Cobrar" (solo <lg, con la hoja
+           cerrada): reemplaza el bloque de cobro que antes iba apilado bajo
+           el pedido. -->
+      @if (showMobileBar() && !viewingCheckout()) {
+        <div
+          class="lg:hidden fixed inset-x-0 bottom-0 z-30 flex items-center gap-3 px-3 py-2"
+          style="background:var(--terminal-color-surface,#fff);border-top:1px solid var(--terminal-color-border,#e5e7eb)"
+        >
+          <button
+            type="button"
+            (click)="viewingCheckout.set(true)"
+            class="flex-1 min-w-0 flex items-center gap-3 text-left"
+            [attr.aria-label]="sheetTitle() + (mobileBarTotal() !== null ? ', ' + store.fmt(mobileBarTotal()!) : '')"
+          >
+            <span
+              class="w-10 h-10 rounded-full flex items-center justify-center shrink-0"
+              style="background:var(--terminal-color-surface-soft,#f3f4f6);border:1px solid var(--terminal-color-border,#e5e7eb);color:var(--terminal-color-text-primary,#111827)"
+            >
+              <app-lucide-icon name="receipt" [size]="18" />
+            </span>
+            <span class="min-w-0 flex-1 flex flex-col leading-tight">
+              <span class="text-[13px]" style="color:var(--terminal-color-text-secondary,#4b5563)">
+                {{ sheetTitle() }}
+              </span>
+              @if (mobileBarTotal(); as t) {
+                <b class="text-[18px]" style="color:var(--terminal-color-text-primary,#111827)">{{ store.fmt(t) }}</b>
+              } @else {
+                <span class="text-[12px]" style="color:var(--terminal-color-text-muted,#9ca3af)">Calculando…</span>
+              }
+            </span>
+            <!-- Flecha "abre hacia arriba" (a pedido del usuario): a la
+                 derecha de todo el bloque tocable, no pegada al título --
+                 más grande (24px) y con su propio círculo de fondo para que
+                 se lea como la afordancia de expandir la hoja, no como
+                 decoración del texto. -->
+            <span
+              aria-hidden="true"
+              class="w-9 h-9 rounded-full flex items-center justify-center shrink-0"
+              style="background:var(--terminal-color-surface-soft,#f3f4f6);color:var(--terminal-color-text-secondary,#4b5563)"
+            >
+              <app-lucide-icon name="chevron-up" [size]="24" />
+            </span>
+          </button>
+          @if (showQuickCobrar()) {
+            <button
+              type="button"
+              (click)="checkout()"
+              [disabled]="checkoutDisabled()"
+              class="shrink-0 h-12 px-5 rounded-[10px] font-semibold text-white disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+              style="background:#15803d"
+            >
+              {{ store.checkoutSubmitting() ? 'Cobrando…' : 'Cobrar' }}
+            </button>
+          }
+        </div>
+      }
+
+      <ng-template #checkoutBody>
       <div class="p-4">
         <!--
           El aviso va AQUÍ y no dentro de <app-session-bill-panel> a propósito:
@@ -158,6 +270,7 @@ import { IconLucideComponent } from '../../../shared/icon-lucide/icon-lucide.com
             [customerName]="store.customerName()"
             [orphan]="store.billOrphan()"
             [paidSummary]="store.selectedTablePaidSummary()"
+            [paidPaymentMethods]="store.selectedTablePaymentBreakdown()"
             [selectedOrderTotal]="store.selectedOrderTotal()"
             [chargeOrderIds]="store.chargeOrderIdsParam()"
             [tableSubtotalAllOrders]="store.tableSubtotalAllOrders()"
@@ -192,6 +305,7 @@ import { IconLucideComponent } from '../../../shared/icon-lucide/icon-lucide.com
               [customerName]="store.customerName()"
               [orphan]="store.billOrphan()"
               [paidSummary]="store.selectedTablePaidSummary()"
+              [paidPaymentMethods]="store.selectedTablePaymentBreakdown()"
               [selectedOrderTotal]="store.selectedOrderTotal()"
               [chargeOrderIds]="store.chargeOrderIdsParam()"
               [tableSubtotalAllOrders]="store.tableSubtotalAllOrders()"
@@ -387,7 +501,7 @@ import { IconLucideComponent } from '../../../shared/icon-lucide/icon-lucide.com
 
               <button
                 (click)="checkout()"
-                [disabled]="store.checkoutSubmitting() || !preview() || store.checkoutPreviewLoading() || store.checkoutPreviewEstimate() !== null || issue() !== null"
+                [disabled]="checkoutDisabled()"
                 class="w-full min-h-11 py-2.5 mt-3 bg-[#15803d] hover:bg-[#166534] text-white text-[14px] font-semibold rounded-[8px] disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
               >
                 {{ store.checkoutSubmitting() ? 'Cobrando…' : 'Cobrar' }}
@@ -503,6 +617,7 @@ import { IconLucideComponent } from '../../../shared/icon-lucide/icon-lucide.com
           </div>
         }
       }
+      </ng-template>
   `,
 })
 export class PosCheckoutPanelComponent {
@@ -581,6 +696,75 @@ export class PosCheckoutPanelComponent {
     () => this.sidebarMode() === 'terminal-pos' && !!this.store.selectedOrder() && !this.showSessionCharge(),
   );
 
+  /**
+   * Rediseño móvil "Cobrar pedido" (a pedido del usuario): por debajo de lg
+   * este panel ya no se apila inline bajo app-pos-order-panel -- vive en una
+   * hoja inferior que se abre desde una barra fija, mismo patrón que la
+   * hoja "Tu pedido" de manual-order-page.component.ts (#ticketBody). Estado
+   * puramente de interacción de este componente, no vive en el store.
+   */
+  readonly viewingCheckout = signal(false);
+
+  /**
+   * Cuál de las tres ramas de `checkoutBody` está realmente visible --
+   * mismas condiciones, en el mismo orden, que las que ya deciden qué
+   * renderiza el `@if`/`@else if` de más abajo. `null` cuando ninguna
+   * aplica (p. ej. spec 110, mesa `ocupada-sin-pedido`): ahí la barra/hoja
+   * de móvil no deben anunciar "Cobrar pedido"/"Pedido de mostrador" --
+   * esos textos pertenecen SOLO a la rama mostrador-editable, no a un
+   * estado sin nada que cobrar todavía (aunque el footer de abajo pueda
+   * seguir ofreciendo "Liberar Mesa" si ya hay sesión). Un solo origen de
+   * verdad para que la barra fija nunca muestre un título que el cuerpo no
+   * respalda.
+   */
+  readonly activeCheckoutMode = computed<'resumen' | 'session-charge' | 'mostrador' | null>(() => {
+    if (this.store.selectedOrder() && this.sidebarMode() === 'resumen') return 'resumen';
+    if (this.store.selectedOrder() && this.showSessionCharge()) return 'session-charge';
+    if (
+      (this.store.selectedOrder() || this.store.pendingOfSelectedTable().length === 0) &&
+      this.store.centralState() !== 'ocupada-sin-pedido'
+    ) {
+      return 'mostrador';
+    }
+    return null;
+  });
+
+  /** Título compartido por el <h2> de la rama mostrador-editable, el título
+   *  de la hoja y la etiqueta de la barra fija -- un solo origen de verdad. */
+  readonly sheetTitle = computed(() => {
+    const mode = this.activeCheckoutMode();
+    if (mode === 'mostrador') return this.store.selectedOrder() ? 'Cobrar pedido' : 'Pedido de mostrador';
+    // 'resumen'/'session-charge' y el estado sin rama activa (solo footer
+    // "Imprimir Factura"/"Liberar Mesa") comparten el mismo título genérico.
+    return 'Cuenta de la mesa';
+  });
+
+  /** Total a mostrar en la barra fija de móvil: el de la cuenta de mesa en
+   *  los modos resumen/session-charge, el del preview de cobro en el modo
+   *  mostrador-editable. `null` mientras no haya nada que mostrar todavía. */
+  readonly mobileBarTotal = computed<number | null>(() => {
+    const mode = this.activeCheckoutMode();
+    if (mode === 'mostrador') {
+      const p = this.displayedPreview();
+      return p ? Number(p.total) : null;
+    }
+    const bill = this.store.sessionBill();
+    return bill ? Number(bill.total) : null;
+  });
+
+  /** Si hay algo que mostrar en la barra fija/hoja de móvil: alguna de las
+   *  tres ramas de cobro, o -- sin ninguna -- el footer independiente de
+   *  "Imprimir Factura"/"Liberar Mesa" cuando ya hay una cuenta de sesión. */
+  readonly showMobileBar = computed(
+    () => this.activeCheckoutMode() !== null || !!this.store.sessionBill(),
+  );
+
+  /** El único modo con un botón "Cobrar" propio de este componente (los
+   *  modos resumen/session-charge cobran desde dentro de
+   *  app-session-bill-panel, no expuesto aquí) -- habilita el botón "Cobrar"
+   *  rápido de la barra fija, igual que `pendingCheckout`. */
+  readonly showQuickCobrar = computed(() => this.activeCheckoutMode() === 'mostrador' && this.pendingCheckout());
+
   /** Cómo paga el cajero el pedido de mostrador que se está cobrando (T024/T025). */
   readonly paymentDraft = signal<PaymentDraft>(emptyPaymentDraft());
 
@@ -644,6 +828,18 @@ export class PosCheckoutPanelComponent {
     paymentIssue(this.paymentDraft(), this.previewTotal(), this.store.paymentMethodsAvailable()),
   );
 
+  /** Condición que deshabilita "Cobrar" -- extraída para que la comparta el
+   *  botón de adentro de la hoja y el botón rápido de la barra fija de
+   *  móvil, igual que `orderDisabled()` en manual-order-page.component.ts. */
+  readonly checkoutDisabled = computed(
+    () =>
+      this.store.checkoutSubmitting() ||
+      !this.preview() ||
+      this.store.checkoutPreviewLoading() ||
+      this.store.checkoutPreviewEstimate() !== null ||
+      this.issue() !== null,
+  );
+
   /** El total que se le mostró al cajero la última vez que abrió/refrescó el
    *  panel — base de la comparación de FR-007 antes de someter el cobro. */
   private lastShownTotal: number | null = null;
@@ -655,6 +851,7 @@ export class PosCheckoutPanelComponent {
       const orderId = this.store.selectedOrderId();
       this.paymentDraft.set(emptyPaymentDraft());
       this.editandoFacturacion.set(false);
+      this.viewingCheckout.set(false);
       this.lastShownTotal = null;
       this.totalChangeNotice.set(null);
       // spec 073, FR-001: en el mismo punto donde se resetea `paymentDraft`,
@@ -744,5 +941,9 @@ export class PosCheckoutPanelComponent {
       return;
     }
     await this.store.checkoutAndSend(paymentLines(this.paymentDraft(), this.store.paymentMethodsAvailable()));
+    // Cobro exitoso: si el botón "Cobrar" rápido de la barra fija de móvil lo
+    // disparó con la hoja cerrada, no hay nada que cerrar; si se cobró desde
+    // dentro de la hoja abierta, se cierra sola.
+    this.viewingCheckout.set(false);
   }
 }

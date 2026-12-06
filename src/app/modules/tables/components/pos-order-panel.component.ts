@@ -74,7 +74,7 @@ import { IconLucideComponent } from '../../../shared/icon-lucide/icon-lucide.com
              desde aquí. Banda propia con su propio border-bottom (mockup de
              referencia, tDetOn): no comparte padding/borde con el bloque
              "Cuentas" de abajo, que es una franja aparte. -->
-        <div class="p-4 border-b shrink-0" style="border-color:var(--terminal-color-border)">
+        <div class="p-3 sm:p-4 border-b shrink-0" style="border-color:var(--terminal-color-border)">
           <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-2">
             <div class="flex items-center gap-2.5 min-w-0">
               <!-- Insignia numerada: solo tiene sentido con una mesa real
@@ -92,47 +92,55 @@ import { IconLucideComponent } from '../../../shared/icon-lucide/icon-lucide.com
                     class="truncate"
                     style="font-family:Sora,ui-sans-serif,system-ui,sans-serif;font-size:16px;font-weight:700;color:var(--terminal-color-text-primary)"
                   >{{ headerTitle() }}</h3>
-                  @if (store.selectedOrder(); as o) {
-                    <!-- spec 146 (FR-002/FR-008, A-150): el header muestra los
-                         dos ejes reales y crudos del pedido de la pestaña
-                         activa -- status y payment_status -- en vez del badge
-                         sintético de ocupación de mesa, que mezcla señales de
-                         varias órdenes y no es "el estado de la orden". Antes
-                         usaba selectedSingleOrder() (solo con exactamente 1
-                         orden en la mesa): con 2+ pestañas "Pedido N" caía
-                         siempre al badge de ocupación y el botón "Entregar" de
-                         abajo desaparecía para cualquiera de los pedidos --
-                         bug reportado, sin forma de entregar/cobrar un
-                         segundo pedido en la misma mesa. -->
-                    <span
-                      class="px-2 py-0.5 rounded-[6px] text-[11px] font-medium"
-                      [class]="orderStatusClass(o.status)"
-                      >{{ orderStatusLabel(o.status) }}</span
-                    >
-                    @if (o.payment_status) {
+                  <!-- A pedido del usuario: en mobile los badges de estado
+                       bajan a su propia línea (basis-full fuerza el salto
+                       dentro de este mismo row flex-wrap) en vez de
+                       amontonarse junto al título -- en sm:+ basis-auto
+                       devuelve el comportamiento de siempre (misma línea si
+                       hay espacio). -->
+                  <div class="flex items-center gap-2 flex-wrap basis-full sm:basis-auto">
+                    @if (store.selectedOrder(); as o) {
+                      <!-- spec 146 (FR-002/FR-008, A-150): el header muestra los
+                           dos ejes reales y crudos del pedido de la pestaña
+                           activa -- status y payment_status -- en vez del badge
+                           sintético de ocupación de mesa, que mezcla señales de
+                           varias órdenes y no es "el estado de la orden". Antes
+                           usaba selectedSingleOrder() (solo con exactamente 1
+                           orden en la mesa): con 2+ pestañas "Pedido N" caía
+                           siempre al badge de ocupación y el botón "Entregar" de
+                           abajo desaparecía para cualquiera de los pedidos --
+                           bug reportado, sin forma de entregar/cobrar un
+                           segundo pedido en la misma mesa. -->
                       <span
                         class="px-2 py-0.5 rounded-[6px] text-[11px] font-medium"
-                        [class]="paymentStatusClass(o.payment_status)"
-                        >{{ paymentStatusLabel(o.payment_status) }}</span
+                        [class]="orderStatusClass(o.status)"
+                        >{{ orderStatusLabel(o.status) }}</span
                       >
-                    }
-                    @if (showKitchenBadge(o)) {
-                      <!-- Spec 151 (ajuste post-implementación): estado del
-                           tablero de cocina, visible fuera del tablero solo
-                           con el módulo "cocina" activo para el tenant. -->
+                      @if (o.payment_status) {
+                        <span
+                          class="px-2 py-0.5 rounded-[6px] text-[11px] font-medium"
+                          [class]="paymentStatusClass(o.payment_status)"
+                          >{{ paymentStatusLabel(o.payment_status) }}</span
+                        >
+                      }
+                      @if (showKitchenBadge(o)) {
+                        <!-- Spec 151 (ajuste post-implementación): estado del
+                             tablero de cocina, visible fuera del tablero solo
+                             con el módulo "cocina" activo para el tenant. -->
+                        <span
+                          class="px-2 py-0.5 rounded-[6px] text-[11px] font-medium"
+                          [class]="kitchenBoardStatusClass(o.kitchen_status!)"
+                          >{{ kitchenBoardStatusLabel(o.kitchen_status!) }}</span
+                        >
+                      }
+                    } @else if (store.selectedTableStatusMeta(); as meta) {
                       <span
                         class="px-2 py-0.5 rounded-[6px] text-[11px] font-medium"
-                        [class]="kitchenBoardStatusClass(o.kitchen_status!)"
-                        >{{ kitchenBoardStatusLabel(o.kitchen_status!) }}</span
+                        [class]="meta.chip"
+                        >{{ meta.label }}</span
                       >
                     }
-                  } @else if (store.selectedTableStatusMeta(); as meta) {
-                    <span
-                      class="px-2 py-0.5 rounded-[6px] text-[11px] font-medium"
-                      [class]="meta.chip"
-                      >{{ meta.label }}</span
-                    >
-                  }
+                  </div>
                 </div>
                 <span class="flex items-center gap-1 text-[13px] font-semibold" style="color:var(--terminal-color-text-primary)">
                   <app-lucide-icon name="user" [size]="14" style="color:var(--terminal-color-primary)" />
@@ -153,13 +161,24 @@ import { IconLucideComponent } from '../../../shared/icon-lucide/icon-lucide.com
                  del row con justify-between, que los separaba visualmente
                  en vez de mostrarlos como un grupo. -->
             @if (store.selectedOrder(); as o) {
-              <div class="flex items-center gap-2 shrink-0 flex-wrap justify-end">
+              <!-- A pedido del usuario: en mobile este clúster pasa a ancho
+                   completo y apilado debajo del bloque de info, con un
+                   divisor sutil arriba para que se lea como el cierre de la
+                   tarjeta y no como un botón flotando solo. En sm:+ vuelve al
+                   clúster compacto alineado a la derecha de siempre. -->
+              <div
+                class="flex flex-col sm:flex-row sm:items-center gap-2 w-full sm:w-auto shrink-0 sm:flex-wrap sm:justify-end"
+                [class.mt-3]="hasHeaderActions(o)"
+                [class.pt-3]="hasHeaderActions(o)"
+                [class.border-t]="hasHeaderActions(o)"
+                style="border-color:var(--terminal-color-border)"
+              >
                 @if (o.status === 'pendiente' && o.channel === 'QR_MENU') {
                   <button
                     type="button"
                     (click)="store.receiveOrder(o.id)"
                     [disabled]="store.submitting()"
-                    class="shrink-0 px-4 py-2 rounded-[8px] text-white text-[13px] font-semibold transition-colors disabled:opacity-40"
+                    class="w-full sm:w-auto shrink-0 px-4 py-2 rounded-[8px] text-white text-[13px] font-semibold transition-colors disabled:opacity-40"
                     style="background:var(--terminal-color-primary,#7c3aed)"
                   >
                     Recibir
@@ -169,7 +188,7 @@ import { IconLucideComponent } from '../../../shared/icon-lucide/icon-lucide.com
                     type="button"
                     (click)="store.deliverOrder(o.id)"
                     [disabled]="store.submitting()"
-                    class="shrink-0 px-4 py-2 rounded-[8px] text-white text-[13px] font-semibold transition-colors disabled:opacity-40"
+                    class="w-full sm:w-auto shrink-0 px-4 py-2 rounded-[8px] text-white text-[13px] font-semibold transition-colors disabled:opacity-40"
                     style="background:var(--terminal-color-primary,#7c3aed)"
                   >
                     Entregar
@@ -185,7 +204,7 @@ import { IconLucideComponent } from '../../../shared/icon-lucide/icon-lucide.com
                     type="button"
                     (click)="store.sendToKitchen(o.id)"
                     [disabled]="store.submitting()"
-                    class="shrink-0 px-4 py-2 rounded-[8px] text-white text-[13px] font-semibold transition-colors disabled:opacity-40"
+                    class="w-full sm:w-auto shrink-0 px-4 py-2 rounded-[8px] text-white text-[13px] font-semibold transition-colors disabled:opacity-40"
                     style="background:var(--terminal-color-primary,#7c3aed)"
                   >
                     Enviar a cocina
@@ -199,7 +218,7 @@ import { IconLucideComponent } from '../../../shared/icon-lucide/icon-lucide.com
                     type="button"
                     (click)="store.splitOrder(o.id)"
                     [disabled]="store.submitting()"
-                    class="shrink-0 px-4 py-2 rounded-[8px] border text-[13px] font-semibold transition-colors disabled:opacity-40"
+                    class="w-full sm:w-auto shrink-0 px-4 py-2 rounded-[8px] border text-[13px] font-semibold transition-colors disabled:opacity-40"
                     style="border-color:var(--terminal-color-border-strong);color:var(--terminal-color-text-secondary);background:var(--terminal-color-surface)"
                   >
                     Dividir cuenta
@@ -260,7 +279,7 @@ import { IconLucideComponent } from '../../../shared/icon-lucide/icon-lucide.com
           <div
             role="tablist"
             aria-label="Cuentas de la mesa"
-            class="flex items-center gap-2 flex-wrap px-5 py-3 border-b shrink-0"
+            class="flex items-center gap-1.5 sm:gap-2 flex-wrap px-3 py-2 sm:px-5 sm:py-3 border-b shrink-0"
             style="border-color:var(--terminal-color-border)"
           >
             @for (ot of store.orderTabs(); track ot.id) {
@@ -749,6 +768,20 @@ export class PosOrderPanelComponent {
    *  y delega el resto del criterio en el helper puro `canSendToKitchen`. */
   canSendToKitchen(order: DiningOrder): boolean {
     return canSendToKitchen(order, this.planSummary.includes('cocina'));
+  }
+
+  /** A pedido del usuario: el clúster de botones de la cabecera (Recibir/
+   *  Entregar, Enviar a cocina, Dividir cuenta) solo dibuja su divisor y
+   *  espaciado en mobile cuando al menos uno de ellos va a mostrarse --
+   *  evita una línea vacía cuando un pedido (p. ej. `cancelada`) no ofrece
+   *  ninguna acción. */
+  hasHeaderActions(order: DiningOrder): boolean {
+    return (
+      (order.status === 'pendiente' && order.channel === 'QR_MENU') ||
+      (order.status !== 'cancelada' && this.canDeliver(order)) ||
+      this.canSendToKitchen(order) ||
+      (!order.paid && (order.items?.length ?? 0) > 1)
+    );
   }
 
   /**

@@ -120,6 +120,18 @@ import { RealtimeService } from '../../../core/realtime/realtime.service';
             size="sm"
             [totalBorder]="false"
           />
+          @if (paidPaymentMethods && paidPaymentMethods.length > 0) {
+            <div class="pt-1 space-y-0.5">
+              @for (metodo of paidPaymentMethods; track metodo.name) {
+                <div class="flex items-center justify-between text-[12px]" style="color:var(--terminal-color-text-secondary,#6b7280)">
+                  <span>{{ metodo.name }}</span>
+                  @if (paidPaymentMethods.length > 1) {
+                    <span class="font-mono tabular-nums">{{ fmt(metodo.amount) }}</span>
+                  }
+                </div>
+              }
+            </div>
+          }
         </div>
       }
 
@@ -251,6 +263,12 @@ export class SessionBillPanelComponent implements OnChanges {
    * `null` sin nada pagado. Ver `PosTerminalStore.selectedTablePaidSummary`.
    */
   @Input() paidSummary: { subtotal: number; discount: number; total: number } | null = null;
+  /**
+   * Desglose por método de lo ya cobrado (ej. efectivo + tarjeta en un pago
+   * mixto), mismas ventas que `paidSummary`. Ver
+   * `PosTerminalStore.selectedTablePaymentBreakdown`.
+   */
+  @Input() paidPaymentMethods: { name: string; amount: number }[] | null = null;
   /**
    * A pedido del usuario: el total del pedido enfocado por su propia pestaña
    * "Pedido N" (a la izquierda) -- distinto del total/lo pagado de TODA la
