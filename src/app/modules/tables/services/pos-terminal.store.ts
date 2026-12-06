@@ -3191,6 +3191,7 @@ export class PosTerminalStore {
         payments: [payment],
       });
       this.toast.success('Saldo pendiente cobrado');
+      this.selectedChargeOrderIds.set(new Set());
       await this.reload();
     } catch (err) {
       this.toast.error(this.api.extractError(err, 'No se pudo cobrar el saldo pendiente.'));
@@ -3314,6 +3315,12 @@ export class PosTerminalStore {
    */
   readonly billStale = signal(false);
 
+  /** Secuencia de la última consulta de la cuenta: una respuesta (o error) de
+   *  una consulta anterior, resuelta fuera de orden, no debe pisar el estado
+   *  (`sessionBill`/`error`/`billOrphan`) que ya dejó una consulta más
+   *  reciente (mismo patrón que `draftPreviewSeq`). */
+  private sessionBillSeq = 0;
+
   /**
    * Carga la cuenta de la mesa seleccionada.
    *
@@ -3322,6 +3329,7 @@ export class PosTerminalStore {
    * sola operación, en vez del antiguo `block` → `pay` → `release` por orden.
    */
   async loadSessionBill(tableId: string | null): Promise<void> {
+    const seq = ++this.sessionBillSeq;
     this.billStale.set(false);
     if (!tableId) {
       this.sessionBill.set(null);
@@ -3337,9 +3345,15 @@ export class PosTerminalStore {
       // Spec 156 (D5 de research.md): acota el preview al subconjunto que el
       // cajero tenga seleccionado -- `undefined` (selección = "todos") deja
       // el comportamiento actual sin cambios.
-      this.sessionBill.set(
-        sessionId ? await this.tableSessions.bill(sessionId, this.chargeOrderIdsParam()) : null,
-      );
+      const bill = sessionId
+        ? await this.tableSessions.bill(sessionId, this.chargeOrderIdsParam())
+        : null;
+      if (seq !== this.sessionBillSeq) return;
+      this.sessionBill.set(bill);
+      // Una carga exitosa invalida cualquier error previo (p. ej. el 409
+      // transitorio de `_resolve_orders_to_charge`); si no se limpia acá, el
+      // banner queda pegado aunque la selección ya se haya autocorregido.
+      this.error.set(null);
       // Sin sesión pero con pedidos vivos SIN PAGAR: la mesa no se puede
       // cobrar y hay que decirlo, no dejar el panel como si estuviera vacía.
       // Spec 029 hotfix: antes contaba cualquier pedido no terminal, sin
@@ -3348,6 +3362,7 @@ export class PosTerminalStore {
       // aunque ya estuviera resuelto.
       this.billOrphan.set(!sessionId && this.tableOrders(tableId).some((o) => !o.paid));
     } catch (err) {
+      if (seq !== this.sessionBillSeq) return;
       this.sessionBill.set(null);
       // Spec 156 (bugfix A-156): antes fijo en `false` sin condición -- un
       // error transitorio (p. ej. el 409 de `_resolve_orders_to_charge` en
@@ -3358,7 +3373,7 @@ export class PosTerminalStore {
       this.billOrphan.set(!!tableId && this.tableOrders(tableId).some((o) => !o.paid));
       this.error.set(this.tableSessions.extractError(err, 'No se pudo cargar la cuenta.'));
     } finally {
-      this.billLoading.set(false);
+      if (seq === this.sessionBillSeq) this.billLoading.set(false);
     }
   }
 
@@ -3570,6 +3585,21 @@ export class PosTerminalStore {
   }
 
   /**
+   * El POST de cobro (`/charge`/`/close`) mismo devolvió el 409 de
+   * `_resolve_orders_to_charge` ("Algunos pedidos seleccionados no se pueden
+   * cobrar.") -- la misma carrera de `onCharged` arriba, pero esta vez el
+   * cobro nunca llegó a completarse, así que `onCharged()` nunca se dispara
+   * y `reload()` tampoco. `SessionBillPanelComponent` solo limpia su propio
+   * banner de error cuando `[bill]` recibe una referencia nueva (su
+   * `ngOnChanges`), así que sin este refresco explícito el banner queda
+   * pegado para siempre, aunque la selección en sí ya esté resuelta.
+   */
+  async onChargeBlocked(): Promise<void> {
+    this.selectedChargeOrderIds.set(new Set());
+    await this.reload();
+  }
+
+  /**
    * Trae las ventas recién emitidas para poder imprimirlas.
    *
    * Un fallo aquí **no invalida el cobro** —ya está registrado—: solo deja el
@@ -3630,6 +3660,14 @@ export class PosTerminalStore {
       this.lastReceipts.set([saleToReceipt(sale, this.receiptContext())]);
       this.checkoutSaleByOrderId.update((m) => ({ ...m, [order.id]: sale }));
       this.successOpen.set(true);
+      // Bugfix A-156 (mismo patrón que `onCharged`/`splitOrder`/`moveItem`/
+      // `splitItemToNewOrder`/`settlePendingBalance`): el pedido recién
+      // cobrado puede seguir en `selectedChargeOrderIds` -- si el `reload()`
+      // de abajo dispara `loadSessionBill()` con ese id todavía seleccionado,
+      // el backend lo rechaza (ya tiene una `Sale`) con 409 ("Algunos
+      // pedidos seleccionados no se pueden cobrar.") aunque el cobro ya
+      // haya sido exitoso.
+      this.selectedChargeOrderIds.set(new Set());
       // Spec 125 (FR-001): el modal de éxito que se abre arriba ya es la única
       // confirmación — este toast duplicaba el mismo aviso.
       await this.reload();

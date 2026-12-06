@@ -51,37 +51,50 @@ import { RealtimeService } from '../../../core/realtime/realtime.service';
         Cuenta de la mesa
       </h2>
 
-      @if (selectedOrderTotal !== null && !chargeOrderIds?.length) {
-        <!-- A pedido del usuario: al navegar entre pestañas "Pedido N" (a la
-             izquierda), este total acompaña -- antes solo se veía el de toda
-             la mesa, sin pista de cuánto sumaba el pedido enfocado.
-             Bugfix: con chargeOrderIds acotado a un único pedido, el bloque de
-             abajo ("Subtotal de este pedido"/"Total a cobrar (este pedido)")
-             ya muestra ese mismo pedido -- repetirlo aquí arriba era el mismo
-             número tres veces en pantalla. Esta fila solo aporta algo cuando
-             se está cobrando la mesa entera (chargeOrderIds vacío) y el
-             cajero tiene otra pestaña enfocada para mirar su detalle. -->
-        <div class="mb-3 pb-3 border-b" style="border-color:var(--terminal-color-border,#e5e7eb)">
-          <app-bill-summary [total]="selectedOrderTotal" totalLabel="Total pedido" size="sm" />
-        </div>
-      }
+      @if ((selectedOrderTotal !== null && !chargeOrderIds?.length) || tableSubtotalAllOrders !== null) {
+        <!-- Heurísticas Nielsen #6/#8: antes estas dos cifras de solo lectura
+             vivían en dos cajas separadas con el mismo fondo gris que el
+             bloque de "Total a cobrar" de más abajo -- competían visualmente
+             con el único número accionable del panel. Agrupadas aquí, sin
+             caja de fondo, se leen como contexto ("cuánto hay en la mesa"),
+             no como otro total a tener en cuenta. -->
+        <div class="mb-3 pb-3 border-b space-y-1.5" style="border-color:var(--terminal-color-border,#e5e7eb)">
+          @if (selectedOrderTotal !== null && !chargeOrderIds?.length) {
+            <!-- A pedido del usuario: al navegar entre pestañas "Pedido N" (a
+                 la izquierda), este total acompaña -- antes solo se veía el
+                 de toda la mesa, sin pista de cuánto sumaba el pedido
+                 enfocado.
+                 Bugfix: con chargeOrderIds acotado a un único pedido, el
+                 bloque de abajo ("Subtotal de este cobro"/"Total") ya muestra
+                 ese mismo pedido -- repetirlo aquí arriba era el mismo número
+                 tres veces en pantalla. Esta fila solo aporta algo cuando se
+                 está cobrando la mesa entera (chargeOrderIds vacío) y el
+                 cajero tiene otra pestaña enfocada para mirar su detalle. -->
+            <div class="flex items-center justify-between text-[13px]" style="color:var(--terminal-color-text-secondary,#6b7280)">
+              <span>Total pedido</span>
+              <span
+                class="font-mono font-medium tabular-nums"
+                style="color:var(--terminal-color-text-primary,#111827)"
+                >{{ fmt(selectedOrderTotal) }}</span
+              >
+            </div>
+          }
 
-      @if (tableSubtotalAllOrders !== null) {
-        <!-- A pedido del usuario: desde que "Cobrar" por defecto acota a un
-             solo pedido con 2+ cuentas, "Total a cobrar" de abajo deja de ser
-             el consumo completo de la mesa -- esta línea de solo lectura
-             mantiene esa referencia a la vista, sin mezclarla con lo que
-             realmente se va a cobrar en esta transacción. -->
-        <div
-          class="rounded-[8px] px-3 py-2.5 mb-3 flex items-center justify-between text-[13px]"
-          style="background:var(--terminal-color-surface-elevated,#f3f4f6);color:var(--terminal-color-text-secondary,#6b7280)"
-        >
-          <span>Consumo total de la mesa</span>
-          <span
-            class="font-mono font-medium tabular-nums"
-            style="color:var(--terminal-color-text-primary,#111827)"
-            >{{ fmt(tableSubtotalAllOrders) }}</span
-          >
+          @if (tableSubtotalAllOrders !== null) {
+            <!-- A pedido del usuario: desde que "Cobrar" por defecto acota a
+                 un solo pedido con 2+ cuentas, "Total a cobrar" de abajo deja
+                 de ser el consumo completo de la mesa -- esta línea de solo
+                 lectura mantiene esa referencia a la vista, sin mezclarla con
+                 lo que realmente se va a cobrar en esta transacción. -->
+            <div class="flex items-center justify-between text-[13px]" style="color:var(--terminal-color-text-secondary,#6b7280)">
+              <span>Consumo total de la mesa</span>
+              <span
+                class="font-mono font-medium tabular-nums"
+                style="color:var(--terminal-color-text-primary,#111827)"
+                >{{ fmt(tableSubtotalAllOrders) }}</span
+              >
+            </div>
+          }
         </div>
       }
 
@@ -148,24 +161,26 @@ import { RealtimeService } from '../../../core/realtime/realtime.service';
              un $0 no aporta nada. -->
         @if (+bill.total > 0) {
           <div
-            class="rounded-[8px] px-3 py-2.5 mb-4 space-y-1.5"
-            style="background:var(--terminal-color-surface-elevated,#f3f4f6)"
+            class="rounded-[8px] px-3 py-3 mb-4 space-y-1.5 border"
+            style="background:var(--terminal-color-primary-soft,#ede9fe);border-color:var(--terminal-color-primary-border,#c4b5fd)"
           >
             @let summary = billSummary();
-            <!-- spec 115 (A-132): sin la fila "Descuento" -- el subtotal ya se muestra neto,
+            <!-- Heurística Nielsen #8: es el único número accionable del
+                 panel (lo que de verdad cobra el botón de abajo), así que
+                 lleva el único fondo con color y el tamaño grande (size lg)
+                 -- todo lo demás arriba es solo referencia (gris, tamaño
+                 normal).
+                 spec 115 (A-132): sin la fila "Descuento" -- el subtotal ya se muestra neto,
                  igual que A-125/A-127/A-131.
                  Bugfix: billSummary().subtotal suma bill.split[].subtotal, que el backend
                  ya entrega neto (compute_bill: subtotal = raw_subtotal - promo_discount) --
-                 restarle discount otra vez aquí descontaba la promoción dos veces.
-                 Misma caja (rounded-[8px] + surface-elevated) que ya usa
-                 pos-checkout-panel.component.ts para este mismo desglose -- antes
-                 era el único sin caja, se veía distinto al resto de la Terminal. -->
+                 restarle discount otra vez aquí descontaba la promoción dos veces. -->
             <app-bill-summary
               [subtotal]="summary?.subtotal"
-              [subtotalLabel]="chargeOrderIds?.length ? 'Subtotal' : 'Subtotal mesa'"
+              [subtotalLabel]="chargeOrderIds?.length ? 'Subtotal de este cobro' : 'Subtotal mesa'"
               [total]="+bill.total"
               [totalLabel]="chargeOrderIds?.length ? 'Total' : 'Total a cobrar'"
-              size="sm"
+              size="lg"
             />
           </div>
         }
@@ -298,6 +313,17 @@ export class SessionBillPanelComponent implements OnChanges {
   @Input() tableSubtotalAllOrders: number | null = null;
   /** Cierre completo: sus `sale_ids` son la fuente de la factura impresa. */
   @Output() charged = new EventEmitter<CloseSessionResponse>();
+  /**
+   * El backend rechazó el cobro porque `chargeOrderIds` ya no coincide con lo
+   * cobrable de la sesión (409 de `_resolve_orders_to_charge`) -- típicamente
+   * una carrera: el pedido seleccionado quedó pagado/cancelado entre que se
+   * armó la selección y que se envió el cobro. Este panel no tiene forma de
+   * refrescar `[bill]` por su cuenta (es un `@Input`), así que avisa al padre
+   * para que limpie la selección y recargue -- de lo contrario `this.error`
+   * (arriba) queda pegado para siempre: solo se limpia cuando `[bill]`
+   * cambia de referencia (`ngOnChanges`) o en el próximo click de "Cobrar".
+   */
+  @Output() chargeBlocked = new EventEmitter<void>();
 
   private readonly api = inject(TableSessionService);
   private readonly toast = inject(ToastService);
@@ -431,6 +457,7 @@ export class SessionBillPanelComponent implements OnChanges {
     const blocked = this.api.closeBlocked(err);
     if (blocked) {
       this.error.set(blocked.error);
+      this.chargeBlocked.emit();
       return;
     }
     this.error.set(this.api.extractError(err, 'No se pudo cobrar la mesa.'));
