@@ -21,6 +21,7 @@
 - Trabaja siempre en una rama de feature (`feature/<slug>` o `fix/<slug>`), nunca en `main`.
 - Commits pequeños, en español, con prefijo: `feat:`, `fix:`, `docs:`, `test:`, `chore:`.
 - No hagas merge ni push a `main`: los PR los fusiono yo.
+- no te asignes como autor en los commit
 
 ## Idioma
 

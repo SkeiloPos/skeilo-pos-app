@@ -30,6 +30,19 @@ _(Describe el stack real del proyecto existente: lenguaje, framework, pruebas, C
 
 Entradas nuevas **arriba**. No se reescriben las anteriores.
 
+### Fase 1 · Auditoría del código legado · 2026-12-07
+
+- Entregable: `docs/auditoria-legado.md` completo (stack real, build/ejecución, cobertura
+  de tests, CI/CD, deuda técnica y riesgos, flujos críticos) + un primer test de
+  caracterización (`pos-terminal.store.characterization.spec.ts`) que fija el cálculo
+  real del total de carrito, corrido en verde. Todo commiteado en `feature/auditoria-legado`.
+- Decisiones: ninguna de diseño aún; solo se documentó el estado encontrado.
+- Aprendí: `modules/tables` concentra el 70% del código y la mayoría de los 82 tests que
+  fallan hoy (15 archivos); no hay CI configurado; `core`/`shared` tienen imports
+  invertidos hacia `modules` (acoplamiento a corregir eventualmente).
+- Pendiente: decidir si se arreglan los 82 tests que fallan antes de avanzar, abrir PR de
+  `feature/auditoria-legado`, y definir la siguiente fase (ficha de producto / PRD).
+
 ```
 ### Fase N · Título · AAAA-MM-DD
 - Entregable: …
