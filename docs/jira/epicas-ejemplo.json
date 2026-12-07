@@ -1,0 +1,12 @@
+{
+  "nota": "Épicas de ejemplo para quien no tiene Jira. 'yo' simula al usuario que ejecuta la búsqueda: el script solo trae las asignadas a 'yo' y sin terminar.",
+  "yo": "Tú",
+  "epicas": [
+    { "clave": "TUR-12", "titulo": "Recordatorios automáticos de la cita", "estado": "Por hacer", "asignada": "Tú", "prioridad": "Alta", "vence": "2027-01-31", "etiquetas": ["clientes"], "descripcion": "Los clientes olvidan sus citas: entre 3 y 5 inasistencias por semana en el piloto. Enviar un recordatorio 24 horas antes con opción de cancelar. Canal por definir (WhatsApp o SMS).", "enlace": "TUR-12" },
+    { "clave": "TUR-15", "titulo": "Agenda propia para cada empleada", "estado": "En curso", "asignada": "Tú", "prioridad": "Media", "vence": "", "etiquetas": ["dueña", "empleadas"], "descripcion": "Hoy solo la dueña ve la agenda con una clave compartida. Cada empleada debe ver solo sus citas del día desde su celular, sin ver las de las demás.", "enlace": "TUR-15" },
+    { "clave": "TUR-18", "titulo": "Bloquear días y pausas", "estado": "Por hacer", "asignada": "Tú", "prioridad": "Alta", "vence": "2026-12-20", "etiquetas": ["dueña"], "descripcion": "La dueña necesita bloquear vacaciones, festivos y la hora de almuerzo de cada empleada. Hoy el sistema ofrece esos huecos y hay que cancelar a mano.", "enlace": "TUR-18" },
+    { "clave": "TUR-9", "titulo": "Guardar las citas en una base de datos", "estado": "Hecho", "asignada": "Tú", "prioridad": "Alta", "vence": "", "etiquetas": ["técnica"], "descripcion": "Las citas viven en memoria y se pierden al reiniciar.", "enlace": "TUR-9" },
+    { "clave": "TUR-20", "titulo": "Pagos en línea al reservar", "estado": "Por hacer", "asignada": "Camila", "prioridad": "Baja", "vence": "", "etiquetas": ["pagos"], "descripcion": "Cobrar un anticipo al reservar para reducir inasistencias.", "enlace": "TUR-20" },
+    { "clave": "TUR-22", "titulo": "Varias sedes", "estado": "Por hacer", "asignada": "Mateo", "prioridad": "Baja", "vence": "", "etiquetas": ["expansión"], "descripcion": "Soportar negocios con más de una sede.", "enlace": "TUR-22" }
+  ]
+}
