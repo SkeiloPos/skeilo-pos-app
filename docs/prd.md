@@ -10,6 +10,8 @@ Que admin y staff operen SkeiloPOS con fluidez desde el primer día, sin necesit
 
 El MVP ya resuelve el flujo mesa → pedido → cocina → cobro → caja → inventario, pero admin y staff tardan alrededor de **2 semanas** en dominar el sistema (línea base documentada en `docs/ficha-producto.md`, sección 3). Esa curva de aprendizaje retrasa la adopción real del producto en cada negocio nuevo y consume tiempo de soporte/onboarding por cada alta.
 
+**Ampliación de alcance (posterior a la redacción original de este PRD):** la falta de un sistema de diseño centralizado agrava el mismo problema. Hoy la UI se ha "rediseñado" al menos 3 veces de forma aislada y sin coordinación (auth, terminal de mesas, ajustes — ver hallazgo en la sección 5), cada vez con sus propios tokens de color/tipografía/espaciado duplicados en `src/styles.css`. Una interfaz inconsistente entre pantallas añade carga cognitiva y contradice la visión de la sección 1 (fluidez desde el primer día), además de hacer más lento y más propenso a errores el desarrollo de cada nueva pantalla.
+
 ## 3. Usuarios
 
 - **Marcela, dueña de una heladería de un solo local**: su objetivo es poder configurar y operar el negocio (caja, reportes de ventas) sin depender de un técnico ni de soporte externo. Su dolor es que hoy necesita semanas para sentirse segura usando el sistema, lo que le genera desconfianza al momento de suscribirse.
@@ -40,6 +42,7 @@ Los 4 "Must" (documentados en 5 historias en `docs/historias/`, porque el #3 se 
 | 10 | Modo sandbox con datos de ejemplo para practicar sin afectar datos reales | Could |
 | 11 | Plantillas predefinidas de menú/categorías para arranque rápido | Could |
 | 12 | Rol "capacitación" con permisos limitados para practicar sin riesgo | Could |
+| 16 | Sistema de diseño centralizado (design tokens, tipografía, espaciado, Atomic Design, componentes reutilizables, accesibilidad WCAG 2.2 AA) — documentado en HU-005 (épica) y HU-005a–HU-005f | Should |
 | 13 | Video tutoriales cortos embebidos por módulo | Won't |
 | 14 | Rediseño completo de la UI del módulo `tables` para simplificarlo | Won't |
 | 15 | Gamificación/certificación del aprendizaje (puntos, insignias, niveles) | Won't |
@@ -50,6 +53,8 @@ Los 4 "Must" (documentados en 5 historias en `docs/historias/`, porque el #3 se 
 - **Ya existe un onboarding de seguridad parcial** (cambio de contraseña obligatorio en el primer login, `mustChangePassword` en `auth.service.ts`, con checklist de reglas en vivo en `change-password.component.ts`). Los Must #1 y #2 deben construirse **aparte** de ese flujo, no extenderlo: su test (`auth.service.spec.ts`) está fallando hoy (auditoría §3) y es zona frágil (`core/auth`, guards, `dashboard/routes`). Si el checklist o el tour necesitan engancharse al login o a un guard de ruta, hay que crear primero un test de caracterización de ese flujo.
 - **⚠️ El Must #3 toca pantallas dentro de `modules/tables`**, el módulo más grande y frágil del repo (43 041 líneas, 70 de 82 tests fallando hoy — auditoría §3 y §5). Antes de tocarlo conviene crear un test de caracterización de esas pantallas, según la regla de `CLAUDE.md`.
 - Ya existe infraestructura reutilizable para los Must #1–#3: un patrón de tooltip con `position: fixed` (`tenant-sidebar.component.ts`) y un patrón de modal bloqueante montado una vez en `dashboard-layout.component.ts` (`platform-acceptance-modal.component.ts`). Conviene reusarlos en vez de crear mecanismos nuevos de tooltip/modal.
+- **Sobre el ítem 16 (sistema de diseño):** `src/styles.css` ya documenta en sus propios comentarios 3 aplicaciones puntuales de un "sistema de diseño SkeiloPOS" (specs internas 095, 131 y 137, para auth, terminal de mesas y ajustes respectivamente), cada una con tokens redeclarados dentro de su propio tema (`.auth-theme`, etc.) en vez de usar una fuente única. Los comentarios referencian una carpeta `design/_ds/skeilopos-design-system-.../tokens/` que **no existe en este repositorio**: el diseño se entregó y aplicó fuera de control de versiones, y solo quedó el rastro en CSS duplicado. El ítem 16 no es un rediseño visual nuevo, sino centralizar lo que ya se construyó 3 veces por separado.
+- **El ítem 16 es distinto del ítem 14 (Won't):** el 14 es rediseñar la experiencia del módulo `tables`; el 16 es extraer y estandarizar los tokens/componentes que ya existen (incluidos los de `tables`), sin cambiar su UX. No reabre el ítem 14.
 
 ## 6. Fuera de alcance
 
