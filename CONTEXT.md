@@ -30,6 +30,12 @@ _(Describe el stack real del proyecto existente: lenguaje, framework, pruebas, C
 
 Entradas nuevas **arriba**. No se reescriben las anteriores.
 
+### Ficha de producto · 2026-12-07
+
+- Entregable: `docs/ficha-producto.md` (entrevista PM con 6 preguntas) y sección "Producto"
+  de `CLAUDE.md` completada (nombre SkeiloPOS + frase), commiteados en `feature/auditoria-legado`.
+- Pendiente: avanzar a `docs/prd.md` como siguiente fase.
+
 ### Fase 1 · Auditoría del código legado · 2026-12-07
 
 - Entregable: `docs/auditoria-legado.md` completo (stack real, build/ejecución, cobertura
