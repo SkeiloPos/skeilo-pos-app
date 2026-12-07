@@ -1,4 +1,4 @@
-﻿# Revisa que el equipo (Windows) tenga lo necesario para el curso.
+# Revisa que el equipo (Windows) tenga lo necesario para trabajar con este método.
 # Uso: .\scripts\verificar-entorno.ps1
 $fallos = 0
 if (Get-Command git -ErrorAction SilentlyContinue) { Set-Location (git rev-parse --show-toplevel) }
@@ -24,7 +24,7 @@ if (Get-Command gh -ErrorAction SilentlyContinue) {
 }
 
 Write-Host ""
-Write-Host "Para la etapa 7 (puedes instalarlas después)"
+Write-Host "Para despliegue (fase 7, puedes instalarlas después)"
 foreach ($h in "docker", "terraform", "k6") {
   if (Get-Command $h -ErrorAction SilentlyContinue) { Ok $h ((& $h --version 2>$null | Select-Object -First 1)) }
   else { Write-Host ("  ·   {0,-12} pendiente (ver docs/setup.md)" -f $h) }

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Revisa que el equipo tenga lo necesario para el curso.
+# Revisa que el equipo tenga lo necesario para trabajar con este método.
 # Uso: ./scripts/verificar-entorno.sh
 fallos=0
 ok()   { printf "  ✔ %-12s %s\n" "$1" "$2"; }
@@ -27,7 +27,7 @@ fi
 if git config user.email >/dev/null; then ok "git user" "$(git config user.name) <$(git config user.email)>"; else mal "git user" "configura git config --global user.name / user.email"; fi
 
 echo
-echo "Para la etapa 7 (puedes instalarlas después)"
+echo "Para despliegue (fase 7, puedes instalarlas después)"
 for h in docker terraform k6; do
   if command -v "$h" >/dev/null 2>&1; then
     ok "$h" "$("$h" --version 2>/dev/null | head -1)"

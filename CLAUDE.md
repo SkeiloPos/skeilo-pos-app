@@ -1,38 +1,51 @@
 # CLAUDE.md
 
-## Proyecto
-**pos-heladeria**: punto de venta (POS) multi-tenant para heladerías. Ya existe y funciona: SPA Angular/TypeScript, sin API HTTP propia (consume un backend externo). Pruebas con Vitest (`ng test`), `*.spec.ts` junto a cada archivo.
+> Plantilla base-reverse. Complétala con tu producto en la guía 1 (`docs/guias/01-auditoria-legado/`) y mejórala en cada fase.
 
-Dónde está cada cosa: ciclo de venta (mesas/sesiones/pedidos/cocina) en `src/app/modules/tables` y `kitchen`; caja/turnos en `cash-register`; ventas y cobro en `sales`; catálogo/inventario en `products` e `inventory`; transversal (auth, tenant, realtime) en `src/app/core/**`.
+## Producto
 
-Reglas clave (detalle en `docs/estado-actual.md` BR-03/BR-07 y `docs/adr/0001-decisiones-heredadas.md` DH-05): (1) solo se cobra si hay **exactamente un** turno de caja abierto; (2) cada rol tiene una ruta por defecto fija, y una ruta no permitida redirige ahí en vez de bloquear; (3) el checkout **estima** el total en el cliente, pero el backend es siempre la fuente autoritativa del precio final.
-
-Fuentes de verdad, en este orden:
-1. El código (`src/app/**`) y sus pruebas (`*.spec.ts` junto a cada archivo): lo que el producto **hace hoy**.
-2. `docs/jira/epicas.md`: lo que el equipo **quiere que haga** (solo las épicas del usuario).
-3. Lo que escribimos en cada etapa: `docs/estado-actual.md` → `docs/prd.md` → `docs/historias/` → `specs/` → `docs/adr/`.
+- Nombre: SkeiloPOS
+- En una frase: Sistema POS SaaS multi-tenant que cubre todo el ciclo mesa → pedido → cocina → cobro → caja → inventario, con un menú QR para que el comensal pida directo desde la mesa.
+- Fuentes de verdad, en este orden: `docs/auditoria-legado.md` → `docs/ficha-producto.md` → `docs/prd.md` → `specs/` → `docs/adr/`.
 
 ## Cómo trabajamos
-- Sigue la guía de la etapa actual (`docs/etapas/etapa-NN-slug/README.md`). Construye solo lo de esa etapa.
-- Las etapas 1 a 5 son de **documentación**: no cambies código de `src/app/**` ni sus `*.spec.ts`.
-- Desde la etapa 6: pruebas en rojo primero, y nunca cambies una prueba existente para que pase sin una razón escrita en la spec.
-- Explica antes de actuar. Si un cambio toca varios archivos, propón un plan y espera mi "ok".
-- No inventes requisitos. Si algo no está en el código ni en una épica, pregúntame.
-- Cuando cites el código, indica archivo y línea.
-- Distingue siempre **lo que existe** (código) de **lo que se pide** (épica).
 
-## Jira
-- Solo lectura: nunca crees, edites, comentes ni cambies el estado de un issue.
-- Para traer las épicas usa la skill `traer-epicas`.
-- No leas `.env.local`.
+- Explica antes de cambiar código: qué harás y por qué.
+- Si el cambio toca varios archivos, propón un plan y espera mi "ok".
+- Antes de implementar una historia nueva, verifica que exista su spec en `specs/`; si no existe, créala primero.
+- Antes de modificar un flujo sin tests, crea primero un test de caracterización que fije su comportamiento actual.
+- No inventes requisitos: si algo no está en el PRD o la spec, pregúntame.
 
 ## Git
-- Trabaja en la rama de la etapa (`etapa-NN-slug`). Nunca hagas commit en `main`.
-- Commits pequeños, en español, con prefijo: `docs:`, `feat:`, `test:`, `fix:`, `chore:`.
-- Si las épicas son de tu empresa, no subas `docs/jira/` (ya está en `.gitignore`).
 
-## Al cerrar una etapa
-Desde la etapa 6, usa la skill `cierre-de-etapa`.
+- Trabaja siempre en una rama de feature (`feature/<slug>` o `fix/<slug>`), nunca en `main`.
+- Commits pequeños, en español, con prefijo: `feat:`, `fix:`, `docs:`, `test:`, `chore:`.
+- No hagas merge ni push a `main`: los PR los fusiono yo.
+- no te asignes como autor en los commit
+
+## Código
+
+> Basado en `docs/dominio.md` y `docs/arquitectura.md` (fase 4). Este repo es solo frontend
+> (Angular 21): no hay backend ni base de datos en este repositorio — ver `docs/arquitectura.md`
+> Nivel 2.
+
+- **Lógica de dominio**: en cada módulo de negocio, `src/app/modules/<módulo>/interfaces/*.ts`
+  (entidades, objetos de valor y payloads reales — ver glosario en `docs/dominio.md` §1-2) y
+  `src/app/modules/<módulo>/services/*.ts` (orquestan las llamadas REST a `/api/v1/*` y aplican las
+  reglas de los agregados, ej. `pos-terminal.store.ts` en `modules/tables/services/`). Los eventos
+  de dominio en tiempo real (SSE) viven en `src/app/core/realtime/realtime-event.model.ts`, espejo
+  de los eventos que emite el backend.
+- **UI / capa de presentación**: `src/app/modules/<módulo>/pages/*.ts` (pantallas, con sus rutas) y
+  `src/app/modules/<módulo>/components/*.ts` (piezas reutilizables dentro del módulo).
+  `src/app/shared/*` tiene componentes transversales (charts, inputs, paginación); `src/app/core/*`
+  tiene infraestructura transversal (auth, tenant, guards, interceptores) — con el acoplamiento
+  invertido hacia módulos de negocio que señala `docs/auditoria-legado.md` §5, no tratar `core`
+  como aislado de `modules` todavía.
+- **Pruebas**: `npm test` (= `ng test`, Vitest vía `@angular/build:unit-test`). Los tests de
+  caracterización se nombran `*.characterization.spec.ts` junto al archivo que fijan (ej.
+  `src/app/modules/tables/services/pos-terminal.store.characterization.spec.ts`, el primero,
+  creado en la fase 1) y corren con el mismo comando, sin bandera aparte.
 
 ## Idioma
+
 Español, Markdown limpio.
