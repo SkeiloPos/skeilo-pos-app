@@ -1,0 +1,7 @@
+01 etapa-01-ingenieria-inversa Ingeniería inversa del proyecto
+02 etapa-02-epicas-jira Mis épicas de Jira
+03 etapa-03-prd PRD: lo que existe y lo que se pide
+04 etapa-04-historias Historias de usuario y Gherkin
+05 etapa-05-spec-arquitectura Spec, impacto y arquitectura
+06 etapa-06-construccion-tdd Construcción con TDD y harness
+07 etapa-07-calidad-despliegue Calidad, CI y despliegue
