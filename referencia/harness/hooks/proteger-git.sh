@@ -160,7 +160,7 @@ if ((${#denegar[@]})); then
   {
     echo "Bloqueado por el harness (.claude/hooks/proteger-git.sh):"
     printf ' - %s\n' "${denegar[@]}"
-    echo "No lo rodees: avisa al estudiante. Trabaja en la rama de la etapa (etapa-NN-slug) o de la historia (feat/…); los PR los aprueba y fusiona el estudiante en GitHub."
+    echo "No lo rodees: avisa al estudiante. Trabaja en la rama de la clase (clase-NN-slug) o de la historia (feat/…); los PR los aprueba y fusiona el estudiante en GitHub."
   } >&2
   exit 2
 fi
