@@ -6,13 +6,13 @@ Memoria del proyecto entre sesiones de trabajo. El agente lee la sección **Esta
 
 | Campo | Valor |
 |---|---|
-| Producto | _(nombre del producto)_ |
-| Fase en curso | 1 · Auditoría del código legado |
-| Última fase completada | — |
-| Fecha | _(AAAA-MM-DD)_ |
-| Siguiente paso | Auditar el código legado existente |
-| Progreso | 0 / 7 |
-| Deuda técnica conocida | _(resumen corto; detalle en docs/auditoria-legado.md)_ |
+| Producto | SkeiloPOS |
+| Fase en curso | 4 · Spec, arquitectura y dominio (DDD, C4, ADR) |
+| Última fase completada | 3 · PRD e historias |
+| Fecha | 2026-12-07 |
+| Siguiente paso | Pasos 1-2 de la fase 4: test de caracterización + `specs/HU-001/spec.md`; luego paso 6 (verificar `npm install`/`build`/`dev`) |
+| Progreso | 3 / 7 |
+| Deuda técnica conocida | 82/2835 tests fallan sin CI (concentrados en `modules/tables`); detalle en `docs/auditoria-legado.md` |
 
 ---
 
@@ -29,6 +29,24 @@ _(Describe el stack real del proyecto existente: lenguaje, framework, pruebas, C
 ## Bitácora
 
 Entradas nuevas **arriba**. No se reescriben las anteriores.
+
+### Fase 4 · Spec, arquitectura y dominio (parcial) · 2026-12-07
+
+- Entregable: `docs/dominio.md` (glosario, entidades/objetos de valor, agregados con su regla
+  protegida, eventos de dominio reales de `core/realtime/realtime-event.model.ts`, contextos
+  delimitados) · `docs/arquitectura.md` (C4 niveles 1 y 2 en Mermaid, describiendo lo que existe)
+  · `docs/adr/0001-stack-actual.md` (mantener el stack actual, sin cambios de lenguaje/framework/
+  backend para esta iteración) · sección "Código" nueva en `CLAUDE.md`.
+- Decisiones: `docs/adr/0001-stack-actual.md` — seguir con TypeScript/Angular 21/Vitest/Tailwind
+  y el backend REST/SSE existente; no migrar framework ni reemplazar
+  `@tanstack/angular-query-experimental` en esta iteración.
+- Aprendí: el código ya emite eventos de dominio en pasado por SSE (no hay que inventarlos); el
+  negocio llama "presentación" a lo que el código modela como `Variant` (y reserva `Presentation`
+  para el catálogo de tamaños) — inconsistencia de nombres sin resolver, anotada en
+  `docs/dominio.md` §6; `KitchenStatus` significa cosas distintas en `tables` y en `kitchen`.
+- Pendiente: paso 1 (test de caracterización del flujo de HU-001, si no existe ya) y paso 2
+  (`specs/HU-001/spec.md`) de la guía de fase 4; paso 6 (confirmar `npm install`/`build`/`dev`);
+  commit y PR de esta fase.
 
 ### Ficha de producto · 2026-12-07
 
