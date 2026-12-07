@@ -4,8 +4,8 @@
 
 ## Producto
 
-- Nombre: _(nombre del producto)_
-- En una frase: _(qué hace, para quién y qué problema resuelve)_
+- Nombre: SkeiloPOS
+- En una frase: Sistema POS SaaS multi-tenant que cubre todo el ciclo mesa → pedido → cocina → cobro → caja → inventario, con un menú QR para que el comensal pida directo desde la mesa.
 - Fuentes de verdad, en este orden: `docs/auditoria-legado.md` → `docs/ficha-producto.md` → `docs/prd.md` → `specs/` → `docs/adr/`.
 
 ## Cómo trabajamos
