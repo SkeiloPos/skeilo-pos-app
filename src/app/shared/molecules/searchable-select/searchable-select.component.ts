@@ -11,8 +11,8 @@ import {
   viewChild,
 } from '@angular/core';
 import { ControlValueAccessor, NgControl } from '@angular/forms';
-import { normalizeText } from '../normalize-text';
-import { IconMiComponent } from '../icon-mi/icon-mi.component';
+import { normalizeText } from '../../normalize-text';
+import { IconMiComponent } from '../../atoms/icon-mi/icon-mi.component';
 
 export interface SearchableSelectOption {
   id: string;

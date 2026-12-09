@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, EventEmitter, Input, Output } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { IconMiComponent } from '../icon-mi/icon-mi.component';
+import { IconMiComponent } from '../../atoms/icon-mi/icon-mi.component';
 
 export const DEFAULT_PAGE_SIZES = [10, 20, 50, 100];
 

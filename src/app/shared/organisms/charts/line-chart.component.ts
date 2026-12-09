@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, Input, computed, inject, signal } f
 import { ChartConfiguration, ChartOptions, TooltipItem } from 'chart.js';
 import { BaseChartDirective } from 'ng2-charts';
 import { PRIMARY_SERIES, ValueKind, axisColors, formatValue } from './chart-theme';
-import { PanelThemeService } from '../../modules/dashboard/layout/panel-theme.service';
+import { PanelThemeService } from '../../../modules/dashboard/layout/panel-theme.service';
 
 /**
  * Línea de una sola serie: evolución en el tiempo (spec 122, FR-004 revisado

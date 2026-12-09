@@ -22,7 +22,7 @@ import {
   paymentLines,
 } from '../services/payment-draft.util';
 import { DiningSessionService } from '../services/dining-session.service';
-import { IconLucideComponent } from '../../../shared/icon-lucide/icon-lucide.component';
+import { IconLucideComponent } from '../../../shared/atoms/icon-lucide/icon-lucide.component';
 
 /**
  * Cuenta de la mesa y cobro -- se apila debajo de `app-pos-order-panel`

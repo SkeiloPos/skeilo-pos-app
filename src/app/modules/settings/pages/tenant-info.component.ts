@@ -6,7 +6,7 @@ import {
 } from '../../../core/tenant/tenant-info.service';
 import { AuthService } from '../../../core/services/auth.service';
 import { UserRole } from '../../../core/interfaces/user.interface';
-import { ToastService } from '../../../shared/feedback/toast.service';
+import { ToastService } from '../../../shared/molecules/feedback/toast.service';
 import {
   PAPER_WIDTHS,
   PaperWidthMm,
@@ -16,7 +16,7 @@ import {
   buildReceiptHtml,
   printReceiptHtml,
 } from '../../tables/services/receipt.util';
-import { IconMiComponent } from '../../../shared/icon-mi/icon-mi.component';
+import { IconMiComponent } from '../../../shared/atoms/icon-mi/icon-mi.component';
 
 /** Tope del campo en el backend (`TenantUpdate.receipt_message`). */
 const MAX_MESSAGE = 255;

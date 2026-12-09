@@ -9,7 +9,7 @@ import { OptionFormComponent } from './option-form.component';
 import { InventoryService } from '../../inventory/services/inventory.service';
 import { UnitMeasureService } from '../../../core/services/unit-measure.service';
 import { Option, OptionGroup } from '../../products/interfaces/product.interface';
-import { SearchableSelectComponent } from '../../../shared/searchable-select/searchable-select.component';
+import { SearchableSelectComponent } from '../../../shared/molecules/searchable-select/searchable-select.component';
 import { PlanSummaryService } from '../../plan/services/plan-summary.service';
 import { PlanSummary } from '../../plan/interfaces/plan-summary.interface';
 

@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { CashSessionStore } from '../services/cash-session.store';
-import { MoneyInputComponent } from '../../../shared/money-input/money-input.component';
+import { MoneyInputComponent } from '../../../shared/atoms/money-input/money-input.component';
 
 /** Pantalla de apertura de turno: selección de caja + fondo inicial. */
 @Component({

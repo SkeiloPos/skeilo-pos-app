@@ -11,7 +11,7 @@ import {
   signal,
 } from '@angular/core';
 import { TenantDatePipe } from '../../../shared/pipes/tenant-date.pipe';
-import { IconMiComponent } from '../../../shared/icon-mi/icon-mi.component';
+import { IconMiComponent } from '../../../shared/atoms/icon-mi/icon-mi.component';
 
 const MESES = [
   'enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio',

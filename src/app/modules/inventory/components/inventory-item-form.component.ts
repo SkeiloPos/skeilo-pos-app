@@ -12,8 +12,8 @@ import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angula
 import { UnitMeasureService } from '../../../core/services/unit-measure.service';
 import { InventoryItem, InventoryItemForm } from '../interfaces/inventory.interface';
 import { InventoryService } from '../services/inventory.service';
-import { MoneyInputComponent } from '../../../shared/money-input/money-input.component';
-import { IconMiComponent } from '../../../shared/icon-mi/icon-mi.component';
+import { MoneyInputComponent } from '../../../shared/atoms/money-input/money-input.component';
+import { IconMiComponent } from '../../../shared/atoms/icon-mi/icon-mi.component';
 
 @Component({
   selector: 'app-inventory-item-form',

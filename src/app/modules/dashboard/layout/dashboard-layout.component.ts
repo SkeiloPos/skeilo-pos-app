@@ -10,14 +10,14 @@ import { PanelThemeService } from './panel-theme.service';
 import { NavigationTransitionService } from './navigation-transition.service';
 import { AuthService } from '../../../core/services/auth.service';
 import { BootstrapService } from '../../../core/bootstrap/bootstrap.service';
-import { ToastContainerComponent } from '../../../shared/feedback/toast-container.component';
-import { ConfirmDialogComponent } from '../../../shared/feedback/confirm-dialog.component';
+import { ToastContainerComponent } from '../../../shared/molecules/feedback/toast-container.component';
+import { ConfirmDialogComponent } from '../../../shared/molecules/feedback/confirm-dialog.component';
 import { RealtimeService } from '../../../core/realtime/realtime.service';
 import { AvailabilitySyncService } from '../../../core/availability/availability-sync.service';
 import { MenuService } from '../../../core/services/menu.service';
 import { PlatformAcceptanceModalComponent } from './platform-acceptance-modal.component';
 import { PlatformAcceptanceService } from './platform-acceptance.service';
-import { SoundService } from '../../../shared/feedback/sound.service';
+import { SoundService } from '../../../shared/molecules/feedback/sound.service';
 
 @Component({
   selector: 'app-dashboard-layout',

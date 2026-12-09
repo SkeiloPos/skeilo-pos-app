@@ -1,5 +1,5 @@
 import { ChartOptions, TooltipItem } from 'chart.js';
-import { formatMoney } from '../money';
+import { formatMoney } from '../../money';
 
 /**
  * Paleta categórica de las gráficas, **verificada con el validador de la guía de

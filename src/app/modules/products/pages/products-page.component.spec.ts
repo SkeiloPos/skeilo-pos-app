@@ -7,7 +7,7 @@ import { QueryClient, provideTanStackQuery } from '@tanstack/angular-query-exper
 import { ProductsPageComponent } from './products-page.component';
 import { AuthService } from '../../../core/services/auth.service';
 import { UserRole } from '../../../core/interfaces/user.interface';
-import { ToastService } from '../../../shared/feedback/toast.service';
+import { ToastService } from '../../../shared/molecules/feedback/toast.service';
 import { ProductService } from '../services/product.service';
 
 /** Spec 152 (FR-008/SC-004): forma recortada de `ProductListResponse` -- ya no

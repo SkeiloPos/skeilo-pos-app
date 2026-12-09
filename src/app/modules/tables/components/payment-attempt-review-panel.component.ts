@@ -19,12 +19,12 @@ import {
   RejectionReason,
 } from '../interfaces/dining.interface';
 import { DiningSessionService } from '../services/dining-session.service';
-import { ToastService } from '../../../shared/feedback/toast.service';
-import { MoneyInputComponent } from '../../../shared/money-input/money-input.component';
+import { ToastService } from '../../../shared/molecules/feedback/toast.service';
+import { MoneyInputComponent } from '../../../shared/atoms/money-input/money-input.component';
 import { formatMoney } from '../../../shared/money';
 import { roundingSuggestions } from '../services/payment-draft.util';
 import { BillSummaryComponent } from './bill-summary.component';
-import { IconLucideComponent } from '../../../shared/icon-lucide/icon-lucide.component';
+import { IconLucideComponent } from '../../../shared/atoms/icon-lucide/icon-lucide.component';
 
 /**
  * Revisión de pagos del cajero para una orden (spec 024): aprobar/rechazar el

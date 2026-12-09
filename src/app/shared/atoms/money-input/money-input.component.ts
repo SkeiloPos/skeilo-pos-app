@@ -22,7 +22,7 @@ const SIGNIFICANT_RE = /[\d,]/;
  * con separador de miles en vivo, con el mismo locale que ya usa
  * `shared/money.ts:formatMoney` (`es-CO`, punto de miles / coma decimal), sin
  * esperar a que el campo pierda el foco. Implementa `ControlValueAccessor`
- * (mismo patrón que `shared/password-input/`) — el valor que entrega al
+ * (mismo patrón que `shared/atoms/password-input/`) — el valor que entrega al
  * `FormControl`/`ngModel` que lo envuelve es siempre un `number | null`
  * limpio, nunca la cadena formateada.
  *
@@ -88,7 +88,7 @@ export class MoneyInputComponent implements ControlValueAccessor, AfterViewInit 
   constructor() {
     // Wire the CVA without an NG_VALUE_ACCESSOR provider (avoids the circular
     // dependency between the control and its value accessor) — mismo patrón
-    // que shared/password-input/password-input.component.ts.
+    // que shared/atoms/password-input/password-input.component.ts.
     const ngControl = inject(NgControl, { self: true, optional: true });
     if (ngControl) ngControl.valueAccessor = this;
   }

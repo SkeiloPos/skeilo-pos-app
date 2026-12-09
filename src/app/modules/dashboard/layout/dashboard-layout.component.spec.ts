@@ -19,8 +19,8 @@ import { PlanSummaryService } from '../../plan/services/plan-summary.service';
 import { CashService } from '../../cash-register/services/cash.service';
 import { NotificationCenterService } from '../../../core/notifications/notification-center.service';
 import { PushRegistrationService } from '../../../core/notifications/push-registration.service';
-import { ToastContainerComponent } from '../../../shared/feedback/toast-container.component';
-import { ConfirmDialogComponent } from '../../../shared/feedback/confirm-dialog.component';
+import { ToastContainerComponent } from '../../../shared/molecules/feedback/toast-container.component';
+import { ConfirmDialogComponent } from '../../../shared/molecules/feedback/confirm-dialog.component';
 
 @Component({ selector: 'app-blank', standalone: true, template: '' })
 class BlankComponent {}

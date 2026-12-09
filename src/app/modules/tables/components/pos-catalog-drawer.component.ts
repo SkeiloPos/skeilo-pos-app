@@ -3,7 +3,7 @@ import { DecimalPipe } from '@angular/common';
 import { PosTerminalStore } from '../services/pos-terminal.store';
 import { ProductSelectComponent } from './product-select.component';
 import { effectivePrice } from '../../promotions/services/promotion-pricing.util';
-import { IconLucideComponent } from '../../../shared/icon-lucide/icon-lucide.component';
+import { IconLucideComponent } from '../../../shared/atoms/icon-lucide/icon-lucide.component';
 import { isProductSoldOut } from '../../../core/availability/availability.util';
 import { LiveStatusIndicatorComponent } from '../../../core/availability/live-status-indicator.component';
 

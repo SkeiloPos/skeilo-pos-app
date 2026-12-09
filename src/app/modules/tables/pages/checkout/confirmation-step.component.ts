@@ -8,7 +8,7 @@ import {
   orderStatusLabel,
   qrPaymentInstructionMessage,
 } from '../../../orders/order-status.util';
-import { IconComponent } from '../../../../shared/icon/icon.component';
+import { IconComponent } from '../../../../shared/atoms/icon/icon.component';
 import { MoneyPipe } from '../../../../shared/money.pipe';
 import { CheckoutProgressStore } from './checkout-progress.store';
 

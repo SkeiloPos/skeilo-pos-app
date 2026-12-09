@@ -3,8 +3,8 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { inject } from '@angular/core';
 import { ProductDetail } from '../interfaces/product.interface';
 import { ProductService } from '../services/product.service';
-import { ToastService } from '../../../shared/feedback/toast.service';
-import { IconMiComponent } from '../../../shared/icon-mi/icon-mi.component';
+import { ToastService } from '../../../shared/molecules/feedback/toast.service';
+import { IconMiComponent } from '../../../shared/atoms/icon-mi/icon-mi.component';
 import { MoneyPipe } from '../../../shared/money.pipe';
 import { RelativeTimePipe } from '../../../shared/relative-time.pipe';
 

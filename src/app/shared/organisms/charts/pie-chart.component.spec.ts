@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { PieChartComponent } from './pie-chart.component';
-import { PanelThemeService } from '../../modules/dashboard/layout/panel-theme.service';
+import { PanelThemeService } from '../../../modules/dashboard/layout/panel-theme.service';
 import { axisColors } from './chart-theme';
 
 /**

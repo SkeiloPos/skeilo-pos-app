@@ -21,10 +21,10 @@ import { CategoryService } from '../../categories/services/category.service';
 import { MenuService } from '../../../core/services/menu.service';
 import { PresentationService } from '../../presentations/services/presentation.service';
 import { TenantInfoService } from '../../../core/tenant/tenant-info.service';
-import { ConfirmService } from '../../../shared/feedback/confirm.service';
-import { ToastService } from '../../../shared/feedback/toast.service';
-import { PaginationBarComponent } from '../../../shared/pagination/pagination-bar.component';
-import { MoneyInputComponent } from '../../../shared/money-input/money-input.component';
+import { ConfirmService } from '../../../shared/molecules/feedback/confirm.service';
+import { ToastService } from '../../../shared/molecules/feedback/toast.service';
+import { PaginationBarComponent } from '../../../shared/molecules/pagination/pagination-bar.component';
+import { MoneyInputComponent } from '../../../shared/atoms/money-input/money-input.component';
 import { formatMoney } from '../../../shared/money';
 import { businessToday } from '../../../shared/date-format.util';
 import {
@@ -38,7 +38,7 @@ import {
 import { PromotionService } from '../services/promotion.service';
 import { PromoDisplay, getPromoDisplay } from '../services/promotion-pricing.util';
 import { setDescriptor } from '../services/promotion-condition.util';
-import { IconMiComponent } from '../../../shared/icon-mi/icon-mi.component';
+import { IconMiComponent } from '../../../shared/atoms/icon-mi/icon-mi.component';
 
 /**
  * spec 083 (US3): tres pantallas fieles a los prototipos

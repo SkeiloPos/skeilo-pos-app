@@ -6,7 +6,7 @@ import { ICON_CATALOG, ICON_FALLBACK } from './icon-catalog';
  * la fuente autoalojada Material Icons (variante Outlined) — ver
  * specs/082-estandarizacion-iconos-admin/contracts/icon-component-contract.md.
  *
- * No reemplaza a `app-icon` (src/app/shared/icon/icon.component.ts), que sigue
+ * No reemplaza a `app-icon` (src/app/shared/atoms/icon/icon.component.ts), que sigue
  * intacto sirviendo al flujo público de menú QR (fuera de alcance de esa spec).
  *
  * Uso: `<app-mi-icon name="table_restaurant" ariaLabel="Mesa">`. El `name` se

@@ -11,7 +11,7 @@ import { Router } from '@angular/router';
 import { Supplier } from '../interfaces/supplier.interface';
 import { SuppliersService } from '../services/suppliers.service';
 import { SupplierFormComponent } from '../components/supplier-form.component';
-import { IconMiComponent } from '../../../shared/icon-mi/icon-mi.component';
+import { IconMiComponent } from '../../../shared/atoms/icon-mi/icon-mi.component';
 
 type ActiveFilter = '' | 'active' | 'inactive';
 

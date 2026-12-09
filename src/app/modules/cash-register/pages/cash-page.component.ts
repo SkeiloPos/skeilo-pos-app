@@ -8,7 +8,7 @@ import { CashOverviewComponent } from '../components/cash-overview.component';
 import { CashReportComponent } from '../components/cash-report.component';
 import { CashSessionStore } from '../services/cash-session.store';
 import { TenantDatePipe } from '../../../shared/pipes/tenant-date.pipe';
-import { IconMiComponent } from '../../../shared/icon-mi/icon-mi.component';
+import { IconMiComponent } from '../../../shared/atoms/icon-mi/icon-mi.component';
 
 /**
  * Contenedor del Módulo de Caja (rediseño SkeiloPOS, backend real).

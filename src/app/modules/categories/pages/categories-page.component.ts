@@ -3,9 +3,9 @@ import { FormsModule } from '@angular/forms';
 import { Category } from '../interfaces/category.interface';
 import { CategoryService } from '../services/category.service';
 import { CategoryFormComponent } from '../components/category-form.component';
-import { PaginationBarComponent } from '../../../shared/pagination/pagination-bar.component';
-import { IconMiComponent } from '../../../shared/icon-mi/icon-mi.component';
-import { ToastService } from '../../../shared/feedback/toast.service';
+import { PaginationBarComponent } from '../../../shared/molecules/pagination/pagination-bar.component';
+import { IconMiComponent } from '../../../shared/atoms/icon-mi/icon-mi.component';
+import { ToastService } from '../../../shared/molecules/feedback/toast.service';
 
 @Component({
   selector: 'app-categories-page',

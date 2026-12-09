@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, Input, computed, inject, signal } f
 import { ChartConfiguration, ChartOptions } from 'chart.js';
 import { BaseChartDirective } from 'ng2-charts';
 import { PRIMARY_SERIES, ValueKind, axisColors, formatValue } from './chart-theme';
-import { PanelThemeService } from '../../modules/dashboard/layout/panel-theme.service';
+import { PanelThemeService } from '../../../modules/dashboard/layout/panel-theme.service';
 
 /**
  * Barras horizontales ordenadas: un ranking de magnitud (productos más

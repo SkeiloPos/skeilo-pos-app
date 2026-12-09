@@ -5,8 +5,8 @@ import { AuthService } from '../../../core/services/auth.service';
 import { AuthNoticeService } from '../../../core/auth/auth-notice.service';
 import { UserRole } from '../../../core/interfaces/user.interface';
 import { TenantContextService } from '../../../core/tenant/tenant-context.service';
-import { PasswordInputComponent } from '../../../shared/password-input/password-input.component';
-import { IconMiComponent } from '../../../shared/icon-mi/icon-mi.component';
+import { PasswordInputComponent } from '../../../shared/atoms/password-input/password-input.component';
+import { IconMiComponent } from '../../../shared/atoms/icon-mi/icon-mi.component';
 import { AuthShellComponent } from '../components/auth-shell.component';
 
 const ROLE_HOME: Record<UserRole, string> = {

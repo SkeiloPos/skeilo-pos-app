@@ -3,8 +3,8 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { ApiErrorBody } from '../../../core/auth/auth.models';
 import { ProductImportJob } from '../interfaces/product.interface';
 import { ProductService } from '../services/product.service';
-import { ToastService } from '../../../shared/feedback/toast.service';
-import { IconMiComponent } from '../../../shared/icon-mi/icon-mi.component';
+import { ToastService } from '../../../shared/molecules/feedback/toast.service';
+import { IconMiComponent } from '../../../shared/atoms/icon-mi/icon-mi.component';
 import { startVisibleInterval, VisibleInterval } from '../../../core/realtime/visible-interval';
 
 /**

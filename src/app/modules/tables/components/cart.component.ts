@@ -8,8 +8,8 @@ import {
 } from '@angular/core';
 import { CdkTrapFocus } from '@angular/cdk/a11y';
 import { MoneyPipe } from '../../../shared/money.pipe';
-import { IconMiComponent } from '../../../shared/icon-mi/icon-mi.component';
-import { IconComponent } from '../../../shared/icon/icon.component';
+import { IconMiComponent } from '../../../shared/atoms/icon-mi/icon-mi.component';
+import { IconComponent } from '../../../shared/atoms/icon/icon.component';
 import { DiningCartService } from '../services/dining-cart.service';
 import { soldOutMessage } from '../../../core/availability/availability.util';
 

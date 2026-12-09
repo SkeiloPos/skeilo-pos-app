@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, Input, OnInit } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
 import { CartLine } from '../../services/dining-cart.service';
-import { IconComponent } from '../../../../shared/icon/icon.component';
+import { IconComponent } from '../../../../shared/atoms/icon/icon.component';
 import { MoneyPipe } from '../../../../shared/money.pipe';
 import { formatProductCount } from './checkout-product-count';
 

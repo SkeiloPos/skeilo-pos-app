@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { ShareBarChartComponent } from './share-bar-chart.component';
-import { PanelThemeService } from '../../modules/dashboard/layout/panel-theme.service';
+import { PanelThemeService } from '../../../modules/dashboard/layout/panel-theme.service';
 import { axisColors } from './chart-theme';
 
 /**

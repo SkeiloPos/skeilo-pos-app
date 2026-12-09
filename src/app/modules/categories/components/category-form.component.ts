@@ -19,7 +19,7 @@ import {
 } from '@angular/forms';
 import { Category, CategoryForm } from '../interfaces/category.interface';
 import { CategoryService } from '../services/category.service';
-import { IconMiComponent } from '../../../shared/icon-mi/icon-mi.component';
+import { IconMiComponent } from '../../../shared/atoms/icon-mi/icon-mi.component';
 import { Presentation } from '../../presentations/interfaces/presentation.interface';
 import { PresentationService } from '../../presentations/services/presentation.service';
 

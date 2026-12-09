@@ -3,8 +3,8 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { PosTerminalStore } from '../services/pos-terminal.store';
 import { PosOrderPanelComponent } from '../components/pos-order-panel.component';
 import { PosCheckoutPanelComponent } from '../components/pos-checkout-panel.component';
-import { IconMiComponent } from '../../../shared/icon-mi/icon-mi.component';
-import { IconLucideComponent } from '../../../shared/icon-lucide/icon-lucide.component';
+import { IconMiComponent } from '../../../shared/atoms/icon-mi/icon-mi.component';
+import { IconLucideComponent } from '../../../shared/atoms/icon-lucide/icon-lucide.component';
 
 /**
  * Detalle de un pedido de la Terminal de Mesas, en su propia ruta

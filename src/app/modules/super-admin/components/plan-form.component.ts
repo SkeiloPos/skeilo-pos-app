@@ -2,8 +2,8 @@ import { ChangeDetectionStrategy, Component, EventEmitter, Input, OnInit, Output
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Plan, PlanCreatePayload } from '../interfaces/plan.interface';
 import { PlanService } from '../services/plan.service';
-import { MoneyInputComponent } from '../../../shared/money-input/money-input.component';
-import { ConfirmService } from '../../../shared/feedback/confirm.service';
+import { MoneyInputComponent } from '../../../shared/atoms/money-input/money-input.component';
+import { ConfirmService } from '../../../shared/molecules/feedback/confirm.service';
 
 interface LimitGroup {
   value: FormControl<number>;

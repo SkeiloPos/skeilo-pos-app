@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { CashSessionStore } from '../services/cash-session.store';
-import { IconMiComponent } from '../../../shared/icon-mi/icon-mi.component';
+import { IconMiComponent } from '../../../shared/atoms/icon-mi/icon-mi.component';
 import { ActiveOrderSummary } from '../../dashboard/interfaces/shift-reports.interface';
 import { orderTypeLabel } from '../../orders/order-status.util';
 import { TenantDatePipe } from '../../../shared/pipes/tenant-date.pipe';

@@ -10,8 +10,8 @@ import {
 import { Router } from '@angular/router';
 import { AuthService } from '../../../core/services/auth.service';
 import { UserRole } from '../../../core/interfaces/user.interface';
-import { PasswordInputComponent } from '../../../shared/password-input/password-input.component';
-import { IconMiComponent } from '../../../shared/icon-mi/icon-mi.component';
+import { PasswordInputComponent } from '../../../shared/atoms/password-input/password-input.component';
+import { IconMiComponent } from '../../../shared/atoms/icon-mi/icon-mi.component';
 import { AuthShellComponent } from '../components/auth-shell.component';
 import { TenantInfoService } from '../../../core/tenant/tenant-info.service';
 import { PASSWORD_RULES, cumplePolitica } from '../password-policy';

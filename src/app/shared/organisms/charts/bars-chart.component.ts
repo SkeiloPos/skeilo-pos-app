@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, Input, computed, inject, signal } f
 import { ChartConfiguration } from 'chart.js';
 import { BaseChartDirective } from 'ng2-charts';
 import { PRIMARY_SERIES, ValueKind, baseOptions } from './chart-theme';
-import { PanelThemeService } from '../../modules/dashboard/layout/panel-theme.service';
+import { PanelThemeService } from '../../../modules/dashboard/layout/panel-theme.service';
 
 /**
  * Barras verticales de **una sola serie**: evolución en el tiempo (ventas por

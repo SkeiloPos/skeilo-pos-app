@@ -2,27 +2,31 @@ import { ChangeDetectionStrategy, Component, Input, computed, inject, signal } f
 import { ChartConfiguration, ChartOptions } from 'chart.js';
 import { BaseChartDirective } from 'ng2-charts';
 import { ValueKind, axisColors, formatValue, seriesColor } from './chart-theme';
-import { PanelThemeService } from '../../modules/dashboard/layout/panel-theme.service';
-import { ShareItem } from './share-bar-chart.component';
+import { PanelThemeService } from '../../../modules/dashboard/layout/panel-theme.service';
+
+export interface ShareItem {
+  label: string;
+  value: number;
+}
 
 /**
- * Dona: parte-de-un-todo con forma circular (spec 122, FR-006 revisado de
- * barra apilada a circular a pedido del negocio -- research.md §5 había
- * documentado explícitamente la alternativa de área/línea para que el
- * negocio pudiera objetar la decisión de usar `ShareBarChartComponent`; esta
- * es esa objeción). Conserva la misma leyenda con color, nombre, % y monto
- * que ya tenía `ShareBarChartComponent`, para no perder esa lectura exacta
- * al cambiar solo la forma del gráfico. El orden de color es fijo y no se
- * cicla, igual que el resto de gráficas multiserie (`chart-theme.ts`).
+ * Barra apilada al 100 %: parte-de-un-todo (ventas por categoría). Apilada
+ * horizontal en vez de tarta porque los nombres de categoría son largos y
+ * comparar ángulos es peor que comparar longitudes.
+ *
+ * Es la única gráfica multiserie de Informes, así que lleva **leyenda con
+ * etiqueta directa** debajo: el color nunca es el único canal de identidad.
+ * El orden de color es fijo y no se cicla — a partir del sexto, todo cae en
+ * «Otros» (`seriesColor` devuelve gris), sin inventar tonos nuevos.
  */
 @Component({
-  selector: 'app-pie-chart',
+  selector: 'app-share-bar-chart',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [BaseChartDirective],
   template: `
-    <div class="h-48">
-      <canvas baseChart type="doughnut" [data]="data()" [options]="options()"></canvas>
+    <div class="h-16">
+      <canvas baseChart type="bar" [data]="data()" [options]="options()"></canvas>
     </div>
 
     <ul class="flex flex-wrap gap-x-5 gap-y-2 mt-4">
@@ -37,7 +41,7 @@ import { ShareItem } from './share-bar-chart.component';
     </ul>
   `,
 })
-export class PieChartComponent {
+export class ShareBarChartComponent {
   @Input({ required: true }) set items(value: ShareItem[]) {
     this.itemsSig.set(value ?? []);
   }
@@ -64,31 +68,35 @@ export class PieChartComponent {
     }));
   });
 
-  readonly data = computed<ChartConfiguration<'doughnut'>['data']>(() => {
+  readonly data = computed<ChartConfiguration<'bar'>['data']>(() => {
     const { segmentBorder } = axisColors(this.panelThemeService.theme());
-    const items = this.itemsSig();
     return {
-      labels: items.map((i) => i.label),
-      datasets: [
-        {
-          data: items.map((i) => i.value),
-          backgroundColor: items.map((_, i) => seriesColor(i)),
-          hoverBackgroundColor: items.map((_, i) => seriesColor(i)),
-          borderColor: segmentBorder,
-          borderWidth: 2,
-        },
-      ],
+      labels: [''],
+      // Un dataset por categoría: cada uno con su color y su entrada de tooltip.
+      datasets: this.itemsSig().map((item, i) => ({
+        label: item.label,
+        data: [item.value],
+        backgroundColor: seriesColor(i),
+        hoverBackgroundColor: seriesColor(i),
+        // 2 px de hueco entre segmentos contiguos, en el color de la
+        // superficie real tras la gráfica (app-chart-card) -- blanco en
+        // claro, tarjeta oscura en oscuro (research.md R19).
+        borderColor: segmentBorder,
+        borderWidth: 2,
+        borderRadius: 4,
+        borderSkipped: false,
+      })),
     };
   });
 
-  readonly options = computed<ChartOptions<'doughnut'>>(() => {
+  readonly options = computed<ChartOptions<'bar'>>(() => {
     const kind = this.kindSig();
     const total = this.total();
     const { tooltipBg } = axisColors(this.panelThemeService.theme());
     return {
+      indexAxis: 'y',
       responsive: true,
       maintainAspectRatio: false,
-      cutout: '62%',
       plugins: {
         legend: { display: false },
         tooltip: {
@@ -96,13 +104,18 @@ export class PieChartComponent {
           padding: 10,
           cornerRadius: 8,
           callbacks: {
+            title: (items) => items[0]?.dataset.label ?? '',
             label: (item) => {
-              const value = Number(item.parsed ?? 0);
+              const value = Number(item.parsed.x ?? 0);
               const pct = total > 0 ? Math.round((value / total) * 100) : 0;
-              return `${item.label}: ${formatValue(value, kind)} · ${pct}%`;
+              return `${formatValue(value, kind)} · ${pct}%`;
             },
           },
         },
+      },
+      scales: {
+        x: { stacked: true, display: false, grid: { display: false } },
+        y: { stacked: true, display: false, grid: { display: false } },
       },
     };
   });

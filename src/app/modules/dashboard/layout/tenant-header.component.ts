@@ -13,8 +13,8 @@ import { CashService } from '../../cash-register/services/cash.service';
 import { NotificationCenterService } from '../../../core/notifications/notification-center.service';
 import { summarize } from '../../../core/notifications/notification.model';
 import { PushRegistrationService } from '../../../core/notifications/push-registration.service';
-import { ToastService } from '../../../shared/feedback/toast.service';
-import { IconComponent } from '../../../shared/icon/icon.component';
+import { ToastService } from '../../../shared/molecules/feedback/toast.service';
+import { IconComponent } from '../../../shared/atoms/icon/icon.component';
 
 const DESKTOP_BREAKPOINT_QUERY = '(min-width: 1024px)';
 
