@@ -148,13 +148,26 @@ html, body {
 
 /* ── Tipografía ─────────────────────────────────────────────────────────── */
 
+/* Clase reusable del rol "título de página" (HU-005c, specs/HU-005c/spec.md),
+   para que HU-005d/HU-005e la adopten en los 49 archivos fuera de estos 3
+   temas que hoy declaran su propio tamaño (`text-2xl`/`text-xl`/`text-lg`/
+   `text-[22px]`/`text-sm`, sin criterio). Se define con `@apply` sobre las
+   utilidades de Tailwind, no con los tokens `--text-heading-lg-*` de arriba:
+   es la misma fuente (`--text-2xl`, `--font-weight-semibold`,
+   `--tracking-tight`), expresada como la clase que ya usa la mayoría de los
+   títulos existentes (`text-2xl font-semibold tracking-tight`). No se aplica
+   a ningún archivo todavía -- eso es la adopción de HU-005d/HU-005e. */
+.text-heading-lg {
+  @apply text-2xl font-semibold tracking-tight;
+}
+
 .auth-theme .auth-title {
   margin: 0;
   font-family: var(--auth-font-display);
-  font-size: 30px;
-  line-height: 1.2;
-  font-weight: 600;
-  letter-spacing: -0.02em;
+  font-size: var(--text-heading-lg-size);
+  line-height: var(--text-heading-lg-line);
+  font-weight: var(--text-heading-lg-weight);
+  letter-spacing: var(--text-heading-lg-tracking);
   color: var(--auth-text-primary);
 }
 
@@ -164,8 +177,8 @@ html, body {
 }
 
 .auth-theme .auth-field-label {
-  font-size: 14px;
-  font-weight: 600;
+  font-size: var(--text-label-size);
+  font-weight: var(--text-label-weight);
   color: var(--auth-text-secondary);
 }
 
@@ -291,8 +304,8 @@ html, body {
 }
 
 .auth-theme .auth-link-inline {
-  font-weight: 600;
-  font-size: 14px;
+  font-weight: var(--text-label-weight);
+  font-size: var(--text-label-size);
   color: var(--auth-primary-text);
   padding: 12px 0;
   white-space: nowrap;
@@ -326,8 +339,8 @@ html, body {
   gap: 8px;
   padding: 10px 12px;
   border-radius: 8px;
-  font-size: 14px;
-  font-weight: 600;
+  font-size: var(--text-label-size);
+  font-weight: var(--text-label-weight);
 }
 
 .auth-theme .auth-alert-error {
@@ -365,17 +378,17 @@ html, body {
 .auth-theme .auth-brand-title {
   margin: 0;
   font-family: var(--auth-font-display);
-  font-size: 36px;
-  line-height: 1.15;
-  font-weight: 600;
-  letter-spacing: -0.02em;
+  font-size: var(--text-display-size);
+  line-height: var(--text-display-line);
+  font-weight: var(--text-display-weight);
+  letter-spacing: var(--tracking-display);
   max-width: 520px;
 }
 
 .auth-theme .auth-brand-text {
   margin: 0;
-  font-size: 16px;
-  line-height: 1.5;
+  font-size: var(--text-body-size);
+  line-height: var(--text-body-line);
   max-width: 480px;
 }
 
@@ -692,12 +705,6 @@ html, body {
   --terminal-color-info-soft: var(--color-info-soft);
   --terminal-overlay-hover: var(--color-overlay-hover);
 
-  --terminal-space-xxs: var(--space-xxs);
-  --terminal-space-xs: var(--space-xs);
-  --terminal-space-sm: var(--space-sm);
-  --terminal-space-md: var(--space-md);
-  --terminal-space-lg: var(--space-lg);
-  --terminal-space-xl: var(--space-xl);
   --terminal-radius-xs: var(--radius-xs);
   --terminal-radius-sm: var(--radius-sm);
   --terminal-radius-md: var(--radius-md);
@@ -874,10 +881,10 @@ html, body {
 }
 .ajustes-theme .aj-page-title {
   font-family: var(--aj-font-display);
-  font-size: 32px;
-  font-weight: 600;
-  letter-spacing: -0.02em;
-  line-height: 1.2;
+  font-size: var(--text-heading-lg-size);
+  font-weight: var(--text-heading-lg-weight);
+  letter-spacing: var(--text-heading-lg-tracking);
+  line-height: var(--text-heading-lg-line);
   color: var(--aj-color-text-primary);
 }
 
@@ -930,9 +937,9 @@ html, body {
 }
 .ajustes-theme .aj-row-desc {
   color: var(--aj-color-text-muted);
-  font-size: 13px;
+  font-size: var(--text-body-sm-size);
   margin-top: 4px;
-  line-height: 1.5;
+  line-height: var(--text-body-sm-line);
 }
 /* Fila clave/valor dentro de una `.aj-row` (Negocio, Tu cuenta). */
 .ajustes-theme .aj-kv {
@@ -1061,8 +1068,8 @@ html, body {
   height: 22px;
   padding: 0 8px;
   border-radius: 4px;
-  font-size: 12px;
-  font-weight: 600;
+  font-size: var(--text-label-sm-size);
+  font-weight: var(--text-label-sm-weight);
   white-space: nowrap;
 }
 .ajustes-theme .aj-badge-neutral {
@@ -1143,9 +1150,9 @@ html, body {
 .ajustes-theme .aj-th {
   text-align: left;
   padding: 12px 16px;
-  font-size: 12px;
-  letter-spacing: 0.08em;
-  font-weight: 600;
+  font-size: var(--text-label-sm-size);
+  letter-spacing: var(--tracking-caps);
+  font-weight: var(--text-label-sm-weight);
   color: var(--aj-color-text-muted);
   background-color: var(--aj-color-surface-soft);
   border-bottom: 1px solid var(--aj-color-border);
@@ -1344,7 +1351,12 @@ html, body {
   height: 22px;
   padding: 0 8px;
   border-radius: 9999px;
-  font-size: 11px;
+  /* HU-005c (specs/HU-005c/spec.md R3): sube de 11px a --text-label-sm-size
+     (12px) -- el texto más chico del sistema de diseño antes de esta
+     historia estaba por debajo de ese mínimo. El peso 700 (más grueso que
+     los 600 de --text-label-sm-weight) se conserva a propósito: es
+     específico de este badge, no se generaliza al resto de labels. */
+  font-size: var(--text-label-sm-size);
   font-weight: 700;
   white-space: nowrap;
 }
@@ -1392,8 +1404,8 @@ html, body {
 .diner-theme .dm-tab {
   height: 48px;
   padding: 0 16px;
-  font-size: 14px;
-  font-weight: 600;
+  font-size: var(--text-label-size);
+  font-weight: var(--text-label-weight);
   white-space: nowrap;
   background: none;
   border: 0;
