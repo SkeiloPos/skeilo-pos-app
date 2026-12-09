@@ -79,7 +79,7 @@ describe('ProductDetailPageComponent (spec 093, escenario 9)', () => {
 
   it('el interruptor "Agotado" está presente y habilitado para un producto activo', async () => {
     const el = await crear();
-    const toggle = el.querySelector('button[role="switch"]') as HTMLButtonElement | null;
+    const toggle = el.querySelector('input[role="switch"]') as HTMLInputElement | null;
     expect(toggle).not.toBeNull();
     expect(toggle?.disabled).toBe(false);
     expect(toggle?.getAttribute('aria-checked')).toBe('false');

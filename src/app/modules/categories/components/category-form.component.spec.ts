@@ -113,6 +113,25 @@ describe('CategoryFormComponent', () => {
     await submitPromise;
   });
 
+  // HU-007 (specs/HU-007/spec.md, R5/coerceDisplayOrder): `app-input` escribe
+  // el valor del campo "Orden" como `string` (ControlValueAccessor<string>,
+  // ver specs/HU-006a/spec.md R4) -- sin la coerción en `onSubmit()`, el
+  // payload enviaría `"7"` en vez de `7`.
+  it('escribir en el campo de orden (string, vía app-input) se envía como number en el payload', async () => {
+    await create(null);
+    component.form.setValue({
+      name: 'Bebidas',
+      description: '',
+      display_order: '7' as unknown as number,
+    });
+
+    const submitPromise = component.onSubmit();
+    const req = http.expectOne(CATEGORIES);
+    expect(req.request.body.display_order).toBe(7);
+    req.flush(makeCategory({ display_order: 7 }));
+    await submitPromise;
+  });
+
   it('el botón de cerrar ya no es un emoji (spec 082)', async () => {
     await create(null);
     const el = fixture.nativeElement as HTMLElement;

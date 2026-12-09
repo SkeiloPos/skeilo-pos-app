@@ -6,11 +6,32 @@ import { CategoryFormComponent } from '../components/category-form.component';
 import { PaginationBarComponent } from '../../../shared/molecules/pagination/pagination-bar.component';
 import { IconMiComponent } from '../../../shared/atoms/icon-mi/icon-mi.component';
 import { ToastService } from '../../../shared/molecules/feedback/toast.service';
+import { ButtonComponent } from '../../../shared/atoms/button/button.component';
+import { SearchFieldComponent } from '../../../shared/atoms/search-field/search-field.component';
+import { SelectComponent, SelectOption } from '../../../shared/atoms/select/select.component';
+import { SwitchComponent } from '../../../shared/atoms/switch/switch.component';
+
+const STATUS_FILTER_OPTIONS: SelectOption[] = [
+  { value: 'all', label: 'Todas' },
+  { value: 'active', label: 'Activas' },
+  { value: 'inactive', label: 'Inactivas' },
+  // spec 128 (FR-011): encontrar rápido las ocultas en el menú QR.
+  { value: 'hidden_qr', label: 'Ocultas en QR' },
+];
 
 @Component({
   selector: 'app-categories-page',
   standalone: true,
-  imports: [FormsModule, CategoryFormComponent, PaginationBarComponent, IconMiComponent],
+  imports: [
+    FormsModule,
+    CategoryFormComponent,
+    PaginationBarComponent,
+    IconMiComponent,
+    ButtonComponent,
+    SearchFieldComponent,
+    SelectComponent,
+    SwitchComponent,
+  ],
   template: `
     <div class="space-y-6">
       <!-- Header -->
@@ -19,34 +40,23 @@ import { ToastService } from '../../../shared/molecules/feedback/toast.service';
           <h1 class="text-2xl font-bold text-gray-900">Categorías</h1>
           <p class="text-gray-500 text-sm mt-1">Gestiona las categorías del menú</p>
         </div>
-        <button
-          (click)="openCreate()"
-          class="flex items-center gap-2 px-4 py-2 bg-indigo-600 text-white text-sm font-medium rounded-xl hover:bg-indigo-700 transition-colors"
-        >
-          <app-mi-icon name="add" [size]="16" /> Nueva Categoría
-        </button>
+        <app-button variant="primary" icon="add" (clicked)="openCreate()">Nueva Categoría</app-button>
       </div>
 
       <!-- Filters -->
       <div class="flex gap-3 flex-wrap">
-        <input
-          type="text"
+        <app-search-field
+          class="flex-1 min-w-48"
           [ngModel]="searchSignal()"
           (ngModelChange)="onSearchInput($event)"
           placeholder="Buscar por nombre..."
-          class="flex-1 min-w-48 px-4 py-2 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-400"
         />
-        <select
+        <app-select
+          class="min-w-44"
+          [options]="statusFilterOptions"
           [ngModel]="statusFilterValue"
           (ngModelChange)="onStatusFilterChange($event)"
-          class="px-4 py-2 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-400 bg-white"
-        >
-          <option value="all">Todas</option>
-          <option value="active">Activas</option>
-          <option value="inactive">Inactivas</option>
-          <!-- spec 128 (FR-011): encontrar rápido las ocultas en el menú QR. -->
-          <option value="hidden_qr">Ocultas en QR</option>
-        </select>
+        />
       </div>
 
       <!-- Error banner -->
@@ -74,12 +84,7 @@ import { ToastService } from '../../../shared/molecules/feedback/toast.service';
               } @else {
                 <p class="text-gray-600 font-medium">Aún no hay categorías</p>
                 <p class="text-gray-400 text-sm mt-1">Crea la primera categoría para comenzar</p>
-                <button
-                  (click)="openCreate()"
-                  class="mt-4 px-4 py-2 bg-indigo-600 text-white text-sm font-medium rounded-xl hover:bg-indigo-700 transition-colors"
-                >
-                  Crear categoría
-                </button>
+                <app-button variant="primary" class="mt-4" (clicked)="openCreate()">Crear categoría</app-button>
               }
             </div>
           } @else {
@@ -132,21 +137,15 @@ import { ToastService } from '../../../shared/molecules/feedback/toast.service';
                            inactiva, con texto de ayuda. Mismo patrón de switch accesible
                            (role="switch") que product-form.component.ts. -->
                       <div class="flex items-center gap-2">
-                        <button
-                          type="button"
-                          (click)="onToggleQr(cat)"
-                          role="switch"
-                          [attr.aria-checked]="cat.visible_en_qr"
+                        <app-switch
+                          [ngModel]="cat.visible_en_qr"
+                          (ngModelChange)="onToggleQr(cat)"
                           [disabled]="!cat.active"
-                          [title]="!cat.active
+                          [attr.title]="!cat.active
                             ? 'Activa la categoría para controlar su visibilidad en QR'
                             : (cat.visible_en_qr ? 'Ocultar del menú QR' : 'Mostrar en menú QR')"
-                          class="relative w-11 h-6 rounded-full transition-colors shrink-0 disabled:opacity-40 disabled:cursor-not-allowed"
-                          [class]="cat.visible_en_qr ? 'bg-indigo-600' : 'bg-gray-300'"
-                        >
-                          <span class="absolute top-0.5 w-5 h-5 rounded-full bg-white transition-all" [class]="cat.visible_en_qr ? 'left-[22px]' : 'left-0.5'"></span>
-                        </button>
-                        <span class="text-xs font-medium" [class]="cat.visible_en_qr ? 'text-white' : 'text-gray-500'">
+                        />
+                        <span class="text-xs font-medium" [class]="cat.visible_en_qr ? 'text-gray-700' : 'text-gray-500'">
                           {{ cat.visible_en_qr ? 'Visible' : 'Oculta en QR' }}
                         </span>
                       </div>
@@ -218,6 +217,7 @@ export class CategoriesPageComponent implements OnInit, OnDestroy {
   private searchDebounce: ReturnType<typeof setTimeout> | null = null;
 
   statusFilterValue: 'all' | 'active' | 'inactive' | 'hidden_qr' = 'all';
+  readonly statusFilterOptions = STATUS_FILTER_OPTIONS;
 
   ngOnInit(): void {
     this.categoryService.loadCategories();
@@ -236,7 +236,8 @@ export class CategoriesPageComponent implements OnInit, OnDestroy {
     this.searchDebounce = setTimeout(() => this.categoryService.setSearch(value), 300);
   }
 
-  onStatusFilterChange(value: 'all' | 'active' | 'inactive' | 'hidden_qr'): void {
+  onStatusFilterChange(rawValue: string): void {
+    const value = rawValue as 'all' | 'active' | 'inactive' | 'hidden_qr';
     this.statusFilterValue = value;
     // spec 128 (FR-011): "Ocultas en QR" es mutuamente excluyente con
     // Activas/Inactivas en este selector de una sola opción.

@@ -66,20 +66,6 @@ const ROLE_LABELS: Record<UserRole, string> = {
             <app-icon name="menu" />
           </span>
         </button>
-
-        <div class="min-w-0">
-          @if (sectionTitle()) {
-            <p class="text-xs text-[var(--panel-color-text-muted)]">
-              {{ sectionTitle() }}
-            </p>
-          }
-          <h2
-            class="text-xl font-semibold truncate text-[var(--panel-color-text-primary)]"
-            style="font-family: var(--panel-font-display); letter-spacing: -0.02em"
-          >
-            {{ pageTitle() || 'Panel de Control' }}
-          </h2>
-        </div>
       </div>
 
       @if (showCashIndicator()) {

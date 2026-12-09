@@ -108,8 +108,13 @@ describe('ProductsPageComponent — Carta del menú para Cajero (spec 093)', () 
   });
 
   it('el filtro Todos/Disponibles/Agotados está disponible para Cajero (escenario 2)', async () => {
-    const { el } = await crear(UserRole.CASHIER);
-    const options = Array.from(el.querySelectorAll('select option')).map((o) => o.textContent?.trim());
+    const { el, fixture } = await crear(UserRole.CASHIER);
+    const toggleBtn = el.querySelector('#f-availability button') as HTMLButtonElement;
+    toggleBtn.click();
+    fixture.detectChanges();
+    const options = Array.from(el.querySelectorAll('#f-availability li[role="option"]')).map((o) =>
+      o.textContent?.trim(),
+    );
     expect(options).toContain('Disponibles');
     expect(options).toContain('Agotados');
   });
@@ -237,16 +242,16 @@ describe('ProductsPageComponent — sincronizador de disponibilidad (spec 148, T
 });
 
 describe('ProductsPageComponent — encabezado responsive con acciones colapsables (spec 152)', () => {
-  it('"Exportar carta"/"Importar Excel" del encabezado están ocultas en móvil (hidden sm:flex)', async () => {
+  it('"Exportar carta"/"Importar Excel" del encabezado están ocultas en móvil (hidden sm:block)', async () => {
     const { el } = await crear(UserRole.ADMIN);
-    const headerButtons = Array.from(el.querySelectorAll('button')).filter(
+    const headerButtons = Array.from(el.querySelectorAll('app-button')).filter(
       (b) => b.textContent?.includes('Exportar carta') || b.textContent?.includes('Importar Excel'),
     );
     // Ambas viven ahora dos veces: una oculta en móvil dentro del encabezado
-    // (`hidden sm:flex`) y otra al final del panel de filtros (`sm:hidden`).
+    // (`hidden sm:block`) y otra al final del panel de filtros (`sm:hidden`).
     const headerCopy = headerButtons.find((b) => b.classList.contains('hidden'));
     expect(headerCopy).toBeDefined();
-    expect(headerCopy?.classList.contains('sm:flex')).toBe(true);
+    expect(headerCopy?.classList.contains('sm:block')).toBe(true);
   });
 
   it('"Exportar carta"/"Importar Excel" aparecen al final del panel de filtros, solo para Admin', async () => {

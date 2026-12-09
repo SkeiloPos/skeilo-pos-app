@@ -1,12 +1,14 @@
 import { Component, OnInit, signal } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { inject } from '@angular/core';
+import { FormsModule } from '@angular/forms';
 import { ProductDetail } from '../interfaces/product.interface';
 import { ProductService } from '../services/product.service';
 import { ToastService } from '../../../shared/molecules/feedback/toast.service';
 import { IconMiComponent } from '../../../shared/atoms/icon-mi/icon-mi.component';
 import { MoneyPipe } from '../../../shared/money.pipe';
 import { RelativeTimePipe } from '../../../shared/relative-time.pipe';
+import { SwitchComponent } from '../../../shared/atoms/switch/switch.component';
 
 /**
  * Detalle de producto de solo lectura de "Carta del menú" (spec 093, escenario 9):
@@ -22,7 +24,7 @@ import { RelativeTimePipe } from '../../../shared/relative-time.pipe';
 @Component({
   selector: 'app-product-detail-page',
   standalone: true,
-  imports: [RouterLink, IconMiComponent, MoneyPipe, RelativeTimePipe],
+  imports: [RouterLink, FormsModule, IconMiComponent, MoneyPipe, RelativeTimePipe, SwitchComponent],
   template: `
     <div class="space-y-6 max-w-2xl">
       <div class="flex items-center gap-3">
@@ -110,21 +112,11 @@ import { RelativeTimePipe } from '../../../shared/relative-time.pipe';
                 }
               </p>
             </div>
-            <button
-              (click)="onToggleAvailable()"
+            <app-switch
+              [ngModel]="!p.available"
+              (ngModelChange)="onToggleAvailable()"
               [disabled]="!p.active"
-              type="button"
-              role="switch"
-              [attr.aria-checked]="!p.available"
-              class="relative inline-flex h-6 w-11 items-center rounded-full transition-colors disabled:opacity-30 disabled:cursor-not-allowed"
-              [class]="!p.available ? 'bg-red-500' : 'bg-gray-200'"
-            >
-              <span
-                class="inline-block h-4 w-4 transform rounded-full bg-white transition-transform"
-                [class.translate-x-6]="!p.available"
-                [class.translate-x-1]="p.available"
-              ></span>
-            </button>
+            />
           </div>
 
           <!-- Presentaciones -->

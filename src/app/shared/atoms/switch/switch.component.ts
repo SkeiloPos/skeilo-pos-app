@@ -8,6 +8,14 @@ import { nextFormFieldId } from '../form-field-id.util';
  * toggle — decisión explícita del usuario para no romper la regla de HU-006
  * de no usar radio de borde al 100% en ninguno de los 10 componentes.
  * `role="switch"` + `aria-checked`: no es un checkbox semántico (WCAG 2.2).
+ *
+ * `@Input() disabled` (HU-007, specs/HU-007/spec.md R10): además de
+ * `setDisabledState` (CVA), admite deshabilitarse por `@Input()` plano para
+ * consumirse fuera de un `FormControl`/`ngModel` con forms de por medio (ej.
+ * un interruptor en una fila de tabla, accionado por clic directo contra un
+ * servicio) — mismo criterio ya usado en `app-radio` (R4 de
+ * `specs/HU-006b/spec.md`): un `@Input()` propio que se combina con el
+ * estado externo, no lo reemplaza.
  */
 @Component({
   selector: 'app-switch',
@@ -15,7 +23,7 @@ import { nextFormFieldId } from '../form-field-id.util';
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div>
-      <label [for]="fieldId" class="inline-flex items-center gap-2 cursor-pointer select-none" [class.cursor-not-allowed]="disabled()">
+      <label [for]="fieldId" class="inline-flex items-center gap-2 cursor-pointer select-none" [class.cursor-not-allowed]="isDisabled()">
         <span
           class="relative inline-flex items-center w-9 h-5 border shrink-0 transition"
           [style.border-radius]="'var(--radius-sm)'"
@@ -34,7 +42,7 @@ import { nextFormFieldId } from '../form-field-id.util';
           class="sr-only"
           [checked]="checked()"
           [attr.aria-checked]="checked()"
-          [disabled]="disabled()"
+          [disabled]="isDisabled()"
           [attr.aria-invalid]="invalid ? 'true' : null"
           [attr.aria-describedby]="describedBy()"
           (change)="onChangeEvent($event)"
@@ -55,9 +63,10 @@ export class SwitchComponent implements ControlValueAccessor, OnInit {
   @Input() invalid = false;
   @Input() errorMessage?: string;
   @Input() id?: string;
+  @Input() disabled = false;
 
   readonly checked = signal(false);
-  readonly disabled = signal(false);
+  private readonly cvaDisabled = signal(false);
 
   fieldId = '';
   messageId = '';
@@ -82,8 +91,12 @@ export class SwitchComponent implements ControlValueAccessor, OnInit {
   trackClass(): string {
     const border = this.invalid ? 'border-[var(--color-error)]' : 'border-[var(--color-border-strong)]';
     const fill = this.checked() ? 'bg-[var(--color-primary)]' : 'bg-[var(--color-surface-soft)]';
-    const disabledClass = this.disabled() ? 'opacity-60' : '';
+    const disabledClass = this.isDisabled() ? 'opacity-60' : '';
     return `${border} ${fill} ${disabledClass}`;
+  }
+
+  isDisabled(): boolean {
+    return this.disabled || this.cvaDisabled();
   }
 
   onChangeEvent(event: Event): void {
@@ -106,6 +119,6 @@ export class SwitchComponent implements ControlValueAccessor, OnInit {
   }
 
   setDisabledState(isDisabled: boolean): void {
-    this.disabled.set(isDisabled);
+    this.cvaDisabled.set(isDisabled);
   }
 }
