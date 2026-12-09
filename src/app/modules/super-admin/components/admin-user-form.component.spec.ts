@@ -2,7 +2,7 @@ import { HttpClientTestingModule, HttpTestingController } from '@angular/common/
 import { TestBed } from '@angular/core/testing';
 import { QueryClient, provideTanStackQuery } from '@tanstack/angular-query-experimental';
 import { AdminUserFormComponent } from './admin-user-form.component';
-import { ConfirmService } from '../../../shared/feedback/confirm.service';
+import { ConfirmService } from '../../../shared/molecules/feedback/confirm.service';
 import { UserDetail } from '../interfaces/admin-user.interface';
 import { FULL_NAME_MESSAGES } from '../../../shared/validators/full-name.validator';
 import { environment } from '../../../../environments/environment';

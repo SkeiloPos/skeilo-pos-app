@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, Input } from '@angular/core';
 import { formatMoney } from '../../../shared/money';
-import { IconMiComponent } from '../../../shared/icon-mi/icon-mi.component';
+import { IconMiComponent } from '../../../shared/atoms/icon-mi/icon-mi.component';
 
 /**
  * Desglose de cuenta reutilizable (Subtotal/Descuento/Domicilio/Total):

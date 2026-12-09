@@ -4,9 +4,9 @@ import { Table, TableStatus } from '../interfaces/table.interface';
 import { TableService } from '../services/table.service';
 import { TableFormComponent } from '../components/table-form.component';
 import { TableQrComponent } from '../components/table-qr.component';
-import { PaginationBarComponent } from '../../../shared/pagination/pagination-bar.component';
-import { ToastService } from '../../../shared/feedback/toast.service';
-import { IconMiComponent } from '../../../shared/icon-mi/icon-mi.component';
+import { PaginationBarComponent } from '../../../shared/molecules/pagination/pagination-bar.component';
+import { ToastService } from '../../../shared/molecules/feedback/toast.service';
+import { IconMiComponent } from '../../../shared/atoms/icon-mi/icon-mi.component';
 
 @Component({
   selector: 'app-tables-page',

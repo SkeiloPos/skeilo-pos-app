@@ -6,8 +6,8 @@ import { Router, provideRouter } from '@angular/router';
 import { QueryClient, provideTanStackQuery } from '@tanstack/angular-query-experimental';
 import { describe, expect, it, vi } from 'vitest';
 import { environment } from '../../../../environments/environment';
-import { ConfirmService } from '../../../shared/feedback/confirm.service';
-import { ToastService } from '../../../shared/feedback/toast.service';
+import { ConfirmService } from '../../../shared/molecules/feedback/confirm.service';
+import { ToastService } from '../../../shared/molecules/feedback/toast.service';
 import { SuggestedPurchasePageComponent } from './suggested-purchase-page.component';
 
 const BASE = `${environment.apiBaseUrl}/inventory/purchases/suggested`;

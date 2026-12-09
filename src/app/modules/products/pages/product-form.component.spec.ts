@@ -17,12 +17,12 @@ import { CategoryService } from '../../categories/services/category.service';
 import { InventoryService } from '../../inventory/services/inventory.service';
 import { OptionGroupService } from '../../option-groups/services/option-group.service';
 import { UnitMeasureService } from '../../../core/services/unit-measure.service';
-import { ConfirmService } from '../../../shared/feedback/confirm.service';
+import { ConfirmService } from '../../../shared/molecules/feedback/confirm.service';
 import { PlanSummaryService } from '../../plan/services/plan-summary.service';
 import { PlanSummary } from '../../plan/interfaces/plan-summary.interface';
 import { PresentationService } from '../../presentations/services/presentation.service';
 import type { Presentation } from '../../presentations/interfaces/presentation.interface';
-import { SearchableSelectComponent } from '../../../shared/searchable-select/searchable-select.component';
+import { SearchableSelectComponent } from '../../../shared/molecules/searchable-select/searchable-select.component';
 
 const API = environment.apiBaseUrl;
 const PRODUCTS = `${API}/products`;

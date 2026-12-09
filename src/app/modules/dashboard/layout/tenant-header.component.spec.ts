@@ -14,7 +14,7 @@ import { PushRegistrationService } from '../../../core/notifications/push-regist
 import { NotificationItem } from '../../../core/notifications/notification.model';
 import { TenantInfoService } from '../../../core/tenant/tenant-info.service';
 import { CashShift } from '../../cash-register/interfaces/cash.interface';
-import { IconComponent } from '../../../shared/icon/icon.component';
+import { IconComponent } from '../../../shared/atoms/icon/icon.component';
 
 const DESKTOP_BREAKPOINT_PX = 1024;
 

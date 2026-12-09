@@ -4,7 +4,7 @@ import { DinerService, DinerSessionExpiredError } from '../../services/diner.ser
 import { DinerTokenStore } from '../../services/diner-token.store';
 import { DiningCartService } from '../../services/dining-cart.service';
 import { DinerPaymentMethod } from '../../interfaces/diner.interface';
-import { IconComponent } from '../../../../shared/icon/icon.component';
+import { IconComponent } from '../../../../shared/atoms/icon/icon.component';
 import { MoneyPipe } from '../../../../shared/money.pipe';
 import { CheckoutStepIndicatorComponent } from './checkout-step-indicator.component';
 import { CheckoutProgressBarComponent } from './checkout-progress-bar.component';

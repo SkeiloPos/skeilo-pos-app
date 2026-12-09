@@ -7,7 +7,7 @@ import { UserRoleModalComponent } from '../components/user-role-modal.component'
 import { TenantUser } from '../interfaces/user-profile.interface';
 import { InvitationsService } from '../services/invitations.service';
 import { UsersService } from '../services/users.service';
-import { IconMiComponent } from '../../../shared/icon-mi/icon-mi.component';
+import { IconMiComponent } from '../../../shared/atoms/icon-mi/icon-mi.component';
 import { displayName, initialOf } from '../../../shared/person-display';
 
 const ROLE_LABELS: Record<string, string> = {

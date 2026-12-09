@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { PlanFormComponent } from './plan-form.component';
 import { PlanService } from '../services/plan.service';
-import { ConfirmService } from '../../../shared/feedback/confirm.service';
+import { ConfirmService } from '../../../shared/molecules/feedback/confirm.service';
 import { Plan } from '../interfaces/plan.interface';
 
 const TEXTO_CONFIRMACION = 'Los negocios con este plan perderán Inventario, Proveedores y Compras de inmediato';

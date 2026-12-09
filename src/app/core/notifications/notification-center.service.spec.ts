@@ -9,8 +9,8 @@ import { environment } from '../../../environments/environment';
 import { NotificationCenterService } from './notification-center.service';
 import { NotificationListResponse } from './notification.model';
 import { RealtimeService } from '../realtime/realtime.service';
-import { ToastService } from '../../shared/feedback/toast.service';
-import { SoundService } from '../../shared/feedback/sound.service';
+import { ToastService } from '../../shared/molecules/feedback/toast.service';
+import { SoundService } from '../../shared/molecules/feedback/sound.service';
 
 const API = environment.apiBaseUrl;
 const NOTIFICATIONS = `${API}/notifications`;

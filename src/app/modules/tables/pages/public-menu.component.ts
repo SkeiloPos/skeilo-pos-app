@@ -71,7 +71,7 @@ import {
 import { CartComponent } from '../components/cart.component';
 import { formatMoney } from '../../../shared/money';
 import { MoneyPipe } from '../../../shared/money.pipe';
-import { IconComponent } from '../../../shared/icon/icon.component';
+import { IconComponent } from '../../../shared/atoms/icon/icon.component';
 import { normalizeText } from '../../../shared/normalize-text';
 import { FALLBACK_TIMEZONE, formatInZone } from '../../../shared/date-format.util';
 import {

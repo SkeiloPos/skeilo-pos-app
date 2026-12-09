@@ -27,7 +27,7 @@ import {
   paymentIssue,
   paymentLines,
 } from '../services/payment-draft.util';
-import { ToastService } from '../../../shared/feedback/toast.service';
+import { ToastService } from '../../../shared/molecules/feedback/toast.service';
 import { RealtimeService } from '../../../core/realtime/realtime.service';
 
 /**

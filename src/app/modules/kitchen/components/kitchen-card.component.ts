@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, inject, input, signal } from '@angular/core';
 import { KitchenCard } from '../interfaces/kitchen-board.interface';
-import { IconMiComponent } from '../../../shared/icon-mi/icon-mi.component';
+import { IconMiComponent } from '../../../shared/atoms/icon-mi/icon-mi.component';
 
 const ORIGIN_ICON: Record<KitchenCard['origin'], string> = {
   mesa: 'table_restaurant',

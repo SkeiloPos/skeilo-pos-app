@@ -1,7 +1,7 @@
 import { DatePipe } from '@angular/common';
 import { Component, computed, inject, input, output } from '@angular/core';
 import { UserSecurity } from '../interfaces/admin-user.interface';
-import { ConfirmService } from '../../../shared/feedback/confirm.service';
+import { ConfirmService } from '../../../shared/molecules/feedback/confirm.service';
 import { TokenStorageService } from '../../../core/auth/token-storage.service';
 import { decodeClaims } from '../../../core/auth/jwt.util';
 

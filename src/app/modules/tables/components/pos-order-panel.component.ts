@@ -17,7 +17,7 @@ import { PlanSummaryService } from '../../plan/services/plan-summary.service';
 import { PosCatalogDrawerComponent } from './pos-catalog-drawer.component';
 import { CartItemOptionsComponent } from './cart-item-options.component';
 import { splitVariantLabel } from '../services/menu-lookup';
-import { IconLucideComponent } from '../../../shared/icon-lucide/icon-lucide.component';
+import { IconLucideComponent } from '../../../shared/atoms/icon-lucide/icon-lucide.component';
 
 /**
  * Columna central: armado y edición del pedido de la mesa seleccionada.

@@ -7,7 +7,7 @@ import { CloseSessionPayload, SessionBill } from '../interfaces/dining.interface
 import { PaymentMethod } from '../../sales/interfaces/sales.interface';
 import { emptyPaymentDraft } from '../services/payment-draft.util';
 import { RealtimeService } from '../../../core/realtime/realtime.service';
-import { ToastService } from '../../../shared/feedback/toast.service';
+import { ToastService } from '../../../shared/molecules/feedback/toast.service';
 
 const API = environment.apiBaseUrl;
 

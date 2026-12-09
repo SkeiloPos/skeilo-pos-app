@@ -3,7 +3,7 @@ import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angula
 import { RouterLink } from '@angular/router';
 import { AuthService } from '../../../core/services/auth.service';
 import { TenantContextService } from '../../../core/tenant/tenant-context.service';
-import { IconMiComponent } from '../../../shared/icon-mi/icon-mi.component';
+import { IconMiComponent } from '../../../shared/atoms/icon-mi/icon-mi.component';
 import { AuthShellComponent } from '../components/auth-shell.component';
 
 /** Clave del bloqueo de reenvío. Guarda un instante, nunca un dato personal. */

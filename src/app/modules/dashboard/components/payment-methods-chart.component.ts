@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, Input, computed, inject, signal } from '@angular/core';
 import { ChartConfiguration, ChartOptions, TooltipItem } from 'chart.js';
 import { BaseChartDirective } from 'ng2-charts';
-import { axisColors, formatValue } from '../../../shared/charts/chart-theme';
+import { axisColors, formatValue } from '../../../shared/organisms/charts/chart-theme';
 import { PanelThemeService } from '../layout/panel-theme.service';
 
 export interface PaymentMethodSeries {

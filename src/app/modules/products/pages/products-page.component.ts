@@ -3,9 +3,9 @@ import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { Product } from '../interfaces/product.interface';
 import { ProductService } from '../services/product.service';
-import { ToastService } from '../../../shared/feedback/toast.service';
-import { PaginationBarComponent } from '../../../shared/pagination/pagination-bar.component';
-import { IconMiComponent } from '../../../shared/icon-mi/icon-mi.component';
+import { ToastService } from '../../../shared/molecules/feedback/toast.service';
+import { PaginationBarComponent } from '../../../shared/molecules/pagination/pagination-bar.component';
+import { IconMiComponent } from '../../../shared/atoms/icon-mi/icon-mi.component';
 import { RelativeTimePipe } from '../../../shared/relative-time.pipe';
 import { TenantDatePipe } from '../../../shared/pipes/tenant-date.pipe';
 import { AuthService } from '../../../core/services/auth.service';
@@ -20,6 +20,21 @@ import {
 } from '../../../core/availability/availability-sync.service';
 import { AvailabilityChange, AvailabilitySnapshot } from '../../../core/availability/availability.model';
 import { LiveStatusIndicatorComponent } from '../../../core/availability/live-status-indicator.component';
+import { ButtonComponent } from '../../../shared/atoms/button/button.component';
+import { SearchFieldComponent } from '../../../shared/atoms/search-field/search-field.component';
+import { SelectComponent, SelectOption } from '../../../shared/atoms/select/select.component';
+
+const STATUS_FILTER_OPTIONS: SelectOption[] = [
+  { value: 'all', label: 'Todos' },
+  { value: 'active', label: 'Activos' },
+  { value: 'inactive', label: 'Inactivos' },
+];
+
+const AVAILABILITY_FILTER_OPTIONS: SelectOption[] = [
+  { value: 'all', label: 'Todos' },
+  { value: 'available', label: 'Disponibles' },
+  { value: 'sold_out', label: 'Agotados' },
+];
 
 @Component({
   selector: 'app-products-page',
@@ -33,6 +48,9 @@ import { LiveStatusIndicatorComponent } from '../../../core/availability/live-st
     ProductImportModalComponent,
     ProductListCardComponent,
     LiveStatusIndicatorComponent,
+    ButtonComponent,
+    SearchFieldComponent,
+    SelectComponent,
   ],
   template: `
     <div class="space-y-6">
@@ -49,27 +67,12 @@ import { LiveStatusIndicatorComponent } from '../../../core/availability/live-st
         </div>
         @if (isAdmin()) {
           <div class="flex items-center gap-2">
-            <button
-              (click)="openCreate()"
-              class="w-full sm:w-auto flex items-center justify-center gap-2 px-4 py-2 bg-indigo-600 text-white text-sm font-medium rounded-xl hover:bg-indigo-700 transition-colors whitespace-nowrap"
-            >
-              <app-mi-icon name="add" [size]="16" /> Nuevo producto
-            </button>
+            <app-button variant="primary" icon="add" class="w-full sm:w-auto" (clicked)="openCreate()">Nuevo producto</app-button>
             <!-- "Exportar carta"/"Importar Excel": en móvil se mueven al final del
                  panel de filtros (dentro del mismo toggle), para no saturar el
                  encabezado en pantallas angostas. -->
-            <button
-              (click)="exportProducts()"
-              class="hidden sm:flex items-center justify-center gap-2 px-3 py-2 border border-gray-300 bg-white hover:bg-slate-50 text-slate-700 font-medium rounded-lg text-sm transition-colors whitespace-nowrap"
-            >
-              <app-mi-icon name="download" [size]="16" /> Exportar carta
-            </button>
-            <button
-              (click)="showImportModal.set(true)"
-              class="hidden sm:flex items-center justify-center gap-2 px-3 py-2 border border-gray-300 bg-white hover:bg-slate-50 text-slate-700 font-medium rounded-lg text-sm transition-colors whitespace-nowrap"
-            >
-              <app-mi-icon name="upload" [size]="16" /> Importar Excel
-            </button>
+            <app-button variant="secondary" icon="download" class="hidden sm:block" (clicked)="exportProducts()">Exportar carta</app-button>
+            <app-button variant="secondary" icon="upload" class="hidden sm:block" (clicked)="showImportModal.set(true)">Importar Excel</app-button>
           </div>
         }
       </div>
@@ -104,75 +107,54 @@ import { LiveStatusIndicatorComponent } from '../../../core/availability/live-st
         >
           <div class="w-full sm:w-auto sm:flex-1 sm:min-w-48 flex flex-col gap-1">
             <label for="f-search" class="text-xs font-medium text-gray-500">Buscar</label>
-            <input
+            <app-search-field
               id="f-search"
-              type="text"
+              class="w-full"
               [ngModel]="searchSignal()"
               (ngModelChange)="onSearchInput($event)"
               placeholder="Buscar por nombre..."
-              class="w-full px-4 py-2 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-400"
             />
           </div>
           @if (isAdmin()) {
             <div class="w-full sm:w-auto flex flex-col gap-1">
               <label for="f-status" class="text-xs font-medium text-gray-500">Estado</label>
-              <select
+              <app-select
                 id="f-status"
+                class="w-full"
+                [options]="statusFilterOptions"
                 [ngModel]="statusFilterValue"
                 (ngModelChange)="onStatusFilterChange($event)"
-                class="w-full px-4 py-2 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-400 bg-white"
-              >
-                <option value="all">Todos</option>
-                <option value="active">Activos</option>
-                <option value="inactive">Inactivos</option>
-              </select>
+              />
             </div>
           }
           <div class="w-full sm:w-auto flex flex-col gap-1">
             <label for="f-availability" class="text-xs font-medium text-gray-500">Disponibilidad</label>
-            <select
+            <app-select
               id="f-availability"
+              class="w-full"
+              [options]="availabilityFilterOptions"
               [ngModel]="availabilityFilterValue"
               (ngModelChange)="onAvailabilityFilterChange($event)"
-              class="w-full px-4 py-2 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-400 bg-white"
-            >
-              <option value="all">Todos</option>
-              <option value="available">Disponibles</option>
-              <option value="sold_out">Agotados</option>
-            </select>
+            />
           </div>
           <!-- spec 152 (US2, FR-003/FR-004): filtro de categoría, server-side, AND con
                el resto de filtros. -->
           <div class="w-full sm:w-auto flex flex-col gap-1">
             <label for="f-category" class="text-xs font-medium text-gray-500">Categoría</label>
-            <select
+            <app-select
               id="f-category"
+              class="w-full"
+              [options]="categoryFilterOptions()"
               [ngModel]="categoryFilterValue"
               (ngModelChange)="onCategoryFilterChange($event)"
-              class="w-full px-4 py-2 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-400 bg-white"
-            >
-              <option value="">Todas las categorías</option>
-              @for (category of categoryService.allCategories(); track category.id) {
-                <option [value]="category.id">{{ category.name }}</option>
-              }
-            </select>
+            />
           </div>
           <!-- "Exportar carta"/"Importar Excel": solo en móvil (en sm y mayores ya
                están en el encabezado) -- al final del mismo panel de filtros. -->
           @if (isAdmin()) {
             <div class="w-full sm:hidden flex flex-col gap-2 pt-2 border-t border-gray-100">
-              <button
-                (click)="exportProducts()"
-                class="w-full flex items-center justify-center gap-2 px-3 py-2 border border-gray-300 bg-white hover:bg-slate-50 text-slate-700 font-medium rounded-lg text-sm transition-colors"
-              >
-                <app-mi-icon name="download" [size]="16" /> Exportar carta
-              </button>
-              <button
-                (click)="showImportModal.set(true)"
-                class="w-full flex items-center justify-center gap-2 px-3 py-2 border border-gray-300 bg-white hover:bg-slate-50 text-slate-700 font-medium rounded-lg text-sm transition-colors"
-              >
-                <app-mi-icon name="upload" [size]="16" /> Importar Excel
-              </button>
+              <app-button variant="secondary" icon="download" [fullWidth]="true" class="block" (clicked)="exportProducts()">Exportar carta</app-button>
+              <app-button variant="secondary" icon="upload" [fullWidth]="true" class="block" (clicked)="showImportModal.set(true)">Importar Excel</app-button>
             </div>
           }
         </div>
@@ -204,12 +186,7 @@ import { LiveStatusIndicatorComponent } from '../../../core/availability/live-st
               } @else {
                 <p class="text-gray-600 font-medium">Aún no hay productos</p>
                 <p class="text-gray-400 text-sm mt-1">Crea el primer producto para comenzar</p>
-                <button
-                  (click)="openCreate()"
-                  class="mt-4 px-4 py-2 bg-indigo-600 text-white text-sm font-medium rounded-xl hover:bg-indigo-700 transition-colors"
-                >
-                  Crear producto
-                </button>
+                <app-button variant="primary" class="mt-4 block" (clicked)="openCreate()">Crear producto</app-button>
               }
             </div>
           } @else {
@@ -463,6 +440,15 @@ export class ProductsPageComponent implements OnInit, OnDestroy, AvailabilityTar
   /** `''` = "Todas las categorías" (spec 152, US2). */
   categoryFilterValue = '';
 
+  readonly statusFilterOptions = STATUS_FILTER_OPTIONS;
+  readonly availabilityFilterOptions = AVAILABILITY_FILTER_OPTIONS;
+
+  /** spec 152 (US2): opciones del filtro de categoría, con `''` = "Todas las categorías". */
+  readonly categoryFilterOptions = computed<SelectOption[]>(() => [
+    { value: '', label: 'Todas las categorías' },
+    ...this.categoryService.allCategories().map((c) => ({ value: c.id, label: c.name })),
+  ]);
+
   readonly showImportModal = signal(false);
   /** Panel de filtros responsive: en móvil queda colapsado detrás de este toggle
    *  (siempre visible en sm y mayores). "Exportar carta"/"Importar Excel" viven al
@@ -539,14 +525,16 @@ export class ProductsPageComponent implements OnInit, OnDestroy, AvailabilityTar
     this.searchDebounce = setTimeout(() => this.productService.setSearch(value), 300);
   }
 
-  onStatusFilterChange(value: 'all' | 'active' | 'inactive'): void {
-    this.statusFilterValue = value;
-    this.productService.setActiveFilter(value === 'all' ? '' : value);
+  onStatusFilterChange(value: string): void {
+    const typed = value as 'all' | 'active' | 'inactive';
+    this.statusFilterValue = typed;
+    this.productService.setActiveFilter(typed === 'all' ? '' : typed);
   }
 
-  onAvailabilityFilterChange(value: 'all' | 'available' | 'sold_out'): void {
-    this.availabilityFilterValue = value;
-    this.productService.setAvailabilityFilter(value === 'all' ? '' : value);
+  onAvailabilityFilterChange(value: string): void {
+    const typed = value as 'all' | 'available' | 'sold_out';
+    this.availabilityFilterValue = typed;
+    this.productService.setAvailabilityFilter(typed === 'all' ? '' : typed);
   }
 
   /** spec 152 (US2, FR-003/FR-004): `''` = "Todas las categorías". */

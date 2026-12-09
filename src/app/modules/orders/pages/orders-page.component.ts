@@ -12,7 +12,7 @@ import {
 } from '../order-status.util';
 import { OrdersPaginationComponent } from '../components/orders-pagination.component';
 import { TenantDatePipe } from '../../../shared/pipes/tenant-date.pipe';
-import { IconMiComponent } from '../../../shared/icon-mi/icon-mi.component';
+import { IconMiComponent } from '../../../shared/atoms/icon-mi/icon-mi.component';
 import { OrderDateFilterComponent } from '../components/order-date-filter.component';
 import { To12HourTimePipe } from '../pipes/to-12-hour-time.pipe';
 import { MoneyPipe } from '../../../shared/money.pipe';

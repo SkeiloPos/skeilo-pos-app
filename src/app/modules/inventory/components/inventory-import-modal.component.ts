@@ -3,10 +3,10 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { ApiErrorBody } from '../../../core/auth/auth.models';
 import { InventoryImportJob } from '../interfaces/inventory.interface';
 import { InventoryService } from '../services/inventory.service';
-import { ToastService } from '../../../shared/feedback/toast.service';
+import { ToastService } from '../../../shared/molecules/feedback/toast.service';
 import { isModuleNotInPlan } from '../../../core/module-access/module-access.messages';
-import { ConfirmService } from '../../../shared/feedback/confirm.service';
-import { IconMiComponent } from '../../../shared/icon-mi/icon-mi.component';
+import { ConfirmService } from '../../../shared/molecules/feedback/confirm.service';
+import { IconMiComponent } from '../../../shared/atoms/icon-mi/icon-mi.component';
 import { startVisibleInterval, VisibleInterval } from '../../../core/realtime/visible-interval';
 
 /**

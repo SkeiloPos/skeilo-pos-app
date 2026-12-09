@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, EventEmitter, Input, Output } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { DEFAULT_PAGE_SIZES } from '../../../shared/pagination/pagination-bar.component';
-import { IconMiComponent } from '../../../shared/icon-mi/icon-mi.component';
+import { DEFAULT_PAGE_SIZES } from '../../../shared/molecules/pagination/pagination-bar.component';
+import { IconMiComponent } from '../../../shared/atoms/icon-mi/icon-mi.component';
 
 /**
  * Paginador propio de la lista de Órdenes (spec 121, FR-005/FR-006), con el

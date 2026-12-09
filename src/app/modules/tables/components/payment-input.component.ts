@@ -24,8 +24,8 @@ import {
   roundingSuggestions,
 } from '../services/payment-draft.util';
 import { formatMoney } from '../services/receipt.util';
-import { MoneyInputComponent } from '../../../shared/money-input/money-input.component';
-import { ConfirmService } from '../../../shared/feedback/confirm.service';
+import { MoneyInputComponent } from '../../../shared/atoms/money-input/money-input.component';
+import { ConfirmService } from '../../../shared/molecules/feedback/confirm.service';
 
 /**
  * Cómo paga el cliente un cobro: de 1 a 3 líneas de pago (spec 112, RN3) --

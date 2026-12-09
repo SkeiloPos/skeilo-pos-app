@@ -6,7 +6,7 @@ import { ModuleAccessLostService } from './module-access-lost.service';
 import { MODULE_NOT_IN_PLAN_MESSAGE } from './module-access.messages';
 import { PlanSummaryService } from '../../modules/plan/services/plan-summary.service';
 import { PlanSummary } from '../../modules/plan/interfaces/plan-summary.interface';
-import { ToastService } from '../../shared/feedback/toast.service';
+import { ToastService } from '../../shared/molecules/feedback/toast.service';
 
 function makeSummary(partial: Partial<PlanSummary> = {}): PlanSummary {
   return {

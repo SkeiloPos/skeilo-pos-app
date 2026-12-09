@@ -22,7 +22,7 @@ import { SuperAdminUsersService } from '../services/super-admin-users.service';
 import { SuperAdminUserDetailService } from '../services/super-admin-user-detail.service';
 import { TenantService } from '../services/tenant.service';
 import { Tenant } from '../interfaces/tenant.interface';
-import { ConfirmService } from '../../../shared/feedback/confirm.service';
+import { ConfirmService } from '../../../shared/molecules/feedback/confirm.service';
 import { fullNameValidator, normalizeFullName } from '../../../shared/validators/full-name.validator';
 
 /** Edita nombre, rol y/o negocio asociado de un usuario ya existente (spec

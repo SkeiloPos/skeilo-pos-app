@@ -26,17 +26,17 @@ import {
   Purchase,
 } from '../interfaces/inventory.interface';
 import { InventoryService } from '../services/inventory.service';
-import { ToastService } from '../../../shared/feedback/toast.service';
+import { ToastService } from '../../../shared/molecules/feedback/toast.service';
 import { isModuleNotInPlan } from '../../../core/module-access/module-access.messages';
-import { ConfirmService } from '../../../shared/feedback/confirm.service';
+import { ConfirmService } from '../../../shared/molecules/feedback/confirm.service';
 import { InventoryItemFormComponent } from '../components/inventory-item-form.component';
 import { StockAdjustModalComponent } from '../components/stock-adjust-modal.component';
 import { InventoryImportModalComponent } from '../components/inventory-import-modal.component';
-import { SearchableSelectComponent } from '../../../shared/searchable-select/searchable-select.component';
-import { PaginationBarComponent } from '../../../shared/pagination/pagination-bar.component';
+import { SearchableSelectComponent } from '../../../shared/molecules/searchable-select/searchable-select.component';
+import { PaginationBarComponent } from '../../../shared/molecules/pagination/pagination-bar.component';
 import { TenantDatePipe } from '../../../shared/pipes/tenant-date.pipe';
 import { PlanSummaryService } from '../../plan/services/plan-summary.service';
-import { IconMiComponent } from '../../../shared/icon-mi/icon-mi.component';
+import { IconMiComponent } from '../../../shared/atoms/icon-mi/icon-mi.component';
 import { formatMoney } from '../../../shared/money';
 import { TenantInfoService } from '../../../core/tenant/tenant-info.service';
 import { businessToday } from '../../../shared/date-format.util';
