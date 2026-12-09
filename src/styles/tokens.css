@@ -1,0 +1,136 @@
+/* ══════════════════════════════════════════════════════════════════════════
+   Design tokens — fuente única de verdad visual (HU-005a, specs/HU-005a/spec.md)
+   ══════════════════════════════════════════════════════════════════════════
+
+   Antes de esta historia, `.auth-theme` (spec 095), `.panel-theme` (spec 116),
+   `.terminal-theme` (spec 131) y `.ajustes-theme` (spec 137) redeclaraban,
+   cada uno con su propio prefijo, los mismos valores de color, tipografía,
+   espaciado, radios y sombras. Este archivo es ahora la única fuente de esos
+   valores; los 4 bloques de `styles.css` pasan a ser alias (`var(--color-*)`,
+   etc.) de los tokens de aquí, sin redeclarar ningún valor literal.
+
+   Convención de superficie (R5 de la spec): `--color-surface` es el fondo de
+   página y `--color-surface-card` es la tarjeta — la que ya usaba
+   `.panel-theme`, el shell que envuelve a los otros 3 temas. En claro ambas
+   coinciden (#ffffff); solo se distinguen en oscuro. `.terminal-theme` y
+   `.ajustes-theme` usaban el nombre al revés (su `surface` era la tarjeta) y
+   por eso invierten el alias al conectarse — ver styles.css. */
+
+:root {
+  /* ── Color: marca y estados ──────────────────────────────────────────── */
+  --color-primary: #7c3aed;
+  --color-primary-active: #6d28d9;
+  --color-primary-soft: rgba(124, 58, 237, 0.1);
+  --color-primary-text: #6d28d9;
+  --color-primary-border: #7c3aed;
+  --color-primary-line: rgba(124, 58, 237, 0.35);
+
+  --color-secondary: #475569;
+  --color-secondary-text: #334155;
+  --color-secondary-soft: #eef1f5;
+  --color-secondary-line: #cbd5e1;
+
+  --color-success: #6d28d9;
+  --color-success-soft: rgba(124, 58, 237, 0.1);
+  --color-warning: #b45309;
+  --color-warning-soft: #fef3e2;
+  --color-error: #e11d48;
+  --color-error-active: #be123c;
+  --color-error-soft: #fdecef;
+  --color-info: #334155;
+  --color-info-soft: #eef1f5;
+
+  /* ── Color: superficies y bordes ─────────────────────────────────────── */
+  --color-canvas: #f4f6f9;
+  --color-surface: #ffffff;
+  --color-surface-card: #ffffff;
+  --color-surface-soft: #edf1f5;
+  --color-surface-elevated: #f1f5f9;
+  --color-border: #e5e9ef;
+  --color-border-strong: #cbd5e1;
+  --color-overlay-hover: rgba(9, 13, 22, 0.05);
+
+  /* ── Color: texto ─────────────────────────────────────────────────────── */
+  --color-text-primary: #090d16;
+  --color-text-secondary: #334155;
+  --color-text-muted: #64748b;
+  --color-text-subtle: #94a3b8;
+  --color-on-primary: #ffffff;
+
+  /* ── Tipografía ───────────────────────────────────────────────────────── */
+  --font-display: 'Sora', ui-sans-serif, system-ui, sans-serif;
+  --font-ui: 'Figtree', ui-sans-serif, system-ui, sans-serif;
+  --tracking-display: -0.02em;
+  --tracking-caps: 0.08em;
+
+  /* ── Espaciado ────────────────────────────────────────────────────────── */
+  --space-xxs: 4px;
+  --space-xs: 8px;
+  --space-sm: 12px;
+  --space-md: 16px;
+  --space-lg: 24px;
+  --space-xl: 32px;
+
+  /* ── Radios ───────────────────────────────────────────────────────────── */
+  --radius-xs: 4px;
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --radius-xl: 16px;
+  --radius-pill: 9999px;
+
+  /* ── Medidas de control ──────────────────────────────────────────────── */
+  --control-h-lg: 48px;
+  --touch-min: 44px;
+
+  /* ── Sombras y foco ───────────────────────────────────────────────────── */
+  --shadow-overlay: 0 12px 32px rgba(15, 23, 42, 0.12), 0 0 0 1px var(--color-border);
+  --shadow-dropdown: 0 8px 20px rgba(15, 23, 42, 0.1);
+  --focus-ring-input: 0 0 0 3px rgba(124, 58, 237, 0.18);
+}
+
+/* Variante oscura — anidada en `.panel-theme[data-theme='dark']` porque es
+   donde `PanelThemeService` ya escribe el atributo hoy (R6 de la spec); no
+   se mueve a `:root[data-theme='dark']` en esta historia. */
+.panel-theme[data-theme='dark'] {
+  --color-primary: #7c3aed;
+  --color-primary-active: #6d28d9;
+  --color-primary-soft: rgba(124, 58, 237, 0.16);
+  --color-primary-text: #a78bfa;
+  --color-primary-border: #8b5cf6;
+  --color-primary-line: rgba(139, 92, 246, 0.45);
+
+  --color-secondary: #64748b;
+  --color-secondary-text: #cbd5e1;
+  --color-secondary-soft: rgba(148, 163, 184, 0.12);
+  --color-secondary-line: rgba(148, 163, 184, 0.35);
+
+  --color-success: #00ff87;
+  --color-success-soft: rgba(0, 255, 135, 0.1);
+  --color-warning: #f59e0b;
+  --color-warning-soft: rgba(245, 158, 11, 0.12);
+  --color-error: #f43f5e;
+  --color-error-active: #e11d48;
+  --color-error-soft: rgba(244, 63, 94, 0.12);
+  --color-info: #60a5fa;
+  --color-info-soft: rgba(96, 165, 250, 0.12);
+
+  --color-canvas: #090d16;
+  --color-surface: #111827;
+  --color-surface-card: #1e293b;
+  --color-surface-soft: #111827;
+  --color-surface-elevated: #263449;
+  --color-border: #334155;
+  --color-border-strong: #475569;
+  --color-overlay-hover: rgba(248, 250, 252, 0.06);
+
+  --color-text-primary: #f8fafc;
+  --color-text-secondary: #cbd5e1;
+  --color-text-muted: #94a3b8;
+  --color-text-subtle: #64748b;
+  --color-on-primary: #ffffff;
+
+  --shadow-overlay: 0 12px 32px rgba(0, 0, 0, 0.45), 0 0 0 1px var(--color-border);
+  --shadow-dropdown: 0 8px 20px rgba(0, 0, 0, 0.35);
+  --focus-ring-input: 0 0 0 3px rgba(139, 92, 246, 0.28);
+}
