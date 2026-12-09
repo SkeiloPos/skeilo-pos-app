@@ -1,5 +1,6 @@
 @import "tailwindcss";
 @import "@angular/cdk/overlay-prebuilt.css";
+@import "./styles/tokens.css";
 
 html, body {
   height: 100%;
@@ -112,34 +113,34 @@ html, body {
 
 .auth-theme {
   /* Marca */
-  --auth-primary: #7c3aed;
-  --auth-primary-active: #6d28d9;
-  --auth-primary-soft: rgba(124, 58, 237, 0.1);
-  --auth-primary-text: #6d28d9;
-  --auth-primary-border: #7c3aed;
+  --auth-primary: var(--color-primary);
+  --auth-primary-active: var(--color-primary-active);
+  --auth-primary-soft: var(--color-primary-soft);
+  --auth-primary-text: var(--color-primary-text);
+  --auth-primary-border: var(--color-primary-border);
   /* Superficies */
-  --auth-surface: #ffffff;
-  --auth-surface-soft: #edf1f5;
+  --auth-surface: var(--color-surface-card);
+  --auth-surface-soft: var(--color-surface-soft);
   /* Bordes */
-  --auth-border: #e5e9ef;
-  --auth-border-strong: #cbd5e1;
+  --auth-border: var(--color-border);
+  --auth-border-strong: var(--color-border-strong);
   /* Texto */
-  --auth-text-primary: #090d16;
-  --auth-text-secondary: #334155;
-  --auth-text-muted: #64748b;
-  --auth-on-primary: #ffffff;
+  --auth-text-primary: var(--color-text-primary);
+  --auth-text-secondary: var(--color-text-secondary);
+  --auth-text-muted: var(--color-text-muted);
+  --auth-on-primary: var(--color-on-primary);
   /* Semánticos */
-  --auth-error: #e11d48;
-  --auth-error-soft: #fdecef;
-  --auth-success: #6d28d9;
-  --auth-success-soft: rgba(124, 58, 237, 0.1);
+  --auth-error: var(--color-error);
+  --auth-error-soft: var(--color-error-soft);
+  --auth-success: var(--color-success);
+  --auth-success-soft: var(--color-success-soft);
   /* Efectos */
-  --auth-overlay-hover: rgba(9, 13, 22, 0.05);
-  --auth-shadow-overlay: 0 12px 32px rgba(15, 23, 42, 0.12), 0 0 0 1px #e5e9ef;
-  --auth-focus-ring-input: 0 0 0 3px rgba(124, 58, 237, 0.18);
+  --auth-overlay-hover: var(--color-overlay-hover);
+  --auth-shadow-overlay: var(--shadow-overlay);
+  --auth-focus-ring-input: var(--focus-ring-input);
   /* Tipografía */
-  --auth-font-display: 'Sora', ui-sans-serif, system-ui, sans-serif;
-  --auth-font-ui: 'Figtree', ui-sans-serif, system-ui, sans-serif;
+  --auth-font-display: var(--font-display);
+  --auth-font-ui: var(--font-ui);
 
   font-family: var(--auth-font-ui);
   color: var(--auth-text-primary);
@@ -147,13 +148,26 @@ html, body {
 
 /* ── Tipografía ─────────────────────────────────────────────────────────── */
 
+/* Clase reusable del rol "título de página" (HU-005c, specs/HU-005c/spec.md),
+   para que HU-005d/HU-005e la adopten en los 49 archivos fuera de estos 3
+   temas que hoy declaran su propio tamaño (`text-2xl`/`text-xl`/`text-lg`/
+   `text-[22px]`/`text-sm`, sin criterio). Se define con `@apply` sobre las
+   utilidades de Tailwind, no con los tokens `--text-heading-lg-*` de arriba:
+   es la misma fuente (`--text-2xl`, `--font-weight-semibold`,
+   `--tracking-tight`), expresada como la clase que ya usa la mayoría de los
+   títulos existentes (`text-2xl font-semibold tracking-tight`). No se aplica
+   a ningún archivo todavía -- eso es la adopción de HU-005d/HU-005e. */
+.text-heading-lg {
+  @apply text-2xl font-semibold tracking-tight;
+}
+
 .auth-theme .auth-title {
   margin: 0;
   font-family: var(--auth-font-display);
-  font-size: 30px;
-  line-height: 1.2;
-  font-weight: 600;
-  letter-spacing: -0.02em;
+  font-size: var(--text-heading-lg-size);
+  line-height: var(--text-heading-lg-line);
+  font-weight: var(--text-heading-lg-weight);
+  letter-spacing: var(--text-heading-lg-tracking);
   color: var(--auth-text-primary);
 }
 
@@ -163,8 +177,8 @@ html, body {
 }
 
 .auth-theme .auth-field-label {
-  font-size: 14px;
-  font-weight: 600;
+  font-size: var(--text-label-size);
+  font-weight: var(--text-label-weight);
   color: var(--auth-text-secondary);
 }
 
@@ -290,8 +304,8 @@ html, body {
 }
 
 .auth-theme .auth-link-inline {
-  font-weight: 600;
-  font-size: 14px;
+  font-weight: var(--text-label-weight);
+  font-size: var(--text-label-size);
   color: var(--auth-primary-text);
   padding: 12px 0;
   white-space: nowrap;
@@ -325,8 +339,8 @@ html, body {
   gap: 8px;
   padding: 10px 12px;
   border-radius: 8px;
-  font-size: 14px;
-  font-weight: 600;
+  font-size: var(--text-label-size);
+  font-weight: var(--text-label-weight);
 }
 
 .auth-theme .auth-alert-error {
@@ -364,17 +378,17 @@ html, body {
 .auth-theme .auth-brand-title {
   margin: 0;
   font-family: var(--auth-font-display);
-  font-size: 36px;
-  line-height: 1.15;
-  font-weight: 600;
-  letter-spacing: -0.02em;
+  font-size: var(--text-display-size);
+  line-height: var(--text-display-line);
+  font-weight: var(--text-display-weight);
+  letter-spacing: var(--tracking-display);
   max-width: 520px;
 }
 
 .auth-theme .auth-brand-text {
   margin: 0;
-  font-size: 16px;
-  line-height: 1.5;
+  font-size: var(--text-body-size);
+  line-height: var(--text-body-line);
   max-width: 480px;
 }
 
@@ -452,26 +466,26 @@ html, body {
    (menú de usuario, notificaciones) y el botón-píldora de usuario, que en el
    diseño real NO comparten el mismo fondo que el propio sidebar/navbar. */
 .panel-theme {
-  --panel-color-primary: #7c3aed;
-  --panel-color-primary-active: #6d28d9;
-  --panel-color-primary-soft: rgba(124, 58, 237, 0.1);
-  --panel-color-primary-text: #6d28d9;
-  --panel-color-surface: #ffffff;
-  --panel-color-surface-card: #ffffff;
-  --panel-color-surface-elevated: #f1f5f9;
-  --panel-color-canvas: #f4f6f9;
-  --panel-color-border: #e5e9ef;
-  --panel-color-text-primary: #090d16;
-  --panel-color-text-secondary: #334155;
-  --panel-color-text-muted: #64748b;
-  --panel-color-text-subtle: #94a3b8;
-  --panel-color-success: #6d28d9;
-  --panel-color-success-soft: rgba(124, 58, 237, 0.1);
-  --panel-color-error: #e11d48;
-  --panel-color-overlay-hover: rgba(9, 13, 22, 0.05);
+  --panel-color-primary: var(--color-primary);
+  --panel-color-primary-active: var(--color-primary-active);
+  --panel-color-primary-soft: var(--color-primary-soft);
+  --panel-color-primary-text: var(--color-primary-text);
+  --panel-color-surface: var(--color-surface);
+  --panel-color-surface-card: var(--color-surface-card);
+  --panel-color-surface-elevated: var(--color-surface-elevated);
+  --panel-color-canvas: var(--color-canvas);
+  --panel-color-border: var(--color-border);
+  --panel-color-text-primary: var(--color-text-primary);
+  --panel-color-text-secondary: var(--color-text-secondary);
+  --panel-color-text-muted: var(--color-text-muted);
+  --panel-color-text-subtle: var(--color-text-subtle);
+  --panel-color-success: var(--color-success);
+  --panel-color-success-soft: var(--color-success-soft);
+  --panel-color-error: var(--color-error);
+  --panel-color-overlay-hover: var(--color-overlay-hover);
 
-  --panel-font-ui: 'Figtree', ui-sans-serif, system-ui, sans-serif;
-  --panel-font-display: 'Sora', ui-sans-serif, system-ui, sans-serif;
+  --panel-font-ui: var(--font-ui);
+  --panel-font-display: var(--font-display);
 
   font-family: var(--panel-font-ui);
   color: var(--panel-color-text-primary);
@@ -503,29 +517,31 @@ html, body {
 }
 
 .panel-theme[data-theme='dark'] {
-  --panel-color-primary: #7c3aed;
-  --panel-color-primary-active: #6d28d9;
-  --panel-color-primary-soft: rgba(124, 58, 237, 0.16);
-  --panel-color-primary-text: #a78bfa;
-  --panel-color-surface: #111827;
-  --panel-color-surface-card: #1e293b;
-  --panel-color-surface-elevated: #263449;
-  --panel-color-canvas: #090d16;
-  --panel-color-border: #334155;
-  --panel-color-text-primary: #f8fafc;
-  --panel-color-text-secondary: #cbd5e1;
-  --panel-color-text-muted: #94a3b8;
-  --panel-color-text-subtle: #64748b;
-  --panel-color-success: #00ff87;
-  --panel-color-success-soft: rgba(0, 255, 135, 0.1);
-  /* #F43F5E (--color-error real del sistema de diseño) mide 3.98:1 sobre
+  --panel-color-primary: var(--color-primary);
+  --panel-color-primary-active: var(--color-primary-active);
+  --panel-color-primary-soft: var(--color-primary-soft);
+  --panel-color-primary-text: var(--color-primary-text);
+  --panel-color-surface: var(--color-surface);
+  --panel-color-surface-card: var(--color-surface-card);
+  --panel-color-surface-elevated: var(--color-surface-elevated);
+  --panel-color-canvas: var(--color-canvas);
+  --panel-color-border: var(--color-border);
+  --panel-color-text-primary: var(--color-text-primary);
+  --panel-color-text-secondary: var(--color-text-secondary);
+  --panel-color-text-muted: var(--color-text-muted);
+  --panel-color-text-subtle: var(--color-text-subtle);
+  --panel-color-success: var(--color-success);
+  --panel-color-success-soft: var(--color-success-soft);
+  /* #F43F5E (--color-error del token central, oscuro) mide 3.98:1 sobre
      --panel-color-surface-card (#1E293B) -- por debajo del 4.5:1 de WCAG AA
      para texto normal (14px), verificado con cálculo WCAG manual. Se usa un
      rojo más claro (rose-400, 5.44:1) solo para este token en oscuro, mismo
      criterio que la corrección de --panel-color-text-subtle (ver más abajo
-     en este archivo y spec.md). */
+     en este archivo y spec.md). Excepción deliberada: no es un alias al
+     token central --color-error (HU-005a, specs/HU-005a/spec.md R3) porque
+     ningún otro tema oscuro necesita este ajuste de contraste. */
   --panel-color-error: #fb7185;
-  --panel-color-overlay-hover: rgba(248, 250, 252, 0.06);
+  --panel-color-overlay-hover: var(--color-overlay-hover);
 
   /* Tokens de tema de Tailwind CSS v4 redeclarados — así el contenido de los
      ~18 módulos de tenant (tablas, formularios, tarjetas) responde al tema
@@ -655,61 +671,57 @@ html, body {
    `.terminal-theme` (host de `app-table-sessions`), nunca en `:root`, para no
    repintar ninguna otra pantalla del panel (Principio V). */
 .terminal-theme {
-  --terminal-color-primary: #7c3aed;
-  --terminal-color-primary-active: #6d28d9;
-  --terminal-color-primary-soft: rgba(124, 58, 237, 0.1);
-  --terminal-color-primary-line: rgba(124, 58, 237, 0.35);
-  --terminal-color-primary-text: #6d28d9;
-  --terminal-color-primary-border: #7c3aed;
-  --terminal-color-secondary: #475569;
-  --terminal-color-secondary-text: #334155;
-  --terminal-color-secondary-soft: #eef1f5;
-  --terminal-color-secondary-line: #cbd5e1;
-  --terminal-color-canvas: #f4f6f9;
-  --terminal-color-surface-soft: #edf1f5;
-  --terminal-color-surface: #ffffff;
-  --terminal-color-surface-elevated: #f1f5f9;
-  --terminal-color-border: #e5e9ef;
-  --terminal-color-border-strong: #cbd5e1;
-  --terminal-color-text-primary: #090d16;
-  --terminal-color-text-secondary: #334155;
-  --terminal-color-text-muted: #64748b;
-  --terminal-color-text-subtle: #94a3b8;
-  --terminal-color-on-primary: #ffffff;
-  --terminal-color-success: #6d28d9;
-  --terminal-color-success-soft: rgba(124, 58, 237, 0.1);
-  --terminal-color-warning: #b45309;
-  --terminal-color-warning-soft: #fef3e2;
-  --terminal-color-error: #e11d48;
-  --terminal-color-error-active: #be123c;
-  --terminal-color-error-soft: #fdecef;
-  --terminal-color-info: #334155;
-  --terminal-color-info-soft: #eef1f5;
-  --terminal-overlay-hover: rgba(9, 13, 22, 0.05);
+  --terminal-color-primary: var(--color-primary);
+  --terminal-color-primary-active: var(--color-primary-active);
+  --terminal-color-primary-soft: var(--color-primary-soft);
+  --terminal-color-primary-line: var(--color-primary-line);
+  --terminal-color-primary-text: var(--color-primary-text);
+  --terminal-color-primary-border: var(--color-primary-border);
+  --terminal-color-secondary: var(--color-secondary);
+  --terminal-color-secondary-text: var(--color-secondary-text);
+  --terminal-color-secondary-soft: var(--color-secondary-soft);
+  --terminal-color-secondary-line: var(--color-secondary-line);
+  --terminal-color-canvas: var(--color-canvas);
+  /* Convención invertida respecto al token central (R5, specs/HU-005a/spec.md):
+     aquí "surface" es la tarjeta y "surface-soft" es la página. */
+  --terminal-color-surface-soft: var(--color-surface);
+  --terminal-color-surface: var(--color-surface-card);
+  --terminal-color-surface-elevated: var(--color-surface-elevated);
+  --terminal-color-border: var(--color-border);
+  --terminal-color-border-strong: var(--color-border-strong);
+  --terminal-color-text-primary: var(--color-text-primary);
+  --terminal-color-text-secondary: var(--color-text-secondary);
+  --terminal-color-text-muted: var(--color-text-muted);
+  --terminal-color-text-subtle: var(--color-text-subtle);
+  --terminal-color-on-primary: var(--color-on-primary);
+  --terminal-color-success: var(--color-success);
+  --terminal-color-success-soft: var(--color-success-soft);
+  --terminal-color-warning: var(--color-warning);
+  --terminal-color-warning-soft: var(--color-warning-soft);
+  --terminal-color-error: var(--color-error);
+  --terminal-color-error-active: var(--color-error-active);
+  --terminal-color-error-soft: var(--color-error-soft);
+  --terminal-color-info: var(--color-info);
+  --terminal-color-info-soft: var(--color-info-soft);
+  --terminal-overlay-hover: var(--color-overlay-hover);
 
-  --terminal-space-xxs: 4px;
-  --terminal-space-xs: 8px;
-  --terminal-space-sm: 12px;
-  --terminal-space-md: 16px;
-  --terminal-space-lg: 24px;
-  --terminal-space-xl: 32px;
-  --terminal-radius-xs: 4px;
-  --terminal-radius-sm: 6px;
-  --terminal-radius-md: 8px;
-  --terminal-radius-lg: 12px;
-  --terminal-radius-xl: 16px;
-  --terminal-radius-pill: 9999px;
-  --terminal-control-h-lg: 48px;
-  --terminal-touch-min: 44px;
+  --terminal-radius-xs: var(--radius-xs);
+  --terminal-radius-sm: var(--radius-sm);
+  --terminal-radius-md: var(--radius-md);
+  --terminal-radius-lg: var(--radius-lg);
+  --terminal-radius-xl: var(--radius-xl);
+  --terminal-radius-pill: var(--radius-pill);
+  --terminal-control-h-lg: var(--control-h-lg);
+  --terminal-touch-min: var(--touch-min);
 
-  --terminal-font-display: 'Sora', ui-sans-serif, system-ui, sans-serif;
-  --terminal-font-ui: 'Figtree', ui-sans-serif, system-ui, sans-serif;
-  --terminal-tracking-display: -0.02em;
-  --terminal-tracking-caps: 0.08em;
+  --terminal-font-display: var(--font-display);
+  --terminal-font-ui: var(--font-ui);
+  --terminal-tracking-display: var(--tracking-display);
+  --terminal-tracking-caps: var(--tracking-caps);
 
-  --terminal-shadow-overlay: 0 12px 32px rgba(15, 23, 42, 0.12), 0 0 0 1px var(--terminal-color-border);
-  --terminal-shadow-dropdown: 0 8px 20px rgba(15, 23, 42, 0.1);
-  --terminal-focus-ring-input: 0 0 0 3px rgba(124, 58, 237, 0.18);
+  --terminal-shadow-overlay: var(--shadow-overlay);
+  --terminal-shadow-dropdown: var(--shadow-dropdown);
+  --terminal-focus-ring-input: var(--focus-ring-input);
 
   font-family: var(--terminal-font-ui);
   color: var(--terminal-color-text-primary);
@@ -729,41 +741,51 @@ html, body {
    selector anidado alcanza cualquier instancia sin que el componente lea
    `PanelThemeService` directamente. */
 .panel-theme[data-theme='dark'] .terminal-theme {
-  --terminal-color-primary: #7c3aed;
-  --terminal-color-primary-active: #6d28d9;
-  --terminal-color-primary-soft: rgba(124, 58, 237, 0.16);
-  --terminal-color-primary-line: rgba(139, 92, 246, 0.45);
-  --terminal-color-primary-text: #a78bfa;
-  --terminal-color-primary-border: #8b5cf6;
-  --terminal-color-secondary: #64748b;
-  --terminal-color-secondary-text: #cbd5e1;
-  --terminal-color-secondary-soft: rgba(148, 163, 184, 0.12);
-  --terminal-color-secondary-line: rgba(148, 163, 184, 0.35);
-  --terminal-color-canvas: #090d16;
-  --terminal-color-surface-soft: #111827;
-  --terminal-color-surface: #1e293b;
-  --terminal-color-surface-elevated: #263449;
-  --terminal-color-border: #334155;
-  --terminal-color-border-strong: #475569;
-  --terminal-color-text-primary: #f8fafc;
-  --terminal-color-text-secondary: #cbd5e1;
-  --terminal-color-text-muted: #94a3b8;
-  --terminal-color-text-subtle: #64748b;
-  --terminal-color-on-primary: #ffffff;
-  --terminal-color-success: #00ff87;
-  --terminal-color-success-soft: rgba(0, 255, 135, 0.1);
-  --terminal-color-warning: #f59e0b;
-  --terminal-color-warning-soft: rgba(245, 158, 11, 0.12);
-  --terminal-color-error: #f43f5e;
-  --terminal-color-error-active: #e11d48;
-  --terminal-color-error-soft: rgba(244, 63, 94, 0.12);
-  --terminal-color-info: #60a5fa;
-  --terminal-color-info-soft: rgba(96, 165, 250, 0.12);
-  --terminal-overlay-hover: rgba(248, 250, 252, 0.06);
+  --terminal-color-primary: var(--color-primary);
+  --terminal-color-primary-active: var(--color-primary-active);
+  --terminal-color-primary-soft: var(--color-primary-soft);
+  --terminal-color-primary-line: var(--color-primary-line);
+  --terminal-color-primary-text: var(--color-primary-text);
+  --terminal-color-primary-border: var(--color-primary-border);
+  --terminal-color-secondary: var(--color-secondary);
+  --terminal-color-secondary-text: var(--color-secondary-text);
+  --terminal-color-secondary-soft: var(--color-secondary-soft);
+  --terminal-color-secondary-line: var(--color-secondary-line);
+  --terminal-color-canvas: var(--color-canvas);
+  /* Convención invertida respecto al token central (R5): ver nota del
+     bloque claro de `.terminal-theme` más arriba. */
+  --terminal-color-surface-soft: var(--color-surface);
+  --terminal-color-surface: var(--color-surface-card);
+  --terminal-color-surface-elevated: var(--color-surface-elevated);
+  --terminal-color-border: var(--color-border);
+  --terminal-color-border-strong: var(--color-border-strong);
+  --terminal-color-text-primary: var(--color-text-primary);
+  --terminal-color-text-secondary: var(--color-text-secondary);
+  --terminal-color-text-muted: var(--color-text-muted);
+  --terminal-color-text-subtle: var(--color-text-subtle);
+  --terminal-color-on-primary: var(--color-on-primary);
+  --terminal-color-success: var(--color-success);
+  --terminal-color-success-soft: var(--color-success-soft);
+  --terminal-color-warning: var(--color-warning);
+  --terminal-color-warning-soft: var(--color-warning-soft);
+  /* Excepción de contraste (HU-005f, specs/HU-005f/spec.md): #f43f5e
+     (--color-error del token central, oscuro) mide 3.98:1 como texto sobre
+     --terminal-color-surface (#1E293B) -- confirmado con cálculo WCAG, por
+     debajo del 4.5:1 de AA para texto normal. Se usa como `color:` real en
+     `manual-order-page`/`pos-checkout-panel` a 11-13px. Mismo rojo más claro
+     (rose-400, 5.44:1) que ya usaba `.panel-theme[data-theme='dark']` para
+     este mismo problema, antes de HU-005a -- no es un alias al token
+     central, es la misma excepción deliberada aplicada aquí también. */
+  --terminal-color-error: #fb7185;
+  --terminal-color-error-active: var(--color-error-active);
+  --terminal-color-error-soft: var(--color-error-soft);
+  --terminal-color-info: var(--color-info);
+  --terminal-color-info-soft: var(--color-info-soft);
+  --terminal-overlay-hover: var(--color-overlay-hover);
 
-  --terminal-shadow-overlay: 0 12px 32px rgba(0, 0, 0, 0.45), 0 0 0 1px var(--terminal-color-border);
-  --terminal-shadow-dropdown: 0 8px 20px rgba(0, 0, 0, 0.35);
-  --terminal-focus-ring-input: 0 0 0 3px rgba(139, 92, 246, 0.28);
+  --terminal-shadow-overlay: var(--shadow-overlay);
+  --terminal-shadow-dropdown: var(--shadow-dropdown);
+  --terminal-focus-ring-input: var(--focus-ring-input);
 }
 
 /* ══════════════════════════════════════════════════════════════════════════
@@ -778,71 +800,81 @@ html, body {
    componentes de las 4 pestañas siguen usando los mismos bindings/servicios,
    solo cambian de clases Tailwind a estas clases + variables. */
 .ajustes-theme {
-  --aj-color-primary: #7c3aed;
-  --aj-color-primary-active: #6d28d9;
-  --aj-color-primary-soft: rgba(124, 58, 237, 0.1);
-  --aj-color-primary-line: rgba(124, 58, 237, 0.35);
-  --aj-color-primary-text: #6d28d9;
-  --aj-color-secondary-text: #334155;
-  --aj-color-canvas: #f4f6f9;
-  --aj-color-surface: #ffffff;
-  --aj-color-surface-soft: #edf1f5;
-  --aj-color-surface-elevated: #f1f5f9;
-  --aj-color-border: #e5e9ef;
-  --aj-color-border-strong: #cbd5e1;
-  --aj-color-text-primary: #090d16;
-  --aj-color-text-secondary: #334155;
-  --aj-color-text-muted: #64748b;
-  --aj-color-text-subtle: #94a3b8;
-  --aj-color-on-primary: #ffffff;
-  --aj-color-success: #6d28d9;
-  --aj-color-success-soft: rgba(124, 58, 237, 0.1);
-  --aj-color-warning: #b45309;
-  --aj-color-warning-soft: #fef3e2;
-  --aj-color-error: #e11d48;
-  --aj-color-error-active: #be123c;
-  --aj-color-error-soft: #fdecef;
+  --aj-color-primary: var(--color-primary);
+  --aj-color-primary-active: var(--color-primary-active);
+  --aj-color-primary-soft: var(--color-primary-soft);
+  --aj-color-primary-line: var(--color-primary-line);
+  --aj-color-primary-text: var(--color-primary-text);
+  --aj-color-secondary-text: var(--color-secondary-text);
+  --aj-color-canvas: var(--color-canvas);
+  /* Convención invertida respecto al token central (R5, specs/HU-005a/spec.md):
+     aquí "surface" es la tarjeta y "surface-soft" es la página. */
+  --aj-color-surface: var(--color-surface-card);
+  --aj-color-surface-soft: var(--color-surface);
+  --aj-color-surface-elevated: var(--color-surface-elevated);
+  --aj-color-border: var(--color-border);
+  --aj-color-border-strong: var(--color-border-strong);
+  --aj-color-text-primary: var(--color-text-primary);
+  --aj-color-text-secondary: var(--color-text-secondary);
+  --aj-color-text-muted: var(--color-text-muted);
+  --aj-color-text-subtle: var(--color-text-subtle);
+  --aj-color-on-primary: var(--color-on-primary);
+  --aj-color-success: var(--color-success);
+  --aj-color-success-soft: var(--color-success-soft);
+  --aj-color-warning: var(--color-warning);
+  --aj-color-warning-soft: var(--color-warning-soft);
+  --aj-color-error: var(--color-error);
+  --aj-color-error-active: var(--color-error-active);
+  --aj-color-error-soft: var(--color-error-soft);
 
-  --aj-radius-sm: 6px;
-  --aj-radius-md: 8px;
-  --aj-radius-lg: 12px;
-  --aj-radius-xl: 16px;
+  --aj-radius-sm: var(--radius-sm);
+  --aj-radius-md: var(--radius-md);
+  --aj-radius-lg: var(--radius-lg);
+  --aj-radius-xl: var(--radius-xl);
 
-  --aj-font-display: 'Sora', ui-sans-serif, system-ui, sans-serif;
-  --aj-font-ui: 'Figtree', ui-sans-serif, system-ui, sans-serif;
+  --aj-font-display: var(--font-display);
+  --aj-font-ui: var(--font-ui);
 
-  --aj-shadow-dropdown: 0 8px 20px rgba(15, 23, 42, 0.1);
+  --aj-shadow-dropdown: var(--shadow-dropdown);
 
   font-family: var(--aj-font-ui);
   color: var(--aj-color-text-primary);
 }
 
 .panel-theme[data-theme='dark'] .ajustes-theme {
-  --aj-color-primary: #7c3aed;
-  --aj-color-primary-active: #6d28d9;
-  --aj-color-primary-soft: rgba(124, 58, 237, 0.16);
-  --aj-color-primary-line: rgba(139, 92, 246, 0.45);
-  --aj-color-primary-text: #a78bfa;
-  --aj-color-secondary-text: #cbd5e1;
-  --aj-color-canvas: #090d16;
-  --aj-color-surface: #1e293b;
-  --aj-color-surface-soft: #111827;
-  --aj-color-surface-elevated: #263449;
-  --aj-color-border: #334155;
-  --aj-color-border-strong: #475569;
-  --aj-color-text-primary: #f8fafc;
-  --aj-color-text-secondary: #cbd5e1;
-  --aj-color-text-muted: #94a3b8;
-  --aj-color-text-subtle: #64748b;
-  --aj-color-on-primary: #ffffff;
-  --aj-color-success: #00ff87;
-  --aj-color-success-soft: rgba(0, 255, 135, 0.1);
-  --aj-color-warning: #f59e0b;
-  --aj-color-warning-soft: rgba(245, 158, 11, 0.12);
-  --aj-color-error: #f43f5e;
-  --aj-color-error-active: #e11d48;
-  --aj-color-error-soft: rgba(244, 63, 94, 0.12);
-  --aj-shadow-dropdown: 0 8px 20px rgba(0, 0, 0, 0.35);
+  --aj-color-primary: var(--color-primary);
+  --aj-color-primary-active: var(--color-primary-active);
+  --aj-color-primary-soft: var(--color-primary-soft);
+  --aj-color-primary-line: var(--color-primary-line);
+  --aj-color-primary-text: var(--color-primary-text);
+  --aj-color-secondary-text: var(--color-secondary-text);
+  --aj-color-canvas: var(--color-canvas);
+  --aj-color-surface: var(--color-surface-card);
+  --aj-color-surface-soft: var(--color-surface);
+  --aj-color-surface-elevated: var(--color-surface-elevated);
+  --aj-color-border: var(--color-border);
+  --aj-color-border-strong: var(--color-border-strong);
+  --aj-color-text-primary: var(--color-text-primary);
+  --aj-color-text-secondary: var(--color-text-secondary);
+  --aj-color-text-muted: var(--color-text-muted);
+  --aj-color-text-subtle: var(--color-text-subtle);
+  --aj-color-on-primary: var(--color-on-primary);
+  --aj-color-success: var(--color-success);
+  --aj-color-success-soft: var(--color-success-soft);
+  --aj-color-warning: var(--color-warning);
+  --aj-color-warning-soft: var(--color-warning-soft);
+  /* Excepción de contraste (HU-005f, specs/HU-005f/spec.md): #f43f5e
+     (--color-error del token central, oscuro) mide 3.98:1 como texto sobre
+     --aj-color-surface (#1E293B) -- confirmado con cálculo WCAG, por debajo
+     del 4.5:1 de AA para texto normal. Se usa como `color:` real en los
+     mensajes de `.aj-*`. Mismo rojo más claro (rose-400, 5.44:1) que ya
+     usaba `.panel-theme[data-theme='dark']` para este mismo problema, antes
+     de HU-005a -- no es un alias al token central, es la misma excepción
+     deliberada aplicada aquí también. */
+  --aj-color-error: #fb7185;
+  --aj-color-error-active: var(--color-error-active);
+  --aj-color-error-soft: var(--color-error-soft);
+  --aj-shadow-dropdown: var(--shadow-dropdown);
 }
 
 /* Utilidades compartidas por las 4 pestañas de Ajustes rediseñadas (settings-page,
@@ -865,10 +897,10 @@ html, body {
 }
 .ajustes-theme .aj-page-title {
   font-family: var(--aj-font-display);
-  font-size: 32px;
-  font-weight: 600;
-  letter-spacing: -0.02em;
-  line-height: 1.2;
+  font-size: var(--text-heading-lg-size);
+  font-weight: var(--text-heading-lg-weight);
+  letter-spacing: var(--text-heading-lg-tracking);
+  line-height: var(--text-heading-lg-line);
   color: var(--aj-color-text-primary);
 }
 
@@ -921,9 +953,9 @@ html, body {
 }
 .ajustes-theme .aj-row-desc {
   color: var(--aj-color-text-muted);
-  font-size: 13px;
+  font-size: var(--text-body-sm-size);
   margin-top: 4px;
-  line-height: 1.5;
+  line-height: var(--text-body-sm-line);
 }
 /* Fila clave/valor dentro de una `.aj-row` (Negocio, Tu cuenta). */
 .ajustes-theme .aj-kv {
@@ -1052,8 +1084,8 @@ html, body {
   height: 22px;
   padding: 0 8px;
   border-radius: 4px;
-  font-size: 12px;
-  font-weight: 600;
+  font-size: var(--text-label-sm-size);
+  font-weight: var(--text-label-sm-weight);
   white-space: nowrap;
 }
 .ajustes-theme .aj-badge-neutral {
@@ -1134,9 +1166,9 @@ html, body {
 .ajustes-theme .aj-th {
   text-align: left;
   padding: 12px 16px;
-  font-size: 12px;
-  letter-spacing: 0.08em;
-  font-weight: 600;
+  font-size: var(--text-label-sm-size);
+  letter-spacing: var(--tracking-caps);
+  font-weight: var(--text-label-sm-weight);
   color: var(--aj-color-text-muted);
   background-color: var(--aj-color-surface-soft);
   border-bottom: 1px solid var(--aj-color-border);
@@ -1335,7 +1367,12 @@ html, body {
   height: 22px;
   padding: 0 8px;
   border-radius: 9999px;
-  font-size: 11px;
+  /* HU-005c (specs/HU-005c/spec.md R3): sube de 11px a --text-label-sm-size
+     (12px) -- el texto más chico del sistema de diseño antes de esta
+     historia estaba por debajo de ese mínimo. El peso 700 (más grueso que
+     los 600 de --text-label-sm-weight) se conserva a propósito: es
+     específico de este badge, no se generaliza al resto de labels. */
+  font-size: var(--text-label-sm-size);
   font-weight: 700;
   white-space: nowrap;
 }
@@ -1383,8 +1420,8 @@ html, body {
 .diner-theme .dm-tab {
   height: 48px;
   padding: 0 16px;
-  font-size: 14px;
-  font-weight: 600;
+  font-size: var(--text-label-size);
+  font-weight: var(--text-label-weight);
   white-space: nowrap;
   background: none;
   border: 0;

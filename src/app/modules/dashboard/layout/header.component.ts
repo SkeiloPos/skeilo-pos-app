@@ -7,8 +7,8 @@ import { LayoutService } from './layout.service';
 import { NotificationCenterService } from '../../../core/notifications/notification-center.service';
 import { summarize } from '../../../core/notifications/notification.model';
 import { PushRegistrationService } from '../../../core/notifications/push-registration.service';
-import { ToastService } from '../../../shared/feedback/toast.service';
-import { IconMiComponent } from '../../../shared/icon-mi/icon-mi.component';
+import { ToastService } from '../../../shared/molecules/feedback/toast.service';
+import { IconMiComponent } from '../../../shared/atoms/icon-mi/icon-mi.component';
 
 const ROLE_LABELS: Record<UserRole, string> = {
   [UserRole.SUPER_ADMIN]: 'Administrador',

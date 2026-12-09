@@ -7,8 +7,8 @@ import {
 import { DecimalPipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
-import { MoneyInputComponent } from '../../../shared/money-input/money-input.component';
-import { IconMiComponent } from '../../../shared/icon-mi/icon-mi.component';
+import { MoneyInputComponent } from '../../../shared/atoms/money-input/money-input.component';
+import { IconMiComponent } from '../../../shared/atoms/icon-mi/icon-mi.component';
 import { MoneyPipe } from '../../../shared/money.pipe';
 import { formatMoney } from '../../../shared/money';
 import { SuggestedPurchaseService } from '../services/suggested-purchase.service';
@@ -19,8 +19,8 @@ import {
   GenerateSuggestedPurchasesError,
   SuggestedPurchaseLine,
 } from '../interfaces/inventory.interface';
-import { ToastService } from '../../../shared/feedback/toast.service';
-import { ConfirmService } from '../../../shared/feedback/confirm.service';
+import { ToastService } from '../../../shared/molecules/feedback/toast.service';
+import { ConfirmService } from '../../../shared/molecules/feedback/confirm.service';
 
 /** Estado local de una fila (spec 158, FR-020): vive por `inventory_item_id` en un `Map`
  *  separado del array de la página actual, para sobrevivir al cambiar de página. Nace con

@@ -13,13 +13,13 @@ import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { CartOptionLine, PosTerminalStore } from '../services/pos-terminal.store';
 import { ProductSelectPosComponent } from '../components/product-select-pos.component';
-import { IconMiComponent } from '../../../shared/icon-mi/icon-mi.component';
+import { IconMiComponent } from '../../../shared/atoms/icon-mi/icon-mi.component';
 import { BillSummaryComponent } from '../components/bill-summary.component';
 import { splitVariantLabel } from '../services/menu-lookup';
 import {
   SearchableSelectComponent,
   SearchableSelectOption,
-} from '../../../shared/searchable-select/searchable-select.component';
+} from '../../../shared/molecules/searchable-select/searchable-select.component';
 import { effectivePrice } from '../../promotions/services/promotion-pricing.util';
 import { isProductSoldOut } from '../../../core/availability/availability.util';
 

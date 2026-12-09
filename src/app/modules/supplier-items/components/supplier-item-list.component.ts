@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, EventEmitter, Input, Output } from '@angular/core';
-import { IconMiComponent } from '../../../shared/icon-mi/icon-mi.component';
+import { IconMiComponent } from '../../../shared/atoms/icon-mi/icon-mi.component';
 import { SupplierItem } from '../interfaces/supplier-item.interface';
 import { SupplierItemFormMode } from './supplier-item-form.component';
 

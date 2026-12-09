@@ -17,16 +17,29 @@ import {
   ValidationErrors,
   Validators,
 } from '@angular/forms';
+import { FormsModule } from '@angular/forms';
 import { Category, CategoryForm } from '../interfaces/category.interface';
 import { CategoryService } from '../services/category.service';
-import { IconMiComponent } from '../../../shared/icon-mi/icon-mi.component';
+import { IconMiComponent } from '../../../shared/atoms/icon-mi/icon-mi.component';
 import { Presentation } from '../../presentations/interfaces/presentation.interface';
 import { PresentationService } from '../../presentations/services/presentation.service';
+import { ButtonComponent } from '../../../shared/atoms/button/button.component';
+import { InputComponent } from '../../../shared/atoms/input/input.component';
+import { TextareaComponent } from '../../../shared/atoms/textarea/textarea.component';
+import { CheckboxComponent } from '../../../shared/atoms/checkbox/checkbox.component';
 
 @Component({
   selector: 'app-category-form',
   standalone: true,
-  imports: [ReactiveFormsModule, IconMiComponent],
+  imports: [
+    ReactiveFormsModule,
+    FormsModule,
+    IconMiComponent,
+    ButtonComponent,
+    InputComponent,
+    TextareaComponent,
+    CheckboxComponent,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="fixed inset-0 bg-black/40 flex items-center justify-center z-50 p-4">
@@ -46,57 +59,31 @@ import { PresentationService } from '../../presentations/services/presentation.s
 
         <form [formGroup]="form" (ngSubmit)="onSubmit()" novalidate class="px-6 py-5 space-y-4">
           <!-- Name -->
-          <div>
-            <label class="block text-sm font-medium text-gray-700 mb-1">
-              Nombre <span class="text-red-500">*</span>
-            </label>
-            <input
-              type="text"
-              formControlName="name"
-              placeholder="Ej: Helados"
-              class="w-full px-3 py-2 border rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-400"
-              [class.border-red-400]="nameControl.invalid && nameControl.touched"
-              [class.border-gray-200]="!(nameControl.invalid && nameControl.touched)"
-            />
-            @if (nameControl.touched && nameControl.errors?.['required']) {
-              <p class="text-red-500 text-xs mt-1">El nombre es requerido</p>
-            }
-            @if (nameControl.touched && nameControl.errors?.['duplicateName']) {
-              <p class="text-red-500 text-xs mt-1">Ya existe una categoría con ese nombre</p>
-            }
-          </div>
+          <app-input
+            type="text"
+            formControlName="name"
+            label="Nombre *"
+            placeholder="Ej: Helados"
+            [invalid]="nameControl.invalid && nameControl.touched"
+            [errorMessage]="nameControl.touched ? nameErrorMessage() : undefined"
+          />
 
           <!-- Description -->
-          <div>
-            <label class="block text-sm font-medium text-gray-700 mb-1">
-              Descripción <span class="text-gray-400 font-normal">(opcional)</span>
-            </label>
-            <textarea
-              formControlName="description"
-              placeholder="Breve descripción de la categoría"
-              rows="3"
-              class="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-400 resize-none"
-            ></textarea>
-          </div>
+          <app-textarea
+            formControlName="description"
+            label="Descripción (opcional)"
+            placeholder="Breve descripción de la categoría"
+            [rows]="3"
+          />
 
           <!-- Order -->
-          <div>
-            <label class="block text-sm font-medium text-gray-700 mb-1">
-              Orden <span class="text-gray-400 font-normal">(opcional)</span>
-            </label>
-            <input
-              type="number"
-              formControlName="display_order"
-              placeholder="Automático"
-              min="0"
-              step="1"
-              class="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-400"
-            />
-            <p class="text-gray-400 text-xs mt-1">
-              Define la posición en el filtro del Menú QR: a mayor valor, aparece primero. Si se
-              deja vacío, la categoría se ubicará primero en el filtro.
-            </p>
-          </div>
+          <app-input
+            type="number"
+            formControlName="display_order"
+            label="Orden (opcional)"
+            placeholder="Automático"
+            helperText="Define la posición en el filtro del Menú QR: a mayor valor, aparece primero. Si se deja vacío, la categoría se ubicará primero en el filtro."
+          />
 
           <!-- Presentaciones asociadas (spec 083, FR-004) -->
           <div>
@@ -116,19 +103,18 @@ import { PresentationService } from '../../presentations/services/presentation.s
                 class="border border-gray-200 rounded-lg max-h-[180px] overflow-y-auto divide-y divide-gray-50"
               >
                 @for (p of presentationOptions(); track p.id) {
-                  <label class="flex items-center gap-2 px-3 py-2 text-sm hover:bg-gray-50">
-                    <input
-                      type="checkbox"
-                      [checked]="selectedPresentationIds.has(p.id)"
-                      (change)="togglePresentation(p.id)"
+                  <div class="flex items-center gap-2 px-3 py-2 text-sm hover:bg-gray-50">
+                    <app-checkbox
+                      class="flex-1"
+                      [label]="p.name"
+                      [ngModel]="selectedPresentationIds.has(p.id)"
+                      (ngModelChange)="togglePresentation(p.id)"
+                      [ngModelOptions]="{ standalone: true }"
                     />
-                    <span class="flex-1" [class.text-gray-400]="!p.active">
-                      {{ p.name }}
-                    </span>
                     @if (!p.active) {
                       <span class="text-xs text-gray-400">inactiva</span>
                     }
-                  </label>
+                  </div>
                 }
               </div>
             }
@@ -143,20 +129,8 @@ import { PresentationService } from '../../presentations/services/presentation.s
 
           <!-- Actions -->
           <div class="flex gap-3 pt-2">
-            <button
-              type="button"
-              (click)="onCancel()"
-              class="flex-1 px-4 py-2 border border-gray-200 rounded-lg text-sm font-medium text-gray-600 hover:bg-gray-50 transition-colors"
-            >
-              Cancelar
-            </button>
-            <button
-              type="submit"
-              [disabled]="categoryService.isSubmitting()"
-              class="flex-1 px-4 py-2 bg-indigo-600 text-white rounded-lg text-sm font-medium hover:bg-indigo-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
-            >
-              {{ categoryService.isSubmitting() ? 'Guardando...' : 'Guardar' }}
-            </button>
+            <app-button type="button" variant="secondary" [fullWidth]="true" (clicked)="onCancel()">Cancelar</app-button>
+            <app-button type="submit" variant="primary" [fullWidth]="true" [loading]="categoryService.isSubmitting()">Guardar</app-button>
           </div>
         </form>
       </div>
@@ -182,6 +156,15 @@ export class CategoryFormComponent implements OnChanges, OnInit {
 
   get nameControl(): AbstractControl {
     return this.form.controls.name;
+  }
+
+  /** Mismo texto exacto que ya mostraba la plantilla anterior por cada error
+   *  (`required`/`duplicateName`) — solo cambia de 2 bloques `@if` a un
+   *  único `errorMessage` de `app-input` (HU-007, specs/HU-007/spec.md R5). */
+  nameErrorMessage(): string | undefined {
+    if (this.nameControl.errors?.['required']) return 'El nombre es requerido';
+    if (this.nameControl.errors?.['duplicateName']) return 'Ya existe una categoría con ese nombre';
+    return undefined;
   }
 
   /** spec 083 (FR-004): ids seleccionados fuera del FormGroup, mismo patrón que el
@@ -237,6 +220,21 @@ export class CategoryFormComponent implements OnChanges, OnInit {
     };
   }
 
+  /**
+   * `app-input` implementa `ControlValueAccessor<string>` (HU-006a, R4 de
+   * `specs/HU-006a/spec.md`: no hace coerción numérica real, incluso con
+   * `type="number"`) — así que `display_order` llega aquí como `string`
+   * cuando el usuario escribió en el campo (como `number` solo cuando algún
+   * test lo asigna directo vía `form.setValue`). Se coerciona en este único
+   * punto, el límite real con la API (HU-007, specs/HU-007/spec.md), sin
+   * tocar el contrato de `app-input` ni el tipo declarado del `FormControl`.
+   */
+  private coerceDisplayOrder(value: number | string | null): number | null {
+    if (value === null || value === '') return null;
+    const n = Number(value);
+    return Number.isNaN(n) ? null : n;
+  }
+
   async onSubmit(): Promise<void> {
     this.form.markAllAsTouched();
     if (this.form.invalid) return;
@@ -244,7 +242,7 @@ export class CategoryFormComponent implements OnChanges, OnInit {
     const data: CategoryForm = {
       name: this.form.controls.name.value.trim(),
       description: this.form.controls.description.value.trim(),
-      display_order: this.form.controls.display_order.value,
+      display_order: this.coerceDisplayOrder(this.form.controls.display_order.value),
       presentation_ids: [...this.selectedPresentationIds],
     };
 

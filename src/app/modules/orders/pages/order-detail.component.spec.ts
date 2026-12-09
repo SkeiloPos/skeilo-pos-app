@@ -6,7 +6,7 @@ import { vi } from 'vitest';
 import { environment } from '../../../../environments/environment';
 import { OrderDetailComponent } from './order-detail.component';
 import { DiningOrder } from '../../tables/interfaces/dining.interface';
-import { ToastService } from '../../../shared/feedback/toast.service';
+import { ToastService } from '../../../shared/molecules/feedback/toast.service';
 
 const API = environment.apiBaseUrl;
 

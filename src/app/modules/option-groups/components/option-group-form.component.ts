@@ -10,8 +10,8 @@ import {
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { OptionGroup, OptionGroupForm } from '../../products/interfaces/product.interface';
 import { OptionGroupService } from '../services/option-group.service';
-import { ConfirmService } from '../../../shared/feedback/confirm.service';
-import { IconMiComponent } from '../../../shared/icon-mi/icon-mi.component';
+import { ConfirmService } from '../../../shared/molecules/feedback/confirm.service';
+import { IconMiComponent } from '../../../shared/atoms/icon-mi/icon-mi.component';
 
 @Component({
   selector: 'app-option-group-form',

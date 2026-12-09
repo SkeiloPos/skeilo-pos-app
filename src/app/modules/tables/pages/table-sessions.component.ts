@@ -12,7 +12,7 @@ import {
 import { ActivatedRoute, Router } from '@angular/router';
 import { PosTerminalStore } from '../services/pos-terminal.store';
 import { PosTablesPanelComponent } from '../components/pos-tables-panel.component';
-import { IconLucideComponent } from '../../../shared/icon-lucide/icon-lucide.component';
+import { IconLucideComponent } from '../../../shared/atoms/icon-lucide/icon-lucide.component';
 
 /**
  * Terminal POS de mesas (staff) -- diseño alineado al mockup de referencia

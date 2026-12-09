@@ -9,8 +9,8 @@ import {
 } from '@angular/forms';
 import { AuthService } from '../../../core/services/auth.service';
 import { UserRole } from '../../../core/interfaces/user.interface';
-import { PasswordInputComponent } from '../../../shared/password-input/password-input.component';
-import { ToastService } from '../../../shared/feedback/toast.service';
+import { PasswordInputComponent } from '../../../shared/atoms/password-input/password-input.component';
+import { ToastService } from '../../../shared/molecules/feedback/toast.service';
 
 /** Validator: `new_password` and `confirm_password` must match. */
 function passwordsMatch(group: AbstractControl): ValidationErrors | null {

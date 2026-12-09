@@ -4,10 +4,10 @@ import { DinerService, DinerSessionExpiredError } from '../../services/diner.ser
 import { DinerTokenStore } from '../../services/diner-token.store';
 import { DiningCartService } from '../../services/dining-cart.service';
 import { DinerPaymentMethod, PaymentMethodField } from '../../interfaces/diner.interface';
-import { IconComponent } from '../../../../shared/icon/icon.component';
+import { IconComponent } from '../../../../shared/atoms/icon/icon.component';
 import { MoneyPipe } from '../../../../shared/money.pipe';
-import { ToastService } from '../../../../shared/feedback/toast.service';
-import { ToastContainerComponent } from '../../../../shared/feedback/toast-container.component';
+import { ToastService } from '../../../../shared/molecules/feedback/toast.service';
+import { ToastContainerComponent } from '../../../../shared/molecules/feedback/toast-container.component';
 import { CheckoutStepIndicatorComponent } from './checkout-step-indicator.component';
 import { CheckoutProgressBarComponent } from './checkout-progress-bar.component';
 import { CheckoutProgressStore } from './checkout-progress.store';

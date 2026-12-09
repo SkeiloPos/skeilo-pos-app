@@ -2,7 +2,7 @@ import { Injectable, inject } from '@angular/core';
 import { Router } from '@angular/router';
 import { PlanSummaryService } from '../../modules/plan/services/plan-summary.service';
 import { ModuleAccess } from '../../modules/plan/interfaces/plan-summary.interface';
-import { ToastService } from '../../shared/feedback/toast.service';
+import { ToastService } from '../../shared/molecules/feedback/toast.service';
 import { MODULE_NOT_IN_PLAN_MESSAGE } from './module-access.messages';
 
 /**

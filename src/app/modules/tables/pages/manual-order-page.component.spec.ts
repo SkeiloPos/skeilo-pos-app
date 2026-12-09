@@ -14,7 +14,7 @@ import { MenuService } from '../../../core/services/menu.service';
 import { MenuCategory, MenuProduct } from '../../products/interfaces/product.interface';
 import { DiningSessionService } from '../services/dining-session.service';
 import { CheckoutPreview, DiningOrder } from '../interfaces/dining.interface';
-import { ConfirmService } from '../../../shared/feedback/confirm.service';
+import { ConfirmService } from '../../../shared/molecules/feedback/confirm.service';
 
 const API = environment.apiBaseUrl;
 

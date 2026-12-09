@@ -19,9 +19,9 @@ import {
   orderTypeLabel,
 } from '../order-status.util';
 import { TenantDatePipe } from '../../../shared/pipes/tenant-date.pipe';
-import { IconMiComponent } from '../../../shared/icon-mi/icon-mi.component';
+import { IconMiComponent } from '../../../shared/atoms/icon-mi/icon-mi.component';
 import { MoneyPipe } from '../../../shared/money.pipe';
-import { ToastService } from '../../../shared/feedback/toast.service';
+import { ToastService } from '../../../shared/molecules/feedback/toast.service';
 import { To12HourTimePipe } from '../pipes/to-12-hour-time.pipe';
 
 /**

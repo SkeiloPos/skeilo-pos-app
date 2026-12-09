@@ -4,8 +4,8 @@ import { firstValueFrom } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { RealtimeService } from '../realtime/realtime.service';
 import { NotificationCreatedEvent } from '../realtime/realtime-event.model';
-import { SoundService } from '../../shared/feedback/sound.service';
-import { ToastService } from '../../shared/feedback/toast.service';
+import { SoundService } from '../../shared/molecules/feedback/sound.service';
+import { ToastService } from '../../shared/molecules/feedback/toast.service';
 import { NotificationItem, NotificationListResponse } from './notification.model';
 
 const LAST_SEEN_KEY = 'pos.notifications.last_seen_id';

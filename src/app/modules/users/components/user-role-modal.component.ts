@@ -10,7 +10,7 @@ import {
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { RoleName, TenantUser } from '../interfaces/user-profile.interface';
 import { UsersService } from '../services/users.service';
-import { IconMiComponent } from '../../../shared/icon-mi/icon-mi.component';
+import { IconMiComponent } from '../../../shared/atoms/icon-mi/icon-mi.component';
 
 @Component({
   selector: 'app-user-role-modal',

@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { UserSecurityTabComponent } from './user-security-tab.component';
-import { ConfirmService } from '../../../shared/feedback/confirm.service';
+import { ConfirmService } from '../../../shared/molecules/feedback/confirm.service';
 import { TokenStorageService } from '../../../core/auth/token-storage.service';
 import { UserSecurity } from '../interfaces/admin-user.interface';
 

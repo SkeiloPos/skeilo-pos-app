@@ -118,14 +118,15 @@ describe('CategoriesPageComponent — visibilidad en el menú QR (spec 128)', ()
       (tr as HTMLElement).textContent?.includes(name),
     ) as HTMLElement;
 
-  /** El switch accesible (`role="switch"`, mismo patrón que product-form.component.ts). */
-  const qrToggle = (name: string): HTMLButtonElement =>
-    qrRow(name).querySelector('button[role="switch"]') as HTMLButtonElement;
+  /** El switch accesible (`role="switch"`), ahora `app-switch` (HU-007). */
+  const qrToggle = (name: string): HTMLInputElement =>
+    qrRow(name).querySelector('input[role="switch"]') as HTMLInputElement;
 
-  /** La etiqueta "Visible"/"Oculta en QR" vive junto al switch, no dentro de él --
-   *  `span.text-xs` la distingue del `span` interno del switch (el punto deslizante). */
+  /** La etiqueta "Visible"/"Oculta en QR" vive junto al switch, como su hermano
+   *  siguiente en el mismo contenedor (el badge "Activa"/"Inactiva" de otra
+   *  columna también usa `text-xs`, así que no basta con ese selector solo). */
   const qrLabel = (name: string): string | undefined =>
-    qrToggle(name).parentElement?.querySelector('span.text-xs')?.textContent?.trim();
+    qrRow(name).querySelector('app-switch')?.nextElementSibling?.textContent?.trim();
 
   it('la columna "Menú QR" aparece en el encabezado', () => {
     categoryService.categories.set([makeCategory()]);
@@ -137,11 +138,17 @@ describe('CategoriesPageComponent — visibilidad en el menú QR (spec 128)', ()
     expect(headers).toContain('Menú QR');
   });
 
-  it('muestra "Visible" u "Oculta en QR" según el estado de cada categoría', () => {
+  it('muestra "Visible" u "Oculta en QR" según el estado de cada categoría', async () => {
     categoryService.categories.set([
       makeCategory({ id: 'c1', name: 'Con licor', visible_en_qr: true }),
       makeCategory({ id: 'c2', name: 'Helados', visible_en_qr: false }),
     ]);
+    fixture.detectChanges();
+    // `app-switch` recibe su valor inicial vía `[ngModel]` (HU-007): `NgModel`
+    // aplica el primer `writeValue()` en un microtask (`resolvedPromise.then`),
+    // no de forma síncrona dentro de `detectChanges()` -- hay que dejarlo
+    // resolver antes de leer el DOM.
+    await fixture.whenStable();
     fixture.detectChanges();
 
     expect(qrLabel('Con licor')).toBe('Visible');
@@ -179,14 +186,18 @@ describe('CategoriesPageComponent — visibilidad en el menú QR (spec 128)', ()
 
   it('el selector de filtro ofrece "Ocultas en QR" y lo aplica (FR-011)', () => {
     fixture.detectChanges();
-    const select = fixture.nativeElement.querySelector('select') as HTMLSelectElement;
-    const options = Array.from(select.querySelectorAll('option')).map((o) => (o as HTMLOptionElement).value);
-    expect(options).toContain('hidden_qr');
+    const el = fixture.nativeElement as HTMLElement;
+    const selectButton = el.querySelector('app-select button') as HTMLButtonElement;
+    selectButton.click();
+    fixture.detectChanges();
+
+    const opciones = Array.from(el.querySelectorAll('app-select li[role="option"]'));
+    const ocultasOption = opciones.find((o) => o.textContent?.includes('Ocultas en QR')) as HTMLLIElement;
+    expect(ocultasOption).toBeTruthy();
 
     const setVisibleQrSpy = vi.spyOn(categoryService, 'setVisibleQrFilter');
     const setActiveSpy = vi.spyOn(categoryService, 'setActiveFilter');
-    select.value = 'hidden_qr';
-    select.dispatchEvent(new Event('change'));
+    ocultasOption.click();
     fixture.detectChanges();
 
     expect(setVisibleQrSpy).toHaveBeenCalledWith('hidden');

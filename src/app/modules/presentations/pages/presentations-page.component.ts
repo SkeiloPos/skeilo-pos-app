@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, OnDestroy, OnInit, inject, signal }
 import { FormsModule } from '@angular/forms';
 import { Presentation } from '../interfaces/presentation.interface';
 import { PresentationService } from '../services/presentation.service';
-import { PaginationBarComponent } from '../../../shared/pagination/pagination-bar.component';
+import { PaginationBarComponent } from '../../../shared/molecules/pagination/pagination-bar.component';
 
 @Component({
   selector: 'app-presentations-page',

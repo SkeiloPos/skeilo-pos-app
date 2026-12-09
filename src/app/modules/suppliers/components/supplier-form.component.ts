@@ -10,7 +10,7 @@ import {
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Supplier, SupplierForm } from '../interfaces/supplier.interface';
 import { SuppliersService } from '../services/suppliers.service';
-import { IconMiComponent } from '../../../shared/icon-mi/icon-mi.component';
+import { IconMiComponent } from '../../../shared/atoms/icon-mi/icon-mi.component';
 
 @Component({
   selector: 'app-supplier-form',

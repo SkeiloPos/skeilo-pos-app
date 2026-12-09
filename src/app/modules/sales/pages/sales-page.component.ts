@@ -5,7 +5,7 @@ import { SalesService } from '../services/sales.service';
 import { Sale, SaleStatus } from '../interfaces/sales.interface';
 import { TenantInfoService } from '../../../core/tenant/tenant-info.service';
 import { PrinterSettingsStore } from '../../../core/printing/printer-settings.store';
-import { PaginationBarComponent } from '../../../shared/pagination/pagination-bar.component';
+import { PaginationBarComponent } from '../../../shared/molecules/pagination/pagination-bar.component';
 import { TenantDatePipe } from '../../../shared/pipes/tenant-date.pipe';
 import {
   buildReceiptHtml,

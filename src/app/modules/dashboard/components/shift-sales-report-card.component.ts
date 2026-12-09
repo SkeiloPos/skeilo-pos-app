@@ -6,10 +6,10 @@ import { ShiftSalesReport } from '../interfaces/shift-reports.interface';
 import { formatMoney } from '../../../shared/money';
 import { TenantInfoService } from '../../../core/tenant/tenant-info.service';
 import { formatInZone } from '../../../shared/date-format.util';
-import { ChartCardComponent } from '../../../shared/charts/chart-card.component';
-import { RankedBarsChartComponent } from '../../../shared/charts/ranked-bars-chart.component';
-import { ShareBarChartComponent, ShareItem } from '../../../shared/charts/share-bar-chart.component';
-import { StatTileComponent } from '../../../shared/charts/stat-tile.component';
+import { ChartCardComponent } from '../../../shared/molecules/chart-card/chart-card.component';
+import { RankedBarsChartComponent } from '../../../shared/organisms/charts/ranked-bars-chart.component';
+import { ShareBarChartComponent, ShareItem } from '../../../shared/organisms/charts/share-bar-chart.component';
+import { StatTileComponent } from '../../../shared/molecules/stat-tile/stat-tile.component';
 
 /**
  * Reporte operativo de UN turno elegido (spec 119, US1): selector de turnos

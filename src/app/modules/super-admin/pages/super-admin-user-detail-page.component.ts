@@ -13,8 +13,8 @@ import { UserSecurityTabComponent } from '../components/user-security-tab.compon
 import { AdminUserFormComponent } from '../components/admin-user-form.component';
 import { SuspendUserModalComponent } from '../components/suspend-user-modal.component';
 import { ConfirmSensitiveActionModalComponent } from '../components/confirm-sensitive-action-modal.component';
-import { ConfirmService } from '../../../shared/feedback/confirm.service';
-import { ToastService } from '../../../shared/feedback/toast.service';
+import { ConfirmService } from '../../../shared/molecules/feedback/confirm.service';
+import { ToastService } from '../../../shared/molecules/feedback/toast.service';
 import { displayName } from '../../../shared/person-display';
 import { RetentionBlockedDetail } from '../interfaces/admin-user.interface';
 

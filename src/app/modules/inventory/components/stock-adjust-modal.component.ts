@@ -11,7 +11,7 @@ import { DecimalPipe } from '@angular/common';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { AdjustForm, InventoryItem } from '../interfaces/inventory.interface';
 import { InventoryService } from '../services/inventory.service';
-import { IconMiComponent } from '../../../shared/icon-mi/icon-mi.component';
+import { IconMiComponent } from '../../../shared/atoms/icon-mi/icon-mi.component';
 
 @Component({
   selector: 'app-stock-adjust-modal',

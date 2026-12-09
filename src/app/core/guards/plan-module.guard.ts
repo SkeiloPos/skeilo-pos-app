@@ -3,7 +3,7 @@ import { Router, type CanActivateFn } from '@angular/router';
 import { catchError, map, of } from 'rxjs';
 import { PlanSummaryService } from '../../modules/plan/services/plan-summary.service';
 import { ModuleAccess } from '../../modules/plan/interfaces/plan-summary.interface';
-import { ToastService } from '../../shared/feedback/toast.service';
+import { ToastService } from '../../shared/molecules/feedback/toast.service';
 import { MODULE_NOT_IN_PLAN_MESSAGE } from '../module-access/module-access.messages';
 
 /** Bloquea una ruta cuando el plan vigente del tenant no incluye el módulo,

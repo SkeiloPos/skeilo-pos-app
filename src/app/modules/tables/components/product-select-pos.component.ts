@@ -22,8 +22,8 @@ import {
 } from '../../products/interfaces/product.interface';
 import { normalizeText } from '../../../shared/normalize-text';
 import { DiscountInfo, discountInfo, effectivePrice, packagePrice } from '../../promotions/services/promotion-pricing.util';
-import { IconMiComponent } from '../../../shared/icon-mi/icon-mi.component';
-import { IconLucideComponent } from '../../../shared/icon-lucide/icon-lucide.component';
+import { IconMiComponent } from '../../../shared/atoms/icon-mi/icon-mi.component';
+import { IconLucideComponent } from '../../../shared/atoms/icon-lucide/icon-lucide.component';
 import { isProductSoldOut } from '../../../core/availability/availability.util';
 
 /** Una opción elegida junto con cuántas unidades de ella (spec 065). Siempre

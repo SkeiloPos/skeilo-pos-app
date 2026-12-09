@@ -3,7 +3,7 @@ import { RouterLink, RouterLinkActive } from '@angular/router';
 import { AuthService } from '../../../core/services/auth.service';
 import { NAV_ITEMS, SUPER_ADMIN_NAV_ITEMS } from '../../../core/config/navigation.config';
 import { NAV_GROUP_ORDER, NavItem } from '../../../core/interfaces/navigation.interface';
-import { IconMiComponent } from '../../../shared/icon-mi/icon-mi.component';
+import { IconMiComponent } from '../../../shared/atoms/icon-mi/icon-mi.component';
 import { TenantInfoService } from '../../../core/tenant/tenant-info.service';
 import { PlanSummaryService } from '../../plan/services/plan-summary.service';
 import { LayoutService } from './layout.service';

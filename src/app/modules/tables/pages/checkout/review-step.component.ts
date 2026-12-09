@@ -1,7 +1,7 @@
 import { Component, OnInit, inject } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { DiningCartService } from '../../services/dining-cart.service';
-import { IconComponent } from '../../../../shared/icon/icon.component';
+import { IconComponent } from '../../../../shared/atoms/icon/icon.component';
 import { MoneyPipe } from '../../../../shared/money.pipe';
 import { CheckoutStepIndicatorComponent } from './checkout-step-indicator.component';
 import { CheckoutProgressBarComponent } from './checkout-progress-bar.component';

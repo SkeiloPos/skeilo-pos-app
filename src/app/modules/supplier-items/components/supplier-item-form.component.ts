@@ -13,7 +13,7 @@ import { FormsModule } from '@angular/forms';
 import {
   SearchableSelectComponent,
   SearchableSelectOption,
-} from '../../../shared/searchable-select/searchable-select.component';
+} from '../../../shared/molecules/searchable-select/searchable-select.component';
 import { SuppliersService } from '../../suppliers/services/suppliers.service';
 import { InventoryService } from '../../inventory/services/inventory.service';
 import { UnitMeasureService } from '../../../core/services/unit-measure.service';

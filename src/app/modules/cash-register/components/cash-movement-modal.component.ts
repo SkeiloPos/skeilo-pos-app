@@ -1,8 +1,8 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { CashSessionStore } from '../services/cash-session.store';
-import { MoneyInputComponent } from '../../../shared/money-input/money-input.component';
-import { IconMiComponent } from '../../../shared/icon-mi/icon-mi.component';
+import { MoneyInputComponent } from '../../../shared/atoms/money-input/money-input.component';
+import { IconMiComponent } from '../../../shared/atoms/icon-mi/icon-mi.component';
 
 /**
  * Modal para registrar un movimiento manual (ingreso / egreso / retiro).

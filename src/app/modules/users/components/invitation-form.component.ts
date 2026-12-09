@@ -3,7 +3,7 @@ import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angula
 import { RoleName, InvitationForm } from '../interfaces/user-profile.interface';
 import { InvitationsService } from '../services/invitations.service';
 import { fullNameValidator } from '../../../shared/validators/full-name.validator';
-import { IconMiComponent } from '../../../shared/icon-mi/icon-mi.component';
+import { IconMiComponent } from '../../../shared/atoms/icon-mi/icon-mi.component';
 
 @Component({
   selector: 'app-invitation-form',

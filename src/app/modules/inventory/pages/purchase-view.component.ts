@@ -11,13 +11,13 @@ import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { SuppliersService } from '../../suppliers/services/suppliers.service';
 import { UnitMeasureService } from '../../../core/services/unit-measure.service';
-import { MoneyInputComponent } from '../../../shared/money-input/money-input.component';
-import { IconMiComponent } from '../../../shared/icon-mi/icon-mi.component';
+import { MoneyInputComponent } from '../../../shared/atoms/money-input/money-input.component';
+import { IconMiComponent } from '../../../shared/atoms/icon-mi/icon-mi.component';
 import { Purchase, PurchaseForm, PurchaseLineForm } from '../interfaces/inventory.interface';
 import { InventoryService } from '../services/inventory.service';
 import { SupplierItemsService } from '../../supplier-items/services/supplier-items.service';
 import { SupplierItem } from '../../supplier-items/interfaces/supplier-item.interface';
-import { ToastService } from '../../../shared/feedback/toast.service';
+import { ToastService } from '../../../shared/molecules/feedback/toast.service';
 import { normalizeText } from '../../../shared/normalize-text';
 
 /** Una línea en construcción: igual a `PurchaseLineForm` más el nombre/código/unidad del

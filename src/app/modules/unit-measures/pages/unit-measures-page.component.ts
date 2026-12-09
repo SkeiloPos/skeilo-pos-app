@@ -7,9 +7,9 @@ import { UnitMeasureGroupService } from '../../../core/services/unit-measure-gro
 import { TenantInfoService } from '../../../core/tenant/tenant-info.service';
 import { AuthService } from '../../../core/services/auth.service';
 import { UserRole } from '../../../core/interfaces/user.interface';
-import { ConfirmService } from '../../../shared/feedback/confirm.service';
-import { ToastService } from '../../../shared/feedback/toast.service';
-import { IconMiComponent } from '../../../shared/icon-mi/icon-mi.component';
+import { ConfirmService } from '../../../shared/molecules/feedback/confirm.service';
+import { ToastService } from '../../../shared/molecules/feedback/toast.service';
+import { IconMiComponent } from '../../../shared/atoms/icon-mi/icon-mi.component';
 import { UnitMeasureFormComponent } from '../components/unit-measure-form.component';
 import { UnitMeasureGroupFormComponent } from '../components/unit-measure-group-form.component';
 

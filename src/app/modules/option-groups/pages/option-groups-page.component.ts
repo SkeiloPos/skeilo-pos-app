@@ -13,13 +13,13 @@ import { Option, OptionGroup } from '../../products/interfaces/product.interface
 import { InventoryService } from '../../inventory/services/inventory.service';
 import { buildUnitLookup } from '../../inventory/services/unit-lookup';
 import { UnitMeasureService } from '../../../core/services/unit-measure.service';
-import { ConfirmService } from '../../../shared/feedback/confirm.service';
-import { ToastService } from '../../../shared/feedback/toast.service';
+import { ConfirmService } from '../../../shared/molecules/feedback/confirm.service';
+import { ToastService } from '../../../shared/molecules/feedback/toast.service';
 import { PlanSummaryService } from '../../plan/services/plan-summary.service';
 import { OptionGroupService } from '../services/option-group.service';
 import { OptionGroupFormComponent } from '../components/option-group-form.component';
 import { OptionFormComponent } from '../components/option-form.component';
-import { IconMiComponent } from '../../../shared/icon-mi/icon-mi.component';
+import { IconMiComponent } from '../../../shared/atoms/icon-mi/icon-mi.component';
 
 @Component({
   selector: 'app-option-groups-page',

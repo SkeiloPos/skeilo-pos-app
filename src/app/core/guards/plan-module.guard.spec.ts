@@ -5,7 +5,7 @@ import { vi } from 'vitest';
 import { planModuleGuard } from './plan-module.guard';
 import { PlanSummaryService } from '../../modules/plan/services/plan-summary.service';
 import { PlanSummary } from '../../modules/plan/interfaces/plan-summary.interface';
-import { ToastService } from '../../shared/feedback/toast.service';
+import { ToastService } from '../../shared/molecules/feedback/toast.service';
 import { MODULE_NOT_IN_PLAN_MESSAGE } from '../module-access/module-access.messages';
 
 function makeSummary(partial: Partial<PlanSummary> = {}): PlanSummary {

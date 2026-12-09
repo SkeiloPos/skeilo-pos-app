@@ -24,7 +24,7 @@ import {
 } from '../../products/interfaces/product.interface';
 import { normalizeText } from '../../../shared/normalize-text';
 import { DiscountInfo, discountInfo, effectivePrice, packagePrice } from '../../promotions/services/promotion-pricing.util';
-import { IconComponent } from '../../../shared/icon/icon.component';
+import { IconComponent } from '../../../shared/atoms/icon/icon.component';
 import { CdkTrapFocus } from '@angular/cdk/a11y';
 import { isProductSoldOut } from '../../../core/availability/availability.util';
 

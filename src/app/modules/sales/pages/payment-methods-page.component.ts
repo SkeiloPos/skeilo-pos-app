@@ -8,7 +8,7 @@ import {
   PaymentMethod,
   PaymentMethodType,
 } from '../interfaces/sales.interface';
-import { IconMiComponent } from '../../../shared/icon-mi/icon-mi.component';
+import { IconMiComponent } from '../../../shared/atoms/icon-mi/icon-mi.component';
 
 /** Clasificaciones que entiende el arqueo de caja (solo para el ícono/label). */
 const TYPES: { value: PaymentMethodType; label: string; icon: string }[] = [

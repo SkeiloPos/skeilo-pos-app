@@ -3,15 +3,15 @@ import { RouterLink } from '@angular/router';
 import { ReportsService } from '../services/reports.service';
 import { ReportPeriod, TopProduct } from '../interfaces/reports.interface';
 import { formatMoney } from '../../../shared/money';
-import { BarsChartComponent } from '../../../shared/charts/bars-chart.component';
-import { ChartCardComponent } from '../../../shared/charts/chart-card.component';
-import { RankedBarsChartComponent } from '../../../shared/charts/ranked-bars-chart.component';
+import { BarsChartComponent } from '../../../shared/organisms/charts/bars-chart.component';
+import { ChartCardComponent } from '../../../shared/molecules/chart-card/chart-card.component';
+import { RankedBarsChartComponent } from '../../../shared/organisms/charts/ranked-bars-chart.component';
 import {
   ShareBarChartComponent,
   ShareItem,
-} from '../../../shared/charts/share-bar-chart.component';
-import { StatTileComponent } from '../../../shared/charts/stat-tile.component';
-import { IconMiComponent } from '../../../shared/icon-mi/icon-mi.component';
+} from '../../../shared/organisms/charts/share-bar-chart.component';
+import { StatTileComponent } from '../../../shared/molecules/stat-tile/stat-tile.component';
+import { IconMiComponent } from '../../../shared/atoms/icon-mi/icon-mi.component';
 
 const MESES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
 const DIAS = ['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb'];

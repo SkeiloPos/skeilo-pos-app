@@ -10,8 +10,8 @@ import {
   SupplierItemFormComponent,
 } from '../../supplier-items/components/supplier-item-form.component';
 import { SupplierItemListComponent } from '../../supplier-items/components/supplier-item-list.component';
-import { ToastService } from '../../../shared/feedback/toast.service';
-import { IconMiComponent } from '../../../shared/icon-mi/icon-mi.component';
+import { ToastService } from '../../../shared/molecules/feedback/toast.service';
+import { IconMiComponent } from '../../../shared/atoms/icon-mi/icon-mi.component';
 
 /**
  * Detalle de insumo (spec 106): pestaña "Proveedores" -- a quién se le puede pedir este

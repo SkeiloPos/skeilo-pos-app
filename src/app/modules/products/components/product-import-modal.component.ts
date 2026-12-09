@@ -1,11 +1,14 @@
 import { ChangeDetectionStrategy, Component, EventEmitter, OnDestroy, OnInit, Output, inject, signal } from '@angular/core';
+import { FormsModule } from '@angular/forms';
 import { HttpErrorResponse } from '@angular/common/http';
 import { ApiErrorBody } from '../../../core/auth/auth.models';
 import { ProductImportJob } from '../interfaces/product.interface';
 import { ProductService } from '../services/product.service';
-import { ToastService } from '../../../shared/feedback/toast.service';
-import { IconMiComponent } from '../../../shared/icon-mi/icon-mi.component';
+import { ToastService } from '../../../shared/molecules/feedback/toast.service';
+import { IconMiComponent } from '../../../shared/atoms/icon-mi/icon-mi.component';
 import { startVisibleInterval, VisibleInterval } from '../../../core/realtime/visible-interval';
+import { ButtonComponent } from '../../../shared/atoms/button/button.component';
+import { UploadFieldComponent } from '../../../shared/atoms/upload-field/upload-field.component';
 
 /**
  * Modal de importación masiva de la carta (spec 143; fusión de hojas
@@ -24,7 +27,7 @@ import { startVisibleInterval, VisibleInterval } from '../../../core/realtime/vi
 @Component({
   selector: 'app-product-import-modal',
   standalone: true,
-  imports: [IconMiComponent],
+  imports: [FormsModule, IconMiComponent, ButtonComponent, UploadFieldComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="fixed inset-0 bg-black/40 z-50 flex items-center justify-center p-4">
@@ -45,21 +48,22 @@ import { startVisibleInterval, VisibleInterval } from '../../../core/realtime/vi
               plantilla) para crear o actualizar productos, presentaciones, receta y adiciones de
               forma masiva.
             </p>
-            <input #fileInput type="file" accept=".xlsx"
-              class="w-full text-sm border border-gray-300 rounded-xl px-3 py-2"
-              (change)="onFileSelected($event)">
-            @if (error()) {
-              <p class="text-red-600 text-sm">{{ error() }}</p>
-            }
+            <app-upload-field
+              accept=".xlsx"
+              [ngModel]="selectedFile()"
+              (ngModelChange)="onFileSelected($event)"
+              [errorMessage]="error() ?? undefined"
+            />
             <div class="flex gap-3 pt-2">
-              <button type="button" (click)="onClose()"
-                class="flex-1 py-2.5 border border-gray-300 rounded-xl text-sm font-medium text-gray-700 hover:bg-gray-50 transition-colors">
-                Cerrar
-              </button>
-              <button type="button" (click)="upload()" [disabled]="!selectedFile() || uploading()"
-                class="flex-1 py-2.5 bg-indigo-600 text-white rounded-xl text-sm font-semibold hover:bg-indigo-700 disabled:opacity-40 transition-colors">
-                {{ uploading() ? 'Subiendo...' : 'Importar' }}
-              </button>
+              <app-button type="button" variant="secondary" [fullWidth]="true" (clicked)="onClose()">Cerrar</app-button>
+              <app-button
+                type="button"
+                variant="primary"
+                [fullWidth]="true"
+                [disabled]="!selectedFile()"
+                [loading]="uploading()"
+                (clicked)="upload()"
+              >Importar</app-button>
             </div>
           }
 
@@ -93,17 +97,17 @@ import { startVisibleInterval, VisibleInterval } from '../../../core/realtime/vi
                 </div>
               </div>
               @if (current.has_errors) {
-                <button type="button" (click)="downloadErrors(current)"
-                  class="w-full mt-2 py-2 border border-gray-300 rounded-lg text-sm font-medium text-gray-700 hover:bg-gray-100 transition-colors flex items-center justify-center gap-2">
-                  <app-mi-icon name="download" [size]="16" />
-                  Descargar reporte de errores
-                </button>
+                <app-button
+                  type="button"
+                  variant="secondary"
+                  icon="download"
+                  [fullWidth]="true"
+                  class="mt-2 block"
+                  (clicked)="downloadErrors(current)"
+                >Descargar reporte de errores</app-button>
               }
             </div>
-            <button type="button" (click)="reset()"
-              class="w-full py-2.5 bg-indigo-600 text-white rounded-xl text-sm font-semibold hover:bg-indigo-700 transition-colors">
-              Importar otro archivo
-            </button>
+            <app-button type="button" variant="primary" [fullWidth]="true" (clicked)="reset()">Importar otro archivo</app-button>
           }
         </div>
       </div>
@@ -138,9 +142,8 @@ export class ProductImportModalComponent implements OnInit, OnDestroy {
     this.polling?.stop();
   }
 
-  onFileSelected(event: Event): void {
-    const input = event.target as HTMLInputElement;
-    this.selectedFile.set(input.files?.[0] ?? null);
+  onFileSelected(file: File | null): void {
+    this.selectedFile.set(file);
     this.error.set(null);
   }
 

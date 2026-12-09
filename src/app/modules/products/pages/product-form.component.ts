@@ -24,7 +24,7 @@ import { InventoryService } from '../../inventory/services/inventory.service';
 import { buildUnitLookup, formatQuantity } from '../../inventory/services/unit-lookup';
 import { OptionGroupService } from '../../option-groups/services/option-group.service';
 import { UnitMeasureService } from '../../../core/services/unit-measure.service';
-import { ConfirmService } from '../../../shared/feedback/confirm.service';
+import { ConfirmService } from '../../../shared/molecules/feedback/confirm.service';
 import { PlanSummaryService } from '../../plan/services/plan-summary.service';
 import { PresentationService } from '../../presentations/services/presentation.service';
 import {
@@ -41,9 +41,9 @@ import {
   VariantOptionGroupDraft,
 } from '../interfaces/product.interface';
 import { ProductService } from '../services/product.service';
-import { SearchableSelectComponent } from '../../../shared/searchable-select/searchable-select.component';
-import { MoneyInputComponent } from '../../../shared/money-input/money-input.component';
-import { IconMiComponent } from '../../../shared/icon-mi/icon-mi.component';
+import { SearchableSelectComponent } from '../../../shared/molecules/searchable-select/searchable-select.component';
+import { MoneyInputComponent } from '../../../shared/atoms/money-input/money-input.component';
+import { IconMiComponent } from '../../../shared/atoms/icon-mi/icon-mi.component';
 
 /** Una fila del desglose: qué pasa si el cliente elige esta opción. */
 interface SlotBreakdownRow {

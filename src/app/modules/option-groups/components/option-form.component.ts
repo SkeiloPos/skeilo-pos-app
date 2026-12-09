@@ -18,9 +18,9 @@ import { UnitMeasureService } from '../../../core/services/unit-measure.service'
 import { PlanSummaryService } from '../../plan/services/plan-summary.service';
 import { Option, OptionForm, OptionGroup } from '../../products/interfaces/product.interface';
 import { OptionGroupService } from '../services/option-group.service';
-import { SearchableSelectComponent } from '../../../shared/searchable-select/searchable-select.component';
-import { MoneyInputComponent } from '../../../shared/money-input/money-input.component';
-import { IconMiComponent } from '../../../shared/icon-mi/icon-mi.component';
+import { SearchableSelectComponent } from '../../../shared/molecules/searchable-select/searchable-select.component';
+import { MoneyInputComponent } from '../../../shared/atoms/money-input/money-input.component';
+import { IconMiComponent } from '../../../shared/atoms/icon-mi/icon-mi.component';
 
 @Component({
   selector: 'app-option-form',

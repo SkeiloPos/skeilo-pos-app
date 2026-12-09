@@ -7,7 +7,7 @@ import { CheckoutProgressStore } from './checkout-progress.store';
 import { DinerService } from '../../services/diner.service';
 import { DinerTokenStore } from '../../services/diner-token.store';
 import { CartLine, DiningCartService } from '../../services/dining-cart.service';
-import { ToastService } from '../../../../shared/feedback/toast.service';
+import { ToastService } from '../../../../shared/molecules/feedback/toast.service';
 import { DinerPaymentMethod, PaymentMethodField } from '../../interfaces/diner.interface';
 import { simulateTranslation } from '../../../../testing/simulate-translation';
 
