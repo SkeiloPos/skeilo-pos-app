@@ -14,6 +14,11 @@ export const DEFAULT_PAGE_SIZES = [10, 20, 50, 100];
  * (p. ej. 100 con pocos ítems) el bloque entero se desmontaba y el selector
  * desaparecía sin forma de volver a bajarlo. Ver inventario/ventas, donde ese bug
  * vivía duplicado.
+ *
+ * Los botones anterior/siguiente ganaron `focus-visible:ring-2` en HU-005e
+ * (specs/HU-005e/spec.md R3): antes no tenían estilo de foco propio, solo el
+ * outline por defecto del navegador. Es `focus-visible`, no `focus`, para
+ * que el anillo no aparezca también al hacer clic con mouse (sí tienen hover).
  */
 @Component({
   selector: 'app-pagination-bar',
@@ -29,7 +34,7 @@ export const DEFAULT_PAGE_SIZES = [10, 20, 50, 100];
             [ngModel]="size"
             (ngModelChange)="sizeChange.emit($event)"
             [disabled]="loading"
-            class="border border-gray-200 rounded-lg px-2 py-1 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-indigo-400"
+            class="border border-gray-200 rounded-lg px-2 py-1 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
           >
             @for (s of pageSizes; track s) {
               <option [ngValue]="s">{{ s }}</option>
@@ -48,7 +53,7 @@ export const DEFAULT_PAGE_SIZES = [10, 20, 50, 100];
                 [disabled]="page <= 1 || loading"
                 aria-label="Página anterior"
                 title="Página anterior"
-                class="w-8 h-8 flex items-center justify-center rounded-lg border border-gray-200 text-gray-600 hover:bg-gray-50 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+                class="w-8 h-8 flex items-center justify-center rounded-lg border border-gray-200 text-gray-600 hover:bg-gray-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
               >
                 <app-mi-icon name="chevron_left" [size]="18" />
               </button>
@@ -58,7 +63,7 @@ export const DEFAULT_PAGE_SIZES = [10, 20, 50, 100];
                 [disabled]="page >= totalPages || loading"
                 aria-label="Página siguiente"
                 title="Página siguiente"
-                class="w-8 h-8 flex items-center justify-center rounded-lg border border-gray-200 text-gray-600 hover:bg-gray-50 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+                class="w-8 h-8 flex items-center justify-center rounded-lg border border-gray-200 text-gray-600 hover:bg-gray-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
               >
                 <app-mi-icon name="chevron_right" [size]="18" />
               </button>

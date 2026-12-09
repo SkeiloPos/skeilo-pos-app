@@ -26,6 +26,11 @@ const SIGNIFICANT_RE = /[\d,]/;
  * `FormControl`/`ngModel` que lo envuelve es siempre un `number | null`
  * limpio, nunca la cadena formateada.
  *
+ * El anillo de foco (`focus:ring-2 focus:ring-indigo-500`) se agregó en
+ * HU-005e (specs/HU-005e/spec.md R2): antes de esa historia, el campo
+ * suprimía el outline nativo (`focus:outline-none`) sin ningún reemplazo
+ * visual al enfocarlo con teclado.
+ *
  * `decimals` (por defecto `0`, igual que `formatMoney`, que redondea a peso
  * entero) habilita centavos para los campos que ya los admiten hoy (precio
  * extra de opción, costo unitario, precio de plan).
@@ -46,7 +51,7 @@ const SIGNIFICANT_RE = /[\d,]/;
       [disabled]="disabled()"
       (input)="onInput($event)"
       (blur)="onTouched(); blurred.emit()"
-      class="w-full focus:outline-none transition placeholder-gray-400 text-gray-900 disabled:bg-gray-50 disabled:text-gray-400"
+      class="w-full focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition placeholder-gray-400 text-gray-900 disabled:bg-gray-50 disabled:text-gray-400"
       [ngClass]="[sizeClass, borderClass()]"
     />
   `,
@@ -78,7 +83,7 @@ export class MoneyInputComponent implements ControlValueAccessor, AfterViewInit 
 
   borderClass(): string {
     if (!this.bordered) return '';
-    const base = 'border focus:ring-2 focus:ring-indigo-400 focus:border-transparent';
+    const base = 'border focus:ring-2 focus:ring-indigo-500 focus:border-transparent';
     return this.invalid ? `${base} border-red-400` : `${base} border-gray-200`;
   }
 

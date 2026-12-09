@@ -36,7 +36,7 @@ import { IconMiComponent } from '../icon-mi/icon-mi.component';
         [disabled]="disabled()"
         (input)="onInput($event)"
         (blur)="onTouched()"
-        class="w-full border focus:outline-none focus:ring-2 focus:ring-indigo-400 focus:border-transparent transition placeholder-gray-400 text-gray-900 pr-10 disabled:bg-gray-50 disabled:text-gray-400"
+        class="w-full border focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition placeholder-gray-400 text-gray-900 pr-10 disabled:bg-gray-50 disabled:text-gray-400"
         [class]="sizeClass"
         [class.border-red-400]="invalid"
         [class.border-gray-200]="!invalid"

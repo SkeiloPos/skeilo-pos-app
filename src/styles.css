@@ -768,7 +768,15 @@ html, body {
   --terminal-color-success-soft: var(--color-success-soft);
   --terminal-color-warning: var(--color-warning);
   --terminal-color-warning-soft: var(--color-warning-soft);
-  --terminal-color-error: var(--color-error);
+  /* Excepción de contraste (HU-005f, specs/HU-005f/spec.md): #f43f5e
+     (--color-error del token central, oscuro) mide 3.98:1 como texto sobre
+     --terminal-color-surface (#1E293B) -- confirmado con cálculo WCAG, por
+     debajo del 4.5:1 de AA para texto normal. Se usa como `color:` real en
+     `manual-order-page`/`pos-checkout-panel` a 11-13px. Mismo rojo más claro
+     (rose-400, 5.44:1) que ya usaba `.panel-theme[data-theme='dark']` para
+     este mismo problema, antes de HU-005a -- no es un alias al token
+     central, es la misma excepción deliberada aplicada aquí también. */
+  --terminal-color-error: #fb7185;
   --terminal-color-error-active: var(--color-error-active);
   --terminal-color-error-soft: var(--color-error-soft);
   --terminal-color-info: var(--color-info);
@@ -855,7 +863,15 @@ html, body {
   --aj-color-success-soft: var(--color-success-soft);
   --aj-color-warning: var(--color-warning);
   --aj-color-warning-soft: var(--color-warning-soft);
-  --aj-color-error: var(--color-error);
+  /* Excepción de contraste (HU-005f, specs/HU-005f/spec.md): #f43f5e
+     (--color-error del token central, oscuro) mide 3.98:1 como texto sobre
+     --aj-color-surface (#1E293B) -- confirmado con cálculo WCAG, por debajo
+     del 4.5:1 de AA para texto normal. Se usa como `color:` real en los
+     mensajes de `.aj-*`. Mismo rojo más claro (rose-400, 5.44:1) que ya
+     usaba `.panel-theme[data-theme='dark']` para este mismo problema, antes
+     de HU-005a -- no es un alias al token central, es la misma excepción
+     deliberada aplicada aquí también. */
+  --aj-color-error: #fb7185;
   --aj-color-error-active: var(--color-error-active);
   --aj-color-error-soft: var(--color-error-soft);
   --aj-shadow-dropdown: var(--shadow-dropdown);
