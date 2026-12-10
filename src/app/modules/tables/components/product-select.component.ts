@@ -110,7 +110,7 @@ export interface ProductSelection {
           <div class="min-w-0 flex-1 pr-9">
             <h1 class="font-sora text-xl font-bold text-gray-900 tracking-tight leading-tight">{{ product.name }}</h1>
             @if (product.description) {
-              <p class="text-sm text-gray-500 mt-1 leading-snug line-clamp-2">{{ product.description }}</p>
+              <p class="text-sm text-gray-500 mt-1 leading-snug">{{ product.description }}</p>
             }
             <!-- spec 081 (FR-015, corregido tras probar en un entorno real): en cuanto la
                  cantidad configurada satisface el mínimo de la regla vigente, el precio deja
