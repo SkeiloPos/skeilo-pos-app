@@ -158,8 +158,9 @@ interface SlotBreakdown {
               @if (!draft().hasSizes && activeVariant(); as av) {
                 <div>
                   <label class="block text-xs font-semibold text-gray-500 uppercase tracking-wide mb-1">Precio *</label>
-                  <div class="flex items-center gap-1.5 border border-gray-300 rounded-xl px-3 py-2 w-36">
-                    <span class="text-gray-400 text-sm">$</span>
+                  <div class="flex items-center gap-1.5 h-10 px-3 w-36 bg-[var(--color-surface-card)] border border-[var(--color-border-strong)] focus-within:ring-2 focus-within:ring-indigo-500 focus-within:border-transparent transition"
+                    style="border-radius: var(--radius-md)">
+                    <span class="text-[var(--color-text-muted)] text-sm">$</span>
                     <app-money-input [ngModel]="av.price"
                       (ngModelChange)="setVariantField(av.localId, 'price', $event ?? 0)"
                       [bordered]="false" sizeClass="text-sm" />
@@ -258,8 +259,9 @@ interface SlotBreakdown {
                         (click)="$event.stopPropagation()"
                         [placeholder]="variantNamePlaceholder(v)" size="sm" />
                     </div>
-                    <div class="flex items-center gap-1 border border-gray-200 rounded-lg px-2 py-1 bg-white">
-                      <span class="text-gray-400 text-sm">$</span>
+                    <div class="flex items-center gap-1 h-8 px-2 bg-[var(--color-surface-card)] border border-[var(--color-border-strong)] focus-within:ring-2 focus-within:ring-indigo-500 focus-within:border-transparent transition"
+                      style="border-radius: var(--radius-md)">
+                      <span class="text-[var(--color-text-muted)] text-sm">$</span>
                       <app-money-input [ngModel]="v.price"
                         (ngModelChange)="setVariantField(v.localId, 'price', $event ?? 0)"
                         [bordered]="false" sizeClass="text-sm" />
