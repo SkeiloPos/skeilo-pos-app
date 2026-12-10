@@ -53,10 +53,12 @@ export interface ProductSelection {
 
 /**
  * Rediseño del selector de producto para el pedido manual del cajero
- * (design/nueva-orden.html, modal `optOn`): encabezado con ícono genérico
- * (sin foto), presentación en cuadrícula de tarjetas en vez de lista con
- * radio, y sin "Instrucciones especiales" -- el cajero no las usa en este
- * flujo. Conserva el stepper de cantidad.
+ * (design/nueva-orden.html, modal `optOn`): encabezado con foto real del
+ * producto si la tiene (ícono genérico si no) y descripción si la trae (a
+ * pedido del usuario -- el mockup original no la mostraba), presentación en
+ * cuadrícula de tarjetas en vez de lista con radio, y sin "Instrucciones
+ * especiales" -- el cajero no las usa en este flujo. Conserva el stepper de
+ * cantidad.
  *
  * Es un componente nuevo y no un reskin de `ProductSelectComponent`
  * (`app-product-select`) a propósito: ese sigue sirviendo sin cambios al
@@ -71,13 +73,21 @@ export interface ProductSelection {
   template: `
     <div class="fixed inset-0 bg-black/40 flex items-end sm:items-center justify-center z-50 sm:p-4">
       <div class="bg-white rounded-t-3xl sm:rounded-2xl shadow-2xl w-full sm:max-w-md max-h-[94vh] flex flex-col overflow-hidden">
-        <!-- Header: caja con ícono + título + cerrar (sin foto de producto, sin precio). -->
-        <header class="flex items-center gap-3 px-5 pt-4 pb-3 shrink-0">
-          <span class="w-11 h-11 shrink-0 rounded-[10px] bg-[var(--terminal-color-primary-soft,#f5f3ff)] text-[var(--terminal-color-primary-active,#6d28d9)] flex items-center justify-center">
-            <app-mi-icon name="image-off" [size]="24" />
+        <!-- Header: foto real si el producto tiene (ícono genérico si no),
+             título, descripción (si la trae) y cerrar. -->
+        <header class="flex items-start gap-3 px-5 pt-4 pb-3 shrink-0">
+          <span class="relative w-14 h-14 shrink-0 rounded-[10px] overflow-hidden bg-[var(--terminal-color-primary-soft,#f5f3ff)] text-[var(--terminal-color-primary-active,#6d28d9)] flex items-center justify-center">
+            @if (product.image_url) {
+              <img [src]="product.image_url" [alt]="product.name" class="w-full h-full object-cover" />
+            } @else {
+              <app-mi-icon name="image-off" [size]="24" />
+            }
           </span>
           <span class="flex-1 min-w-0">
             <h1 class="text-xl font-bold text-gray-900 tracking-tight truncate">{{ product.name }}</h1>
+            @if (product.description) {
+              <p class="mt-0.5 text-sm text-gray-500 line-clamp-2">{{ product.description }}</p>
+            }
             @if (hasPromotion()) {
               <span class="mt-1 inline-flex items-center gap-1 text-[11px] font-bold px-1.5 py-0.5 rounded-full bg-[var(--terminal-color-primary-soft,#ede9fe)] text-[var(--terminal-color-primary-active,#6d28d9)]">
                 <app-lucide-icon name="percent" [size]="10" />
