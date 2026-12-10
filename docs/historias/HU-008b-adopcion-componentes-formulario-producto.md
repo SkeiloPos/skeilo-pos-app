@@ -24,18 +24,20 @@ aplica la regla de crear test de caracterización primero (CLAUDE.md), solo mant
 
 - Input "Nombre" → `app-input`.
 - Textarea "Descripción" → `app-textarea`.
-- El botón "Cambiar imagen" (input file oculto) → `app-upload-field`; "Cancelar imagen" →
-  `app-button`.
+- Input de nombre de variante (en la tabla de tamaños) → `app-input`.
 - Switches "Tiene tamaños", "Maneja inventario", "Producto activo", "Es una adición", "Visible
   en menú QR" → `app-switch`.
 - Inputs numéricos de cantidad/min/max en insumos fijos y sabores a elegir → `app-input
   type="number"`, con la misma coerción a `number` en el límite de salida que ya usa HU-007 R9
   para "Orden" (el `ControlValueAccessor` de `app-input` es de `string`).
-- Botones de texto fijo (Agregar tamaño/insumo/sabores, Inventario, Eliminar, Restaurar,
-  Cancelar, Guardar producto) → `app-button`.
+- Botones de texto fijo (Agregar tamaño/insumo/sabores, Inventario, Eliminar, Copiar insumos,
+  Restaurar, Cancelar, Guardar producto) → `app-button`.
 
 **Fuera de alcance en este archivo** (mismo criterio que HU-007/HU-008):
 
+- La imagen del producto (miniatura 140×140 + "Cambiar imagen" + "Cancelar imagen"): decisión
+  del usuario tras comparar con `app-upload-field` (zona de drag-and-drop completa que
+  reemplazaría la miniatura, no solo el input oculto).
 - Botones de solo ícono (quitar variante/insumo/grupo/topping, ir a inventario en la fila).
 - El selector segmentado "Tipo de preparación" (Preparado/Empacado): es un control de 2 botones
   con `role="radio"` pero estilo de píldora rellena, no el de `app-radio` (círculo + etiqueta) —
@@ -63,5 +65,7 @@ Escenario: Caso de error — cantidad de insumo inválida
 
 ## Estado
 
-**Pendiente.** Sin empezar — spec creada y resuelta en `specs/HU-008b/spec.md`, lista para
-implementar.
+**Completada.** Build limpio y `product-form.component.spec.ts` en verde (76/76). Suite
+completa: 82 tests fallidos sin cambios (línea base preexistente, ninguno en este archivo —
+ver `specs/HU-008b/spec.md` §6/§7). Cierra la adopción de HU-006 en `modules/products` junto
+con [HU-008](./HU-008-adopcion-componentes-carta-menu.md) (1/2).

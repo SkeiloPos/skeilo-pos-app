@@ -156,8 +156,10 @@ describe('ProductFormComponent', () => {
   afterEach(() => http.verify());
   beforeEach(() => planSummary.set(makeSummary({})));
 
-  const switchButton = (): HTMLButtonElement =>
-    fixture.nativeElement.querySelector('button[role="switch"][title*="descuenta insumos"]');
+  // HU-008b: ya no es un <button role="switch"> nativo, sino app-switch (biblioteca de
+  // componentes); el título dinámico queda en el host del componente, no en su <input> interno.
+  const switchButton = (): HTMLInputElement =>
+    fixture.nativeElement.querySelector('app-switch[title*="descuenta insumos"] input[role="switch"]');
 
   const text = (): string => fixture.nativeElement.textContent as string;
 
@@ -1778,15 +1780,12 @@ describe('ProductFormComponent', () => {
 
   // ── Spec 129: adiciones a nivel de producto ─────────────────────────────
 
-  const isToppingSwitch = (): HTMLButtonElement | null =>
-    (Array.from(fixture.nativeElement.querySelectorAll('button')) as HTMLButtonElement[]).find(
-      (b) => b.getAttribute('title')?.includes('adición de otros productos'),
-    ) ?? null;
+  // HU-008b: mismo motivo que switchButton() — app-switch, no <button> nativo.
+  const isToppingSwitch = (): HTMLInputElement | null =>
+    fixture.nativeElement.querySelector('app-switch[title*="adición de otros productos"] input[role="switch"]');
 
-  const visibleEnQrSwitch = (): HTMLButtonElement | null =>
-    (Array.from(fixture.nativeElement.querySelectorAll('button')) as HTMLButtonElement[]).find(
-      (b) => b.getAttribute('title')?.includes('Apágalo para ocultar'),
-    ) ?? null;
+  const visibleEnQrSwitch = (): HTMLInputElement | null =>
+    fixture.nativeElement.querySelector('app-switch[title*="Apágalo para ocultar"] input[role="switch"]');
 
   it('un producto nuevo abre con "Es una adición" y "Visible en menú QR" en sus defaults (false/true)', async () => {
     await createNew();
@@ -1801,6 +1800,15 @@ describe('ProductFormComponent', () => {
     component.setField('name', 'Gomitas');
     component.setField('category_id', 'c1');
     component.toggleIsTopping();
+    fixture.detectChanges();
+    // HU-008b: app-switch (ControlValueAccessor vía NgModel) resuelve su writeValue()
+    // en un microtask (resolvedPromise.then()), no síncrono dentro de detectChanges()
+    // — mismo ajuste ya documentado en specs/HU-007/spec.md para este patrón.
+    await fixture.whenStable();
+    // El ngOnChanges de NgModel aplica writeValue() en un microtask propio
+    // (resolvedPromise.then()) y solo marca la vista para revisión -- hace falta un
+    // detectChanges() más, después de resolverse, para que se pinte (mismo patrón que
+    // specs/HU-007/spec.md documenta para este componente, un paso más estricto aquí).
     fixture.detectChanges();
 
     expect(isToppingSwitch()?.getAttribute('aria-checked')).toBe('true');
@@ -1834,6 +1842,8 @@ describe('ProductFormComponent', () => {
     await createNew();
     expect(visibleEnQrSwitch()?.getAttribute('aria-checked')).toBe('true');
     component.toggleVisibleEnQr();
+    fixture.detectChanges();
+    await fixture.whenStable();
     fixture.detectChanges();
     expect(visibleEnQrSwitch()?.getAttribute('aria-checked')).toBe('false');
   });

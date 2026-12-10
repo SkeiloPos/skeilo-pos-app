@@ -23,12 +23,14 @@ dejen de existir (igual que la sección 5 de `specs/HU-007/spec.md`).
 - "Tipo de preparación" (2 botones `role="radio"` en píldora rellena) → **fuera de alcance**, ver
   sección 5.
 
-**Imagen:**
-- El `<label>` + `<input type="file" accept="image/*" class="hidden">` → `app-upload-field`
-  `accept="image/*"`, con `[ngModel]`/`(ngModelChange)` — `onImageSelected` cambia de firma
-  (`Event` → `File | null`), mismo ajuste que `onFileSelected` en
-  `product-import-modal.component.ts` (HU-008 1/2, sección 2).
-- "Cancelar imagen" (texto solo, sin borde) → `app-button` `variant="ghost"` `size="sm"`.
+**Imagen: fuera de alcance (corrección tras revisar el markup real).** El `<label>` +
+`<input type="file">` oculto conviven con una miniatura 140×140 de la imagen actual — a
+diferencia del modal de importación (HU-008 1/2), donde no hay preview que compita con la zona
+de `app-upload-field`. Ese componente es una zona de drag-and-drop completa (ícono + texto
+"Arrastra un archivo…" o nombre+tamaño del archivo elegido): forzarlo aquí quitaría la miniatura
+y cambiaría la experiencia de edición de imagen, no solo el markup. Decisión del usuario:
+mantener nativo (ver sección 5). "Cancelar imagen" sigue siendo texto suelto junto a esa zona,
+también nativo (va ligado a la miniatura, no tiene sentido adoptarlo aislado).
 
 **Tamaños y precios (sección 2):**
 - Switch "Tiene tamaños" (`toggleHasSizes`) → `app-switch`.
@@ -108,22 +110,56 @@ dejen de existir (igual que la sección 5 de `specs/HU-007/spec.md`).
 
 ## 5. Decisiones (preguntas resueltas)
 
-1. **`variant="ghost"` `size="sm"` para los 6 botones de texto simple** (Cancelar imagen,
-   Inventario, + Agregar insumo, + Agregar sabores a elegir, Copiar insumos…, Restaurar):
-   **aprobado**. `ghost` agrega altura fija (`h-8`) y hover con fondo que hoy no tienen, pero es
-   el mismo tipo de ajuste visual menor ya aceptado en HU-007/HU-008 (1/2) para otros botones de
-   texto — no cambia el patrón de interacción ni el caso de uso del control.
+1. **`variant="ghost"` `size="sm"` para los 5 botones de texto simple** (Inventario, + Agregar
+   insumo, + Agregar sabores a elegir, Copiar insumos…, Restaurar): **aprobado**. `ghost` agrega
+   altura fija (`h-8`) y hover con fondo que hoy no tienen, pero es el mismo tipo de ajuste
+   visual menor ya aceptado en HU-007/HU-008 (1/2) para otros botones de texto — no cambia el
+   patrón de interacción ni el caso de uso del control. ("Cancelar imagen" queda fuera: ver
+   decisión de la sección de Imagen, más abajo — va ligado a la miniatura, que se mantiene
+   nativa.)
 2. **"+ Agregar tamaño" con `app-button fullWidth` sin borde punteado** (la biblioteca no tiene
    variante punteada): **aprobado**. Pierde el borde discontinuo; se mantiene el ícono "+" y el
    texto, ancho completo, igual ubicación.
+3. **Input de nombre de variante pierde `maxlength="200"`** (`app-input` no expone esa opción,
+   solo `app-textarea` tiene `maxLength`): aceptado como tradeoff menor — es solo un tope de
+   navegador sin validación equivalente en `variant-name.validator.ts` ni en el backend conocido
+   desde este archivo, no cambia ninguna regla de negocio real.
+4. **Los 4 inputs numéricos (cantidad de receta, min/max/cantidad de grupos) pierden `min`/`step`
+   nativos** (`app-input type="number"` no los expone): mismo tradeoff menor que el punto 3 —
+   solo afectaban las flechitas del spinner y la validación nativa del navegador; la coerción a
+   `number` real sigue ocurriendo en `setRecipeField`/`setGroupField` igual que antes (R2).
+5. **Botón "Eliminar" de cada fila de tamaño con `app-button variant="danger"` (pastilla roja
+   sólida)**, en vez de quedarse nativo: **aprobado** por el usuario, a pedido explícito tras ver
+   la alternativa (pastilla sólida vs. texto rojo sin fondo) — mismo criterio que R9/R10 de
+   `specs/HU-007/spec.md` (correcciones pedidas tras ver el primer corte).
+6. **Imagen del producto (miniatura 140×140 + "Cambiar imagen" + "Cancelar imagen"): queda
+   nativa**, no se adopta `app-upload-field`. A diferencia del modal de importación (HU-008 1/2),
+   aquí convive con una miniatura real de la imagen actual; `app-upload-field` es una zona de
+   drag-and-drop completa (ícono+texto o nombre+tamaño de archivo) que remplazaría esa miniatura,
+   no solo el input oculto — cambiaría la experiencia de edición de imagen, no solo el markup.
+   Decisión explícita del usuario tras comparar ambas opciones.
 
 ## 6. Tests afectados (ajuste de selector, no de intención)
 
-A determinar en la implementación — `product-form.component.spec.ts` (1924 líneas) probablemente
-consulta varios `nativeElement.querySelector('input')`/`textarea`/`button[role="switch"]` que
-dejarán de existir como nativos; se ajustan los selectores igual que la sección 5 de
-`specs/HU-007/spec.md`, sin cambiar la aserción final sobre el método del servicio invocado.
+`product-form.component.spec.ts` (1924 líneas, 76 pruebas) — todas en verde tras el ajuste:
+
+- `switchButton()`, `isToppingSwitch()`, `visibleEnQrSwitch()`: ya no buscan
+  `button[role="switch"][title*="..."]` sino `app-switch[title*="..."] input[role="switch"]` — el
+  `role="switch"` y el `aria-checked` ahora viven en el `<input>` interno de `app-switch`, y el
+  `title` dinámico quedó en el host del componente (`[attr.title]`), no en ese `<input>`.
+- 2 pruebas que mutan el signal del formulario directamente (`component.toggleIsTopping()`,
+  `component.toggleVisibleEnQr()`, sin pasar por un clic en el switch) necesitaron un
+  `detectChanges()` extra después de `await fixture.whenStable()`: el `ngOnChanges` de `NgModel`
+  aplica `writeValue()` en un microtask propio (`resolvedPromise.then()`, ver
+  `forms_directives`) que solo marca la vista para revisión — hace falta otro `detectChanges()`
+  para que efectivamente se pinte. No hizo falta en las pruebas que disparan el toggle con un
+  `.click()` real sobre el switch (su `checked` interno se actualiza en el mismo handler, sin
+  esperar el viaje de ida y vuelta por `NgModel`).
+- Ninguna aserción sobre el servicio/payload cambió.
 
 ## 7. Estado
 
-**Pendiente.** Sin empezar — spec resuelta, lista para implementar.
+**Completada.** Build limpio (`ng build`), `product-form.component.spec.ts` en verde (76/76).
+Suite completa: 82 tests fallidos sin cambios (línea base preexistente y no relacionada, misma
+documentada en `specs/HU-008/spec.md` §6 — ninguno en `product-form`). Cierra la adopción de
+HU-006 en `modules/products` junto con `specs/HU-008/spec.md` (1/2).
