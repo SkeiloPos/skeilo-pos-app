@@ -70,7 +70,7 @@ import { SoundService } from '../../../shared/molecules/feedback/sound.service';
           [class.nav-transition-bar--visible]="navigationTransitionService.barVisible()"
           [style.width.%]="navigationTransitionService.barProgress()"
         ></div>
-        <main class="shell-main flex-1 overflow-y-auto p-4 md:p-6">
+        <main class="shell-main flex-1 min-h-0 overflow-y-auto p-4 md:p-6">
           <div class="nav-transition" [attr.data-phase]="navigationTransitionService.phase()">
             <!-- Skeleton genérico (FR-021): bloques fijos, nunca derivados de
                  los datos reales de la sección destino (research.md R20). -->
