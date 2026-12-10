@@ -210,15 +210,16 @@ import { isProductSoldOut } from '../../../core/availability/availability.util';
           </nav>
 
           <div class="flex-1 min-h-0 overflow-y-auto pr-0.5">
-            <div class="grid grid-cols-3 gap-3">
+            <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
               @for (p of catalogProducts(); track p.id) {
                 <!-- Tarjeta horizontal (mockup design/nueva-orden.html, líneas
                      222-228): ícono/foto a la izquierda, nombre + precio al
                      centro, botón "+" decorativo a la derecha -- ya no la
                      tarjeta vertical con la foto a todo el ancho arriba.
-                     Grid fijo de 3 columnas (a pedido del usuario, en vez del
-                     auto-fill anterior que a veces mostraba 4): tarjeta más
-                     ancha, con más espacio para el nombre completo. -->
+                     Grid de 3 columnas desde md (a pedido del usuario, en vez
+                     del auto-fill anterior que a veces mostraba 4); 2 en
+                     tablets angostas (sm) y 1 sola en teléfonos (<640px, a
+                     pedido del usuario -- 2 ya quedaban apretadas ahí). -->
                 <button
                   type="button"
                   (click)="store.openConfig(p, showingPromotions())"
