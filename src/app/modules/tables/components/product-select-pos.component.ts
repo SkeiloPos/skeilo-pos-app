@@ -24,6 +24,8 @@ import { normalizeText } from '../../../shared/normalize-text';
 import { DiscountInfo, discountInfo, effectivePrice, packagePrice } from '../../promotions/services/promotion-pricing.util';
 import { IconMiComponent } from '../../../shared/atoms/icon-mi/icon-mi.component';
 import { IconLucideComponent } from '../../../shared/atoms/icon-lucide/icon-lucide.component';
+import { AdditionRowComponent } from './addition-row.component';
+import { QuantityStepperComponent } from './quantity-stepper.component';
 import { isProductSoldOut } from '../../../core/availability/availability.util';
 
 /** Una opción elegida junto con cuántas unidades de ella (spec 065). Siempre
@@ -68,15 +70,20 @@ export interface ProductSelection {
 @Component({
   selector: 'app-product-select-pos',
   standalone: true,
-  imports: [MoneyPipe, IconMiComponent, IconLucideComponent],
+  imports: [MoneyPipe, IconMiComponent, IconLucideComponent, AdditionRowComponent, QuantityStepperComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="fixed inset-0 bg-black/40 flex items-end sm:items-center justify-center z-50 sm:p-4">
       <div class="bg-white rounded-t-3xl sm:rounded-2xl shadow-2xl w-full sm:max-w-md max-h-[94vh] flex flex-col overflow-hidden">
         <!-- Header: foto real si el producto tiene (ícono genérico si no),
-             título, descripción (si la trae) y cerrar. -->
-        <header class="flex items-start gap-3 px-5 pt-4 pb-3 shrink-0">
-          <span class="relative w-14 h-14 shrink-0 rounded-[10px] overflow-hidden bg-[var(--terminal-color-primary-soft,#f5f3ff)] text-[var(--terminal-color-primary-active,#6d28d9)] flex items-center justify-center">
+             título, descripción completa (si la trae, sin truncar) y cerrar.
+             El botón de cerrar es absolute (no participa del flex de abajo):
+             así, sin importar cuántas líneas ocupe la descripción, la fila
+             foto+texto se centra entre sí sola (items-center) y el botón
+             siempre queda fijo en la esquina, en vez de desalinearse con el
+             bloque de texto al crecer. -->
+        <header class="relative flex items-center gap-3 px-5 pr-14 pt-4 pb-3 shrink-0">
+          <span class="w-14 h-14 shrink-0 rounded-[10px] overflow-hidden bg-[var(--terminal-color-primary-soft,#f5f3ff)] text-[var(--terminal-color-primary-active,#6d28d9)] flex items-center justify-center">
             @if (product.image_url) {
               <img [src]="product.image_url" [alt]="product.name" class="w-full h-full object-cover" />
             } @else {
@@ -86,7 +93,7 @@ export interface ProductSelection {
           <span class="flex-1 min-w-0">
             <h1 class="text-xl font-bold text-gray-900 tracking-tight truncate">{{ product.name }}</h1>
             @if (product.description) {
-              <p class="mt-0.5 text-sm text-gray-500 line-clamp-2">{{ product.description }}</p>
+              <p class="mt-0.5 text-sm text-gray-500 leading-snug">{{ product.description }}</p>
             }
             @if (hasPromotion()) {
               <span class="mt-1 inline-flex items-center gap-1 text-[11px] font-bold px-1.5 py-0.5 rounded-full bg-[var(--terminal-color-primary-soft,#ede9fe)] text-[var(--terminal-color-primary-active,#6d28d9)]">
@@ -96,7 +103,7 @@ export interface ProductSelection {
             }
           </span>
           <button type="button" (click)="cancelled.emit()" aria-label="Cerrar ventana"
-            class="w-11 h-11 shrink-0 flex items-center justify-center rounded-lg text-gray-400 hover:text-gray-600 hover:bg-gray-100 transition-colors">
+            class="absolute top-2 right-2 w-10 h-10 shrink-0 flex items-center justify-center rounded-lg text-gray-400 hover:text-gray-600 hover:bg-gray-100 transition-colors">
             <app-mi-icon name="close" [size]="18" />
           </button>
         </header>
@@ -134,7 +141,7 @@ export interface ProductSelection {
                   <button type="button" role="radio" [attr.aria-checked]="variantId() === v.id"
                     [disabled]="v.available === false"
                     (click)="selectVariant(v)"
-                    class="flex flex-col items-center justify-center gap-1 min-h-[80px] p-2.5 rounded-xl border-2 text-center transition-colors"
+                    class="flex flex-col items-center justify-center min-h-[80px] p-1 rounded-xl border text-center transition-colors"
                     [class]="v.available === false
                       ? 'border-gray-200 bg-gray-50 text-gray-400 cursor-not-allowed'
                       : variantId() === v.id
@@ -219,19 +226,15 @@ export interface ProductSelection {
                                 <span class="block text-xs text-gray-500">+ {{ opt.extra_price | money }}</span>
                               }
                             </span>
-                            <div class="flex items-center gap-2 shrink-0 bg-gray-100 rounded-full p-1 border border-gray-200">
-                              <button type="button" data-testid="qty-minus" (click)="decrementOption(group, opt)"
-                                [disabled]="optionQuantity(group.id, opt.id) === 0"
-                                aria-label="Quitar una unidad"
-                                class="w-7 h-7 rounded-full bg-white text-gray-700 shadow-sm hover:bg-gray-50 active:scale-95 text-base font-bold leading-none flex items-center justify-center transition disabled:opacity-40"
-                              >−</button>
-                              <span data-testid="qty-value" class="w-5 text-center text-sm font-semibold text-gray-800">{{ optionQuantity(group.id, opt.id) }}</span>
-                              <button type="button" data-testid="qty-plus" (click)="incrementOption(group, opt)"
-                                [disabled]="!canIncrement(group, opt)"
-                                aria-label="Añadir una unidad"
-                                class="w-7 h-7 rounded-full bg-[var(--terminal-color-primary,#7c3aed)] text-white shadow-sm hover:bg-[var(--terminal-color-primary-active,#6d28d9)] active:scale-95 text-base font-bold leading-none flex items-center justify-center transition disabled:opacity-40"
-                              >+</button>
-                            </div>
+                            <app-quantity-stepper
+                              size="md"
+                              testId="qty"
+                              [value]="optionQuantity(group.id, opt.id)"
+                              [minusDisabled]="optionQuantity(group.id, opt.id) === 0"
+                              [plusDisabled]="!canIncrement(group, opt)"
+                              (decrement)="decrementOption(group, opt)"
+                              (increment)="incrementOption(group, opt)"
+                            />
                           </div>
                         }
                       </div>
@@ -292,31 +295,14 @@ export interface ProductSelection {
           @if ((product.toppings ?? []).length > 0) {
             <section class="pb-2">
               <div class="text-xs font-semibold tracking-wide uppercase text-gray-500 mb-2.5">Adiciones</div>
-              <div class="space-y-2">
+              <div class="flex flex-col gap-2.5">
                 @for (topping of product.toppings; track topping.id) {
-                  <div data-testid="topping-row" class="flex items-center justify-between gap-2 px-3 py-2.5 bg-white rounded-xl border border-gray-200"
-                    [class.opacity-50]="!topping.available">
-                    <span class="min-w-0">
-                      <span class="block text-sm font-medium text-gray-800 truncate">{{ topping.name }}</span>
-                      <span class="block text-xs text-gray-500">
-                        + {{ topping.unit_price | money }} / unidad
-                        @if (!topping.available) { <span> · Agotado </span> }
-                      </span>
-                    </span>
-                    <div class="flex items-center gap-2 shrink-0 bg-gray-100 rounded-full p-1 border border-gray-200">
-                      <button type="button" data-testid="topping-minus" (click)="decrementTopping(topping)"
-                        [disabled]="toppingQuantity(topping.id) === 0"
-                        aria-label="Quitar una unidad"
-                        class="w-7 h-7 rounded-full bg-white text-gray-700 shadow-sm hover:bg-gray-50 active:scale-95 text-base font-bold leading-none flex items-center justify-center transition disabled:opacity-40"
-                      >−</button>
-                      <span data-testid="topping-qty-value" class="w-5 text-center text-sm font-semibold text-gray-800">{{ toppingQuantity(topping.id) }}</span>
-                      <button type="button" data-testid="topping-plus" (click)="incrementTopping(topping)"
-                        [disabled]="!topping.available"
-                        aria-label="Añadir una unidad"
-                        class="w-7 h-7 rounded-full bg-[var(--terminal-color-primary,#7c3aed)] text-white shadow-sm hover:bg-[var(--terminal-color-primary-active,#6d28d9)] active:scale-95 text-base font-bold leading-none flex items-center justify-center transition disabled:opacity-40"
-                      >+</button>
-                    </div>
-                  </div>
+                  <app-addition-row
+                    [topping]="topping"
+                    [quantity]="toppingQuantity(topping.id)"
+                    (increment)="incrementTopping(topping)"
+                    (decrement)="decrementTopping(topping)"
+                  />
                 }
               </div>
             </section>
@@ -330,22 +316,15 @@ export interface ProductSelection {
             @if (quantityLocked) {
               <span data-testid="cantidad-fija" class="text-lg font-semibold text-gray-800">{{ quantity() }}</span>
             } @else {
-            <div class="flex items-center gap-3 bg-gray-100 p-1 rounded-full border border-gray-200">
-              <button
-                type="button"
-                (click)="dec()"
-                [disabled]="quantity() === minQty()"
-                aria-label="Quitar uno"
-                class="w-11 h-11 rounded-full bg-white text-gray-700 shadow-sm hover:bg-gray-50 active:scale-95 text-xl font-bold leading-none flex items-center justify-center transition disabled:opacity-40"
-              >−</button>
-              <span class="w-8 text-center text-lg font-semibold text-gray-800">{{ quantity() }}</span>
-              <button
-                type="button"
-                (click)="inc()"
-                aria-label="Añadir uno"
-                class="w-11 h-11 rounded-full bg-[var(--terminal-color-primary,#7c3aed)] text-white shadow-sm hover:bg-[var(--terminal-color-primary-active,#6d28d9)] active:scale-95 text-xl font-bold leading-none flex items-center justify-center transition"
-              >+</button>
-            </div>
+              <app-quantity-stepper
+                size="lg"
+                [value]="quantity()"
+                [minusDisabled]="quantity() === minQty()"
+                minusLabel="Quitar uno"
+                plusLabel="Añadir uno"
+                (decrement)="dec()"
+                (increment)="inc()"
+              />
             }
           </div>
           @if (externalError) {

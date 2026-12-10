@@ -25,6 +25,8 @@ import {
 import { normalizeText } from '../../../shared/normalize-text';
 import { DiscountInfo, discountInfo, effectivePrice, packagePrice } from '../../promotions/services/promotion-pricing.util';
 import { IconComponent } from '../../../shared/atoms/icon/icon.component';
+import { AdditionRowComponent } from './addition-row.component';
+import { QuantityStepperComponent } from './quantity-stepper.component';
 import { CdkTrapFocus } from '@angular/cdk/a11y';
 import { isProductSoldOut } from '../../../core/availability/availability.util';
 
@@ -75,7 +77,7 @@ export interface ProductSelection {
 @Component({
   selector: 'app-product-select',
   standalone: true,
-  imports: [MoneyPipe, IconComponent, CdkTrapFocus],
+  imports: [MoneyPipe, IconComponent, AdditionRowComponent, QuantityStepperComponent, CdkTrapFocus],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div
@@ -349,19 +351,15 @@ export interface ProductSelection {
                                 <span class="block text-xs text-gray-500">+ {{ opt.extra_price | money }}</span>
                               }
                             </span>
-                            <div class="flex items-center gap-2 shrink-0 bg-gray-100 rounded-full p-1 border border-gray-300">
-                              <button type="button" data-testid="qty-minus" (click)="decrementOption(group, opt)"
-                                [disabled]="optionQuantity(group.id, opt.id) === 0"
-                                aria-label="Quitar una unidad"
-                                class="w-7 h-7 rounded-full bg-white text-gray-700 hover:bg-gray-50 active:scale-95 text-base font-bold leading-none flex items-center justify-center transition disabled:opacity-40"
-                              >−</button>
-                              <span data-testid="qty-value" class="w-5 text-center text-sm font-semibold text-gray-800">{{ optionQuantity(group.id, opt.id) }}</span>
-                              <button type="button" data-testid="qty-plus" (click)="incrementOption(group, opt)"
-                                [disabled]="!canIncrement(group, opt)"
-                                aria-label="Añadir una unidad"
-                                class="w-7 h-7 rounded-full bg-[var(--terminal-color-primary,#7c3aed)] text-white hover:bg-[var(--terminal-color-primary-active,#6d28d9)] active:scale-95 text-base font-bold leading-none flex items-center justify-center transition disabled:opacity-40"
-                              >+</button>
-                            </div>
+                            <app-quantity-stepper
+                              size="md"
+                              testId="qty"
+                              [value]="optionQuantity(group.id, opt.id)"
+                              [minusDisabled]="optionQuantity(group.id, opt.id) === 0"
+                              [plusDisabled]="!canIncrement(group, opt)"
+                              (decrement)="decrementOption(group, opt)"
+                              (increment)="incrementOption(group, opt)"
+                            />
                           </div>
                         }
                       </div>
@@ -434,41 +432,12 @@ export interface ProductSelection {
               </div>
               <div class="flex flex-col gap-2.5">
                 @for (topping of product.toppings; track topping.id) {
-                  <div data-testid="topping-row" class="flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-lg border transition-colors"
-                    [class]="toppingQuantity(topping.id) > 0 ? 'border-[#7c3aed] bg-[#f5f3ff]' : 'border-gray-300 bg-white'"
-                    [class.opacity-50]="!topping.available">
-                    <span class="min-w-0">
-                      <span class="block text-sm font-semibold text-gray-900 truncate">{{ topping.name }}</span>
-                      <span class="block text-xs font-bold text-[#6d28d9] mt-0.5">
-                        + {{ topping.unit_price | money }} c/u
-                        @if (!topping.available) { <span class="font-medium text-gray-400"> · Agotado </span> }
-                      </span>
-                    </span>
-                    <!-- Divulgación progresiva (mockup detalle.html): en reposo solo se ve
-                         un botón "+"; el stepper completo (−, cantidad, +) aparece recién al
-                         elegir la primera unidad, para no abrumar una lista larga con tres
-                         controles por fila que casi siempre empiezan en cero. -->
-                    @if (toppingQuantity(topping.id) > 0) {
-                      <div class="flex items-center gap-1.5 shrink-0">
-                        <button type="button" data-testid="topping-minus" (click)="decrementTopping(topping)"
-                          aria-label="Quitar una unidad"
-                          class="w-[34px] h-[34px] rounded-md bg-white text-gray-900 border border-gray-300 hover:bg-gray-50 active:scale-95 flex items-center justify-center transition"
-                        ><span class="w-4 h-4 block"><app-icon name="minus" /></span></button>
-                        <span data-testid="topping-qty-value" class="min-w-[24px] text-center font-sora text-sm font-bold text-gray-900">{{ toppingQuantity(topping.id) }}</span>
-                        <button type="button" data-testid="topping-plus" (click)="incrementTopping(topping)"
-                          [disabled]="!topping.available"
-                          aria-label="Añadir una unidad"
-                          class="w-[34px] h-[34px] rounded-md bg-[#ede9fe] text-[#5b21b6] hover:bg-[#e0d9fc] active:scale-95 flex items-center justify-center transition disabled:opacity-40"
-                        ><span class="w-4 h-4 block"><app-icon name="plus" /></span></button>
-                      </div>
-                    } @else {
-                      <button type="button" data-testid="topping-plus" (click)="incrementTopping(topping)"
-                        [disabled]="!topping.available"
-                        aria-label="Añadir una unidad"
-                        class="shrink-0 w-[34px] h-[34px] rounded-md bg-[#ede9fe] text-[#5b21b6] hover:bg-[#e0d9fc] active:scale-95 flex items-center justify-center transition disabled:opacity-40"
-                      ><span class="w-4 h-4 block"><app-icon name="plus" /></span></button>
-                    }
-                  </div>
+                  <app-addition-row
+                    [topping]="topping"
+                    [quantity]="toppingQuantity(topping.id)"
+                    (increment)="incrementTopping(topping)"
+                    (decrement)="decrementTopping(topping)"
+                  />
                 }
               </div>
             </section>
@@ -501,25 +470,18 @@ export interface ProductSelection {
               <!-- spec 089: al editar los adicionales de una línea, la cantidad no cambia. -->
               <span data-testid="cantidad-fija" class="text-lg font-semibold text-gray-800">{{ quantity() }}</span>
             } @else {
-              <!-- Caja con borde en vez de la píldora circular: mismo tratamiento que el
-                   mockup (detalle.html) para la cantidad del producto, junto al botón
-                   "Agregar" en vez de en una fila propia con su etiqueta. -->
-              <div class="flex items-center border border-gray-300 rounded-lg h-14 px-1 bg-white shrink-0">
-                <button
-                  type="button"
-                  (click)="dec()"
-                  [disabled]="quantity() === 1"
-                  aria-label="Quitar uno"
-                  class="w-11 h-12 rounded-md bg-transparent text-gray-900 flex items-center justify-center transition disabled:opacity-40"
-                ><span class="w-[18px] h-[18px] block"><app-icon name="minus" /></span></button>
-                <span class="min-w-7 text-center font-sora text-[17px] font-semibold text-gray-900">{{ quantity() }}</span>
-                <button
-                  type="button"
-                  (click)="inc()"
-                  aria-label="Añadir uno"
-                  class="w-11 h-12 rounded-md bg-transparent text-gray-900 flex items-center justify-center transition"
-                ><span class="w-[18px] h-[18px] block"><app-icon name="plus" /></span></button>
-              </div>
+              <!-- Unificado (a pedido del usuario) con el mismo stepper reutilizable
+                   que ya usan Nueva orden (footer) y los grupos "cantidad" -- antes
+                   era una caja con borde propia, distinta del resto. -->
+              <app-quantity-stepper
+                size="lg"
+                [value]="quantity()"
+                [minusDisabled]="quantity() === 1"
+                minusLabel="Quitar uno"
+                plusLabel="Añadir uno"
+                (decrement)="dec()"
+                (increment)="inc()"
+              />
             }
             <!-- Con el grupo plegado, un botón atenuado sin más no dice qué falta. -->
             <button
