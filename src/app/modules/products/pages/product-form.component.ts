@@ -158,7 +158,7 @@ interface SlotBreakdown {
               @if (!draft().hasSizes && activeVariant(); as av) {
                 <div>
                   <label class="block text-xs font-semibold text-gray-500 uppercase tracking-wide mb-1">Precio *</label>
-                  <div class="flex items-center gap-1.5 h-10 px-3 w-36 bg-[var(--color-surface-card)] border border-[var(--color-border-strong)] focus-within:ring-2 focus-within:ring-indigo-500 focus-within:border-transparent transition"
+                  <div class="flex items-center gap-1.5 h-10 px-3 w-full bg-[var(--color-surface-card)] border border-[var(--color-border-strong)] focus-within:ring-2 focus-within:ring-indigo-500 focus-within:border-transparent transition"
                     style="border-radius: var(--radius-md)">
                     <span class="text-[var(--color-text-muted)] text-sm">$</span>
                     <app-money-input class="flex-1 min-w-0" [ngModel]="av.price"
