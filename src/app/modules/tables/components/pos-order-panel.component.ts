@@ -16,6 +16,7 @@ import {
 import { PlanSummaryService } from '../../plan/services/plan-summary.service';
 import { PosCatalogDrawerComponent } from './pos-catalog-drawer.component';
 import { CartItemOptionsComponent } from './cart-item-options.component';
+import { QuantityStepperComponent } from './quantity-stepper.component';
 import { splitVariantLabel } from '../services/menu-lookup';
 import { IconLucideComponent } from '../../../shared/atoms/icon-lucide/icon-lucide.component';
 
@@ -31,7 +32,7 @@ import { IconLucideComponent } from '../../../shared/atoms/icon-lucide/icon-luci
 @Component({
   selector: 'app-pos-order-panel',
   standalone: true,
-  imports: [PosCatalogDrawerComponent, CartItemOptionsComponent, IconLucideComponent],
+  imports: [PosCatalogDrawerComponent, CartItemOptionsComponent, QuantityStepperComponent, IconLucideComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   // El host es `inline` por defecto: sin esto no se ve como una columna.
   // shrink-0 (no flex-1 min-h-0): a pedido del usuario, el carrito ya no
@@ -446,23 +447,14 @@ import { IconLucideComponent } from '../../../shared/atoms/icon-lucide/icon-luci
                   <app-cart-item-options [options]="it.options" [notes]="it.notes" />
                   @if (it.kind === 'draft') {
                     <div class="flex items-center justify-between pt-2">
-                      <div class="flex items-center gap-2">
-                        <button
-                          (click)="store.decDraft(it.key)"
-                          class="w-7 h-7 rounded-[6px] border font-bold transition-colors"
-                          style="border-color:var(--terminal-color-border-strong);color:var(--terminal-color-text-secondary)"
-                        >
-                          −
-                        </button>
-                        <span class="w-5 text-center font-bold text-[13px]" style="color:var(--terminal-color-text-primary)">{{ it.qty }}</span>
-                        <button
-                          (click)="store.incDraft(it.key)"
-                          class="w-7 h-7 rounded-[6px] border font-bold transition-colors"
-                          style="border-color:var(--terminal-color-border-strong);color:var(--terminal-color-text-secondary)"
-                        >
-                          +
-                        </button>
-                      </div>
+                      <app-quantity-stepper
+                        size="md"
+                        [value]="it.qty"
+                        minusLabel="Quitar uno"
+                        plusLabel="Añadir uno"
+                        (decrement)="store.decDraft(it.key)"
+                        (increment)="store.incDraft(it.key)"
+                      />
                       <button
                         (click)="store.removeDraft(it.key)"
                         class="text-[11px] font-medium transition-colors"

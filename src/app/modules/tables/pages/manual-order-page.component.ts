@@ -16,6 +16,7 @@ import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { CartOptionLine, PosTerminalStore } from '../services/pos-terminal.store';
 import { ProductSelectPosComponent } from '../components/product-select-pos.component';
+import { QuantityStepperComponent } from '../components/quantity-stepper.component';
 import { IconMiComponent } from '../../../shared/atoms/icon-mi/icon-mi.component';
 import { BillSummaryComponent } from '../components/bill-summary.component';
 import { splitVariantLabel } from '../services/menu-lookup';
@@ -96,6 +97,7 @@ import { isProductSoldOut } from '../../../core/availability/availability.util';
     NgTemplateOutlet,
     FormsModule,
     ProductSelectPosComponent,
+    QuantityStepperComponent,
     IconMiComponent,
     SearchableSelectComponent,
     BillSummaryComponent,
@@ -742,41 +744,18 @@ import { isProductSoldOut } from '../../../core/availability/availability.util';
                   }
 
                   <div class="flex items-center justify-between gap-2">
-                    <div
-                      class="inline-flex items-center gap-1.5 bg-[var(--terminal-color-surface-soft,#edf1f5)] border border-[var(--terminal-color-border,#e5e9ef)] rounded-full p-1"
-                    >
-                      <!-- A pedido del usuario: sin botón de eliminar aparte --
-                           al llegar a 1, "−" quita la línea (store.decDraft ya
-                           filtra las líneas en 0, ver pos-terminal.store.ts). -->
-                      <button
-                        (click)="store.decDraft(it.key)"
-                        [attr.aria-label]="it.qty === 1 ? 'Eliminar ítem' : 'Quitar uno'"
-                        [title]="it.qty === 1 ? 'Eliminar ítem' : ''"
-                        class="w-9 h-9 rounded-full flex items-center justify-center text-[16px] font-bold transition-colors hover:opacity-80"
-                        [style]="
-                          it.qty === 1
-                            ? 'color:var(--terminal-color-error,#e11d48)'
-                            : 'color:var(--terminal-color-text-secondary,#334155)'
-                        "
-                      >
-                        @if (it.qty === 1) {
-                          <app-mi-icon name="delete" ariaLabel="Eliminar ítem" [size]="18" />
-                        } @else {
-                          <span> − </span>
-                        }
-                      </button>
-                      <span
-                        class="font-mono font-bold text-[16px] text-[var(--terminal-color-primary-text,#6d28d9)] tabular-nums min-w-[22px] text-center"
-                        >{{ it.qty }}</span
-                      >
-                      <button
-                        (click)="store.incDraft(it.key)"
-                        class="w-9 h-9 rounded-full flex items-center justify-center text-[16px] font-bold transition-colors hover:opacity-80"
-                        style="color:var(--terminal-color-text-secondary,#334155)"
-                      >
-                        +
-                      </button>
-                    </div>
+                    <!-- A pedido del usuario: sin botón de eliminar aparte --
+                         al llegar a 1, "−" quita la línea (store.decDraft ya
+                         filtra las líneas en 0, ver pos-terminal.store.ts) --
+                         nunca se deshabilita, por eso no hay minusDisabled. -->
+                    <app-quantity-stepper
+                      size="md"
+                      [value]="it.qty"
+                      minusLabel="Quitar uno"
+                      plusLabel="Añadir uno"
+                      (decrement)="store.decDraft(it.key)"
+                      (increment)="store.incDraft(it.key)"
+                    />
                     <div class="flex items-center gap-1.5">
                       @if (it.kind === 'draft' && !it.comboId && !it.notes && editingNoteKey() !== it.key) {
                         <button
