@@ -81,8 +81,18 @@ describe('SessionBillPanelComponent', () => {
     fixture.detectChanges();
   }
 
-  const selects = (): HTMLSelectElement[] =>
-    Array.from(fixture.nativeElement.querySelectorAll('select'));
+  /** El "Método de pago" de `app-payment-input` ya no es un `<select>` --
+   *  son botones seleccionables (`app-selectable-button`), a pedido del
+   *  usuario. */
+  const paymentMethodGroups = (): HTMLElement[] =>
+    Array.from(fixture.nativeElement.querySelectorAll('[data-testid="payment-method-group"]'));
+
+  function activeMethodId(lineIndex = 0): string | undefined {
+    const activo = Array.from(
+      paymentMethodGroups()[lineIndex].querySelectorAll('[data-testid="payment-method-option"]'),
+    ).find((b) => (b as HTMLElement).getAttribute('aria-pressed') === 'true');
+    return activo?.getAttribute('data-value') ?? undefined;
+  }
 
   // `app-money-input` (spec 035) renderiza su <input> como
   // `type="text" inputmode="decimal"` — no `type="number"` (selector
@@ -107,7 +117,14 @@ describe('SessionBillPanelComponent', () => {
     fixture.detectChanges();
   }
 
-  const chooseMethod = (methodId: string): Promise<void> => fill(selects()[0], methodId);
+  async function chooseMethod(methodId: string, lineIndex = 0): Promise<void> {
+    const boton = Array.from(
+      paymentMethodGroups()[lineIndex].querySelectorAll('[data-testid="payment-method-option"]'),
+    ).find((b) => (b as HTMLElement).getAttribute('data-value') === methodId) as HTMLButtonElement;
+    boton.click();
+    await fixture.whenStable();
+    fixture.detectChanges();
+  }
 
   /** Cobra y devuelve el cuerpo del `POST .../close`. */
   async function charge(): Promise<CloseSessionPayload> {
@@ -151,7 +168,7 @@ describe('SessionBillPanelComponent', () => {
     });
 
     it('no muestra el selector de método de pago', () => {
-      expect(fixture.nativeElement.querySelectorAll('select').length).toBe(0);
+      expect(paymentMethodGroups().length).toBe(0);
       expect(fixture.nativeElement.querySelectorAll('input[inputmode="decimal"]').length).toBe(0);
     });
 
@@ -411,7 +428,7 @@ describe('SessionBillPanelComponent', () => {
     expect(toastErrorSpy).not.toHaveBeenCalled();
     // El draft de pago sigue con el método y el monto ya ingresados — el
     // cajero puede reintentar sin volver a escribir el cobro.
-    expect(selects()[0].value).toBe('pm1');
+    expect(activeMethodId()).toBe('pm1');
     expect(amounts()[0].value).toBe('12.000');
   });
 
@@ -425,7 +442,7 @@ describe('SessionBillPanelComponent', () => {
       await fixture.whenStable();
       fixture.detectChanges();
 
-      expect(selects()[0].value).toBe('pm2');
+      expect(activeMethodId()).toBe('pm2');
       expect(amounts()[0].value).toBe('12.000');
       expect(panel.ready()).toBe(true);
     });
@@ -439,7 +456,7 @@ describe('SessionBillPanelComponent', () => {
       ]);
       fixture.detectChanges();
 
-      expect(selects()[0].value).toBe('pm1');
+      expect(activeMethodId()).toBe('pm1');
       expect(amounts()[0].value).toBe('7.000');
     });
 
@@ -454,7 +471,7 @@ describe('SessionBillPanelComponent', () => {
       await fixture.whenStable();
       fixture.detectChanges();
 
-      expect(selects()[0].value).toBe('pm2');
+      expect(activeMethodId()).toBe('pm2');
       expect(amounts()[0].value).toBe('9.000');
     });
   });
