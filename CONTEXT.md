@@ -7,12 +7,12 @@ Memoria del proyecto entre sesiones de trabajo. El agente lee la sección **Esta
 | Campo | Valor |
 |---|---|
 | Producto | SkeiloPOS |
-| Fase en curso | 4 · Spec, arquitectura y dominio (DDD, C4, ADR) |
-| Última fase completada | 3 · PRD e historias |
-| Fecha | 2026-12-07 |
-| Siguiente paso | Pasos 1-2 de la fase 4: test de caracterización + `specs/HU-001/spec.md`; luego paso 6 (verificar `npm install`/`build`/`dev`) |
-| Progreso | 3 / 7 |
-| Deuda técnica conocida | 82/2835 tests fallan sin CI (concentrados en `modules/tables`); detalle en `docs/auditoria-legado.md` |
+| Fase en curso | 6 · Construcción dirigida y calidad (`docs/guias/06-construccion-calidad/`) |
+| Última fase completada | 5 · Harness agéntico |
+| Fecha | 2026-12-10 |
+| Siguiente paso | Abrir PR de `feature/hu-008b-form-producto-componentes` (adopción de la biblioteca de componentes en `product-form`, cierre de HU-006 en `modules/products`); después, seguir con el resto de historias de adopción (`modules/tables`, etc.) o con E2E (Playwright) de la fase 6 |
+| Progreso | 6 / 7 |
+| Deuda técnica conocida | 82/2917 tests fallan sin CI (concentrados en `modules/tables`, sin cambios por HU-005/006/007/008/008b); detalle en `docs/auditoria-legado.md` |
 
 ---
 
@@ -29,6 +29,29 @@ _(Describe el stack real del proyecto existente: lenguaje, framework, pruebas, C
 ## Bitácora
 
 Entradas nuevas **arriba**. No se reescriben las anteriores.
+
+### Fase 6 · Sistema de diseño y adopción de componentes (HU-005 a HU-008b) · 2026-12-10
+
+- Entregable: épica HU-005 (sistema de diseño: tokens, espaciado, tipografía, atomic design,
+  componentes reutilizables, accesibilidad), HU-006a/b/c (biblioteca de componentes de
+  formulario: `app-button`, `app-input`, `app-textarea`, `app-switch`, `app-select`,
+  `app-searchable-select`, `app-date-picker`, `app-upload-field`, etc.) y su adopción en
+  `modules/categories` (HU-007), `modules/menu` (HU-008) y `modules/products` — formulario de
+  producto, la pieza que quedó fuera de HU-008 por tamaño/riesgo (HU-008b, rama actual
+  `feature/hu-008b-form-producto-componentes`, limpia y lista para PR). Specs en `specs/HU-005*`
+  a `specs/HU-008b/spec.md`; historias en `docs/historias/`.
+- Decisiones: en HU-008b, mantener nativos el `<input type="file">` de imagen (la miniatura
+  140×140 conviviría mal con la zona drag-and-drop de `app-upload-field`) y los dos botones de
+  "tipo de preparación" (píldora `role="radio"`) — fuera de alcance, documentado en la spec §5.
+- Aprendí: el patrón de adopción (cambiar presentación sin tocar servicio/comportamiento, sin
+  test de caracterización cuando ya hay spec de componente en verde) se repite igual en
+  HU-007/HU-008/HU-008b; tras adoptar `app-input`/`app-money-input` en el formulario de producto
+  hicieron falta varios fixes de alineación de ancho y de scroll del layout (ver últimos 5
+  commits de la rama) — la adopción de componentes puede romper detalles visuales de layout que
+  los tests no cubren, hay que revisarlos a ojo.
+- Pendiente: abrir el PR de HU-008b; decidir si queda alguna historia de adopción pendiente
+  (revisar `modules/tables`, con su deuda técnica propia); seguir con el resto de la fase 6
+  (agentes en paralelo con worktrees, PR revisados por IA, E2E con Playwright).
 
 ### Fase 4 · Spec, arquitectura y dominio (parcial) · 2026-12-07
 

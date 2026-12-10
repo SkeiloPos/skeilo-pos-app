@@ -1,6 +1,9 @@
 import {
+  AfterViewInit,
   ChangeDetectionStrategy,
   Component,
+  ElementRef,
+  HostListener,
   OnDestroy,
   OnInit,
   computed,
@@ -83,6 +86,11 @@ import { isProductSoldOut } from '../../../core/availability/availability.util';
 @Component({
   selector: 'app-manual-order-page',
   standalone: true,
+  // display:block -- sin esto el host es inline por defecto y
+  // getBoundingClientRect() (usado para medir panelHeight, ver más abajo)
+  // queda sujeto a cómo un elemento inline encapsula a su único hijo en
+  // bloque, en vez de coincidir siempre con el rectángulo real del div raíz.
+  host: { style: 'display: block' },
   providers: [PosTerminalStore],
   imports: [
     NgTemplateOutlet,
@@ -94,7 +102,10 @@ import { isProductSoldOut } from '../../../core/availability/availability.util';
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div class="terminal-theme flex flex-col -m-4 md:-m-6 overflow-x-hidden bg-[var(--terminal-color-canvas,#f4f6f9)]">
+    <div
+      class="terminal-theme flex flex-col -m-4 md:-m-6 overflow-x-hidden bg-[var(--terminal-color-canvas,#f4f6f9)]"
+      [style.height.px]="panelHeight()"
+    >
       <!-- Catálogo (izquierda, siempre visible) + carrito (derecha): barra
            lateral fija desde lg (grid 12 columnas, 8/4 -- a pedido del
            usuario, el resumen de la orden se veía muy angosto con el ancho
@@ -197,19 +208,22 @@ import { isProductSoldOut } from '../../../core/availability/availability.util';
           </nav>
 
           <div class="flex-1 min-h-0 overflow-y-auto pr-0.5">
-            <div class="grid grid-cols-[repeat(auto-fill,minmax(min(100%,230px),1fr))] gap-3">
+            <div class="grid grid-cols-3 gap-3">
               @for (p of catalogProducts(); track p.id) {
                 <!-- Tarjeta horizontal (mockup design/nueva-orden.html, líneas
                      222-228): ícono/foto a la izquierda, nombre + precio al
                      centro, botón "+" decorativo a la derecha -- ya no la
-                     tarjeta vertical con la foto a todo el ancho arriba. -->
+                     tarjeta vertical con la foto a todo el ancho arriba.
+                     Grid fijo de 3 columnas (a pedido del usuario, en vez del
+                     auto-fill anterior que a veces mostraba 4): tarjeta más
+                     ancha, con más espacio para el nombre completo. -->
                 <button
                   type="button"
                   (click)="store.openConfig(p, showingPromotions())"
                   [disabled]="isProductSoldOut(p)"
                   [attr.aria-disabled]="isProductSoldOut(p) ? 'true' : null"
                   [attr.aria-label]="'Agregar ' + p.name"
-                  class="relative min-h-[76px] p-2.5 border rounded-[12px] flex flex-col text-left transition-colors hover:bg-[var(--terminal-color-surface-elevated,#f1f5f9)] disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:bg-[var(--terminal-color-surface,#fff)]"
+                  class="relative min-h-[84px] p-3 border rounded-[12px] flex flex-col text-left transition-colors hover:bg-[var(--terminal-color-surface-elevated,#f1f5f9)] disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:bg-[var(--terminal-color-surface,#fff)]"
                   [style]="
                     store.cardPromotionText(p.variants)
                       ? 'background:var(--terminal-color-surface,#fff);border-color:var(--terminal-color-primary-border,#7c3aed)'
@@ -233,7 +247,7 @@ import { isProductSoldOut } from '../../../core/availability/availability.util';
                       >% PROMO</span
                     >
                   }
-                  <span class="flex-1 flex items-center gap-3">
+                  <span class="flex-1 flex items-start gap-3">
                   <span
                     class="relative w-[52px] h-[52px] shrink-0 rounded-[10px] overflow-hidden flex items-center justify-center bg-[var(--terminal-color-surface-soft,#edf1f5)]"
                   >
@@ -261,7 +275,7 @@ import { isProductSoldOut } from '../../../core/availability/availability.util';
                   }
                   <span class="flex-1 min-w-0 flex flex-col gap-1">
                     <span
-                      class="text-[14px] font-semibold text-[var(--terminal-color-text-primary,#090d16)] tracking-tight leading-tight truncate"
+                      class="text-[14px] font-semibold text-[var(--terminal-color-text-primary,#090d16)] tracking-tight leading-tight line-clamp-2"
                       >{{ p.name }}</span
                     >
                     @if (store.cardPromotionText(p.variants); as promo) {
@@ -283,9 +297,11 @@ import { isProductSoldOut } from '../../../core/availability/availability.util';
                   </span>
                   <!-- Solo decorativo: el click de agregar es el de toda la
                        tarjeta, no un botón anidado (evita <button> dentro
-                       de <button>). -->
+                       de <button>). self-end + mt-auto: con el nombre a 2
+                       líneas la tarjeta crece, pero el "+" se queda pegado
+                       al fondo en vez de centrarse con el bloque entero. -->
                   <span
-                    class="w-9 h-9 rounded-[8px] flex items-center justify-center bg-[var(--terminal-color-primary,#7c3aed)] text-white shrink-0"
+                    class="w-9 h-9 mt-auto rounded-[8px] flex items-center justify-center bg-[var(--terminal-color-primary,#7c3aed)] text-white shrink-0 self-end"
                     aria-hidden="true"
                   >
                     <app-mi-icon name="add" [size]="18" />
@@ -896,10 +912,34 @@ import { isProductSoldOut } from '../../../core/availability/availability.util';
     }
   `,
 })
-export class ManualOrderPageComponent implements OnInit, OnDestroy {
+export class ManualOrderPageComponent implements OnInit, AfterViewInit, OnDestroy {
   readonly store = inject(PosTerminalStore);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
+  private readonly elementRef = inject(ElementRef<HTMLElement>);
+
+  /** Bugfix: el shell (`dashboard-layout.component.ts`) no propaga una altura
+   *  fija hasta esta pantalla -- `.nav-transition`/`.nav-transition__content`
+   *  son bloques de alto automático, así que el contenedor raíz (de abajo)
+   *  crecía con el contenido y era `<main>` (shell) quien terminaba
+   *  scrolleando la página completa. Con 5+ productos en el carrito eso
+   *  sacaba de la vista "Crear pedido"/"Regresar" (reporte del usuario),
+   *  porque el `lg:overflow-hidden`/scroll propio del carrito (ver
+   *  `ticketBody`) nunca llegaba a activarse: sin una altura fija de la que
+   *  partir, ese contenedor nunca tenía overflow propio que recortar. Se mide
+   *  por JS en vez de CSS (`100dvh`) porque no hay ninguna variable de alto
+   *  de encabezado expuesta por el shell de la que partir con `calc()`. */
+  readonly panelHeight = signal<number | null>(null);
+
+  ngAfterViewInit(): void {
+    this.updatePanelHeight();
+  }
+
+  @HostListener('window:resize')
+  updatePanelHeight(): void {
+    const top = this.elementRef.nativeElement.getBoundingClientRect().top;
+    this.panelHeight.set(Math.max(0, window.innerHeight - top));
+  }
 
   /** Separa el nombre del producto de su variante -- ver `splitVariantLabel()`
    *  en `menu-lookup.ts` (spec 113: mismo patrón de pill ya usado en
