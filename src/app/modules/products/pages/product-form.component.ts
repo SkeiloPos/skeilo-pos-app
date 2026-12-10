@@ -150,14 +150,14 @@ interface SlotBreakdown {
                   placeholder="Ej. Copa de Helado" />
               </div>
               <div>
-                <label class="block text-xs font-semibold text-gray-500 uppercase tracking-wide mb-1">Categoría *</label>
+                <label class="block mb-1 text-sm font-medium text-[var(--color-text-secondary)]">Categoría *</label>
                 <app-searchable-select [ngModel]="draft().category_id" (ngModelChange)="setField('category_id', $event)"
                   (optionPicked)="onCategoryPicked($event)"
                   [options]="categoryOptions()" [search]="searchCategories" placeholder="Seleccionar categoría…" />
               </div>
               @if (!draft().hasSizes && activeVariant(); as av) {
                 <div>
-                  <label class="block text-xs font-semibold text-gray-500 uppercase tracking-wide mb-1">Precio *</label>
+                  <label class="block mb-1 text-sm font-medium text-[var(--color-text-secondary)]">Precio *</label>
                   <div class="flex items-center gap-1.5 h-10 px-3 w-full bg-[var(--color-surface-card)] border border-[var(--color-border-strong)] focus-within:ring-2 focus-within:ring-indigo-500 focus-within:border-transparent transition"
                     style="border-radius: var(--radius-md)">
                     <span class="text-[var(--color-text-muted)] text-sm">$</span>
@@ -168,7 +168,7 @@ interface SlotBreakdown {
                 </div>
               }
               <div>
-                <label class="block text-xs font-semibold text-gray-500 uppercase tracking-wide mb-1">Tipo de preparación</label>
+                <label class="block mb-1 text-sm font-medium text-[var(--color-text-secondary)]">Tipo de preparación</label>
                 <div role="radiogroup" aria-label="Tipo de preparación" class="inline-flex w-full rounded-xl border border-gray-300 overflow-hidden">
                   <button type="button" role="radio" [attr.aria-checked]="draft().preparation_type === 'prepared'"
                     (click)="setField('preparation_type', 'prepared')"
