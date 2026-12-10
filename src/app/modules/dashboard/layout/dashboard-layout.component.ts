@@ -53,7 +53,7 @@ import { SoundService } from '../../../shared/molecules/feedback/sound.service';
         sidebar sigue siendo un slide-over superpuesto, sin desplazar el contenido.
       -->
       <div
-        class="shell-content relative flex flex-col flex-1 min-w-0 overflow-hidden transition-[margin-left] duration-300 ease-in-out"
+        class="shell-content relative flex flex-col flex-1 min-w-0 overflow-clip transition-[margin-left] duration-300 ease-in-out"
         [class.lg:ml-[248px]]="!layoutService.desktopCollapsed()"
         [class.lg:ml-[72px]]="layoutService.desktopCollapsed()"
       >
@@ -70,7 +70,7 @@ import { SoundService } from '../../../shared/molecules/feedback/sound.service';
           [class.nav-transition-bar--visible]="navigationTransitionService.barVisible()"
           [style.width.%]="navigationTransitionService.barProgress()"
         ></div>
-        <main class="shell-main flex-1 overflow-y-auto p-4 md:p-6">
+        <main class="shell-main flex-1 min-h-0 overflow-y-auto p-4 md:p-6">
           <div class="nav-transition" [attr.data-phase]="navigationTransitionService.phase()">
             <!-- Skeleton genérico (FR-021): bloques fijos, nunca derivados de
                  los datos reales de la sección destino (research.md R20). -->

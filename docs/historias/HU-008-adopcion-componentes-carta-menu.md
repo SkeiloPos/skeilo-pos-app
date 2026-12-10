@@ -47,4 +47,5 @@ Escenario: Caso de error — importar un Excel con filas inválidas
 **Completada** (4 archivos chicos: `products-page.component.ts`, `product-list-card.component.ts`
 sin cambios, `product-detail-page.component.ts`, `product-import-modal.component.ts` con su test
 de caracterización nuevo). Build limpio y suite completa sin regresiones. `product-form.component.ts`
-sigue aparte, pendiente de decidir cuándo se aborda.
+se abordó aparte en
+[HU-008b](./HU-008b-adopcion-componentes-formulario-producto.md) — también completada.

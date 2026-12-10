@@ -63,5 +63,5 @@ archivo" vuelve al estado inicial.
 ## 6. Estado
 
 **Completada** (los 4 archivos chicos). Build limpio, 0 regresiones (línea base 15 archivos/82
-tests fallidos sin cambios tras adoptar). `product-form.component.ts` queda para una historia
-aparte, a decidir después.
+tests fallidos sin cambios tras adoptar). `product-form.component.ts` se abordó en
+`specs/HU-008b/spec.md` — también completada.
