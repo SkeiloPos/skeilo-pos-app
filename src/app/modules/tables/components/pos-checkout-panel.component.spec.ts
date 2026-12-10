@@ -119,8 +119,25 @@ describe('PosCheckoutPanelComponent — modo terminal-pos', () => {
 
   afterEach(() => http.verify());
 
-  const selects = (): HTMLSelectElement[] =>
-    Array.from(fixture.nativeElement.querySelectorAll('select'));
+  /** El "Método de pago" de `app-payment-input` ya no es un `<select>` --
+   *  son botones seleccionables (`app-selectable-button`), a pedido del
+   *  usuario. */
+  const paymentMethodGroups = (): HTMLElement[] =>
+    Array.from(fixture.nativeElement.querySelectorAll('[data-testid="payment-method-group"]'));
+  async function choosePaymentMethod(methodId: string, lineIndex = 0): Promise<void> {
+    const boton = Array.from(
+      paymentMethodGroups()[lineIndex].querySelectorAll('[data-testid="payment-method-option"]'),
+    ).find((b) => (b as HTMLElement).getAttribute('data-value') === methodId) as HTMLButtonElement;
+    boton.click();
+    await fixture.whenStable();
+    fixture.detectChanges();
+  }
+  function activeMethodId(lineIndex = 0): string | null {
+    const activo = Array.from(
+      paymentMethodGroups()[lineIndex].querySelectorAll('[data-testid="payment-method-option"]'),
+    ).find((b) => (b as HTMLElement).getAttribute('aria-pressed') === 'true');
+    return activo ? (activo as HTMLElement).getAttribute('data-value') : null;
+  }
   // `app-money-input` (spec 035) renderiza su <input> como
   // `type="text" inputmode="decimal"` — no `type="number"` (selector obsoleto
   // de antes de que ese componente reemplazara el campo de importe, spec 057
@@ -185,7 +202,7 @@ describe('PosCheckoutPanelComponent — modo terminal-pos', () => {
   });
 
   it('en efectivo muestra el cambio calculado antes de cobrar (T026)', async () => {
-    await fill(selects()[0], 'pm-cash');
+    await choosePaymentMethod('pm-cash');
     await fill(numberInputs()[0], '15000');
 
     // Spec 112: "Cambio", no "Vuelto" -- el texto literal de la Historia 3.
@@ -194,7 +211,7 @@ describe('PosCheckoutPanelComponent — modo terminal-pos', () => {
   });
 
   it('con datáfono/transferencia no hay ningún paso de comprobante ni revisión (T026)', async () => {
-    await fill(selects()[0], 'pm-transfer');
+    await choosePaymentMethod('pm-transfer');
 
     expect(fixture.nativeElement.querySelector('input[type="file"]')).toBeNull();
     expect(fixture.nativeElement.textContent).not.toContain('comprobante');
@@ -202,14 +219,14 @@ describe('PosCheckoutPanelComponent — modo terminal-pos', () => {
   });
 
   it('con datáfono/transferencia, el importe se precarga en el total exacto (spec 112: editable, para permitir un pago mixto)', async () => {
-    await fill(selects()[0], 'pm-transfer');
+    await choosePaymentMethod('pm-transfer');
 
     expect(numberInputs()[0].disabled).toBe(false);
     expect(numberInputs()[0].value).toBe('10.000');
   });
 
   it('cobra, factura y envía a cocina con "checkout-and-send" (T025, texto de botón "Cobrar" spec 058 FR-004)', async () => {
-    await fill(selects()[0], 'pm-cash');
+    await choosePaymentMethod('pm-cash');
     await fill(numberInputs()[0], '10000');
 
     const button = Array.from(fixture.nativeElement.querySelectorAll('button')).find((b) =>
@@ -475,7 +492,7 @@ describe('PosCheckoutPanelComponent — modo terminal-pos', () => {
 
   it('FR-005: $8.000 en efectivo → sin faltante, vuelto $0, "Cobrar" habilitado (Scenario 2)', async () => {
     setPreview('16000.00', '8000.00', '8000.00');
-    await fill(selects()[0], 'pm-cash');
+    await choosePaymentMethod('pm-cash');
     await fill(numberInputs()[0], '8000');
 
     expect(fixture.nativeElement.textContent).not.toContain('Faltan');
@@ -484,7 +501,7 @@ describe('PosCheckoutPanelComponent — modo terminal-pos', () => {
 
   it('FR-005: $10.000 en efectivo sobre un total de $8.000 → cambio $2.000 (Scenario 3)', async () => {
     setPreview('16000.00', '8000.00', '8000.00');
-    await fill(selects()[0], 'pm-cash');
+    await choosePaymentMethod('pm-cash');
     await fill(numberInputs()[0], '10000');
 
     // Spec 112: "Cambio", no "Vuelto" -- el texto literal de la Historia 3.
@@ -494,7 +511,7 @@ describe('PosCheckoutPanelComponent — modo terminal-pos', () => {
 
   it('FR-005: $5.000 sobre un total de $8.000 → "Faltan $3.000", "Cobrar" deshabilitado (Scenario 4)', async () => {
     setPreview('16000.00', '8000.00', '8000.00');
-    await fill(selects()[0], 'pm-cash');
+    await choosePaymentMethod('pm-cash');
     await fill(numberInputs()[0], '5000');
 
     expect(fixture.nativeElement.textContent).toContain('Faltan');
@@ -522,7 +539,7 @@ describe('PosCheckoutPanelComponent — modo terminal-pos', () => {
     await fixture.whenStable();
     fixture.detectChanges();
 
-    await fill(selects()[0], 'pm-cash');
+    await choosePaymentMethod('pm-cash');
     await fill(numberInputs()[0], '8000');
 
     cobrarButton().click();
@@ -546,7 +563,7 @@ describe('PosCheckoutPanelComponent — modo terminal-pos', () => {
     setPreview('20000.00', '0.00', '20000.00');
     await fixture.whenStable();
     fixture.detectChanges();
-    await fill(selects()[0], 'pm-cash');
+    await choosePaymentMethod('pm-cash');
     await fill(numberInputs()[0], '25000');
     expect(cobrarButton().disabled).toBe(false);
 
@@ -581,7 +598,7 @@ describe('PosCheckoutPanelComponent — modo terminal-pos', () => {
   it('FR-006 (US2 Scenario 1): con un método no efectivo, el importe se precarga al total con descuento ($8.000), no al pleno', async () => {
     setPreview('16000.00', '8000.00', '8000.00');
 
-    await fill(selects()[0], 'pm-transfer');
+    await choosePaymentMethod('pm-transfer');
 
     // `payment-input` precarga `this.total` = previewTotal() = 8000. Formateado
     // como "8.000". Editable desde spec 112, para permitir pago mixto.
@@ -590,7 +607,7 @@ describe('PosCheckoutPanelComponent — modo terminal-pos', () => {
 
   it('FR-001 (US2 Scenario 2): "Cobrar" con transferencia llama a checkout-and-send por $8.000', async () => {
     setPreview('16000.00', '8000.00', '8000.00');
-    await fill(selects()[0], 'pm-transfer');
+    await choosePaymentMethod('pm-transfer');
 
     cobrarButton().click();
     await new Promise((r) => setTimeout(r));
@@ -822,6 +839,23 @@ describe('PosCheckoutPanelComponent — pedido ya en cocina, cobro por sesión d
 
   afterEach(() => http.verify());
 
+  const paymentMethodGroups = (): HTMLElement[] =>
+    Array.from(fixture.nativeElement.querySelectorAll('[data-testid="payment-method-group"]'));
+  async function choosePaymentMethod(methodId: string, lineIndex = 0): Promise<void> {
+    const boton = Array.from(
+      paymentMethodGroups()[lineIndex].querySelectorAll('[data-testid="payment-method-option"]'),
+    ).find((b) => (b as HTMLElement).getAttribute('data-value') === methodId) as HTMLButtonElement;
+    boton.click();
+    await fixture.whenStable();
+    fixture.detectChanges();
+  }
+  function activeMethodId(lineIndex = 0): string | null {
+    const activo = Array.from(
+      paymentMethodGroups()[lineIndex].querySelectorAll('[data-testid="payment-method-option"]'),
+    ).find((b) => (b as HTMLElement).getAttribute('aria-pressed') === 'true');
+    return activo ? (activo as HTMLElement).getAttribute('data-value') : null;
+  }
+
   it('muestra el panel de cobro por sesión ("Cobrar", sin cerrar la mesa), no el de checkout-and-send', () => {
     // spec 147 ciclo 2, a pedido del usuario: un pedido entregado se cobra sin
     // liberar la mesa de inmediato -- "Cobrar y cerrar mesa" ya no aplica aquí.
@@ -891,11 +925,7 @@ describe('PosCheckoutPanelComponent — pedido ya en cocina, cobro por sesión d
   it('al cobrar, llama primero a ensureReadyToCharge (beforeCharge conectado) y luego cierra la sesión', async () => {
     const spy = vi.spyOn(store, 'ensureReadyToCharge').mockResolvedValue(true);
 
-    const select = fixture.nativeElement.querySelector('select') as HTMLSelectElement;
-    select.value = 'pm-cash';
-    select.dispatchEvent(new Event('change'));
-    await fixture.whenStable();
-    fixture.detectChanges();
+    await choosePaymentMethod('pm-cash');
 
     const input = fixture.nativeElement.querySelector('input[inputmode="decimal"]') as HTMLInputElement;
     input.value = '10000';
@@ -926,11 +956,7 @@ describe('PosCheckoutPanelComponent — pedido ya en cocina, cobro por sesión d
   it('si ensureReadyToCharge devuelve false (cajero canceló), no cierra la sesión', async () => {
     vi.spyOn(store, 'ensureReadyToCharge').mockResolvedValue(false);
 
-    const select = fixture.nativeElement.querySelector('select') as HTMLSelectElement;
-    select.value = 'pm-cash';
-    select.dispatchEvent(new Event('change'));
-    await fixture.whenStable();
-    fixture.detectChanges();
+    await choosePaymentMethod('pm-cash');
     const input = fixture.nativeElement.querySelector('input[inputmode="decimal"]') as HTMLInputElement;
     input.value = '10000';
     input.dispatchEvent(new Event('input'));
@@ -1027,8 +1053,7 @@ describe('PosCheckoutPanelComponent — pedido ya en cocina, cobro por sesión d
     await fixture.whenStable();
     fixture.detectChanges();
 
-    const select = fixture.nativeElement.querySelector('select') as HTMLSelectElement;
-    expect(select.value).toBe('pm-cash');
+    expect(activeMethodId()).toBe('pm-cash');
     const amount = fixture.nativeElement.querySelector('input[inputmode="decimal"]') as HTMLInputElement;
     expect(amount.value).toBe('10.000');
 
@@ -1133,6 +1158,17 @@ describe('PosCheckoutPanelComponent — pedido sin mesa (spec 059, Historia 3)',
 
   afterEach(() => http.verify());
 
+  const paymentMethodGroups = (): HTMLElement[] =>
+    Array.from(fixture.nativeElement.querySelectorAll('[data-testid="payment-method-group"]'));
+  async function choosePaymentMethod(methodId: string, lineIndex = 0): Promise<void> {
+    const boton = Array.from(
+      paymentMethodGroups()[lineIndex].querySelectorAll('[data-testid="payment-method-option"]'),
+    ).find((b) => (b as HTMLElement).getAttribute('data-value') === methodId) as HTMLButtonElement;
+    boton.click();
+    await fixture.whenStable();
+    fixture.detectChanges();
+  }
+
   it('muestra el panel de cobro editable ("Cobrar pedido"), no el de resumen de solo lectura ni el de sesión', () => {
     const text = fixture.nativeElement.textContent as string;
     expect(text).toContain('Cobrar pedido');
@@ -1140,11 +1176,7 @@ describe('PosCheckoutPanelComponent — pedido sin mesa (spec 059, Historia 3)',
   });
 
   it('cobra un pedido sin mesa con el mismo checkout-and-send ya implementado, sin cambios', async () => {
-    const select = fixture.nativeElement.querySelector('select') as HTMLSelectElement;
-    select.value = 'pm-cash';
-    select.dispatchEvent(new Event('change'));
-    await fixture.whenStable();
-    fixture.detectChanges();
+    await choosePaymentMethod('pm-cash');
 
     const amountInput = fixture.nativeElement.querySelector(
       'input[inputmode="decimal"]',

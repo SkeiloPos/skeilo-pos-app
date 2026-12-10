@@ -20,11 +20,14 @@ import {
   emptyPaymentDraft,
   emptyPaymentLineDraft,
   paymentIssue,
+  paymentMethodIcon,
   pendingBalanceExcluding,
   roundingSuggestions,
 } from '../services/payment-draft.util';
 import { formatMoney } from '../services/receipt.util';
 import { MoneyInputComponent } from '../../../shared/atoms/money-input/money-input.component';
+import { SelectableButtonComponent } from '../../../shared/atoms/selectable-button/selectable-button.component';
+import { IconMiComponent } from '../../../shared/atoms/icon-mi/icon-mi.component';
 import { ConfirmService } from '../../../shared/molecules/feedback/confirm.service';
 
 /**
@@ -40,7 +43,7 @@ import { ConfirmService } from '../../../shared/molecules/feedback/confirm.servi
 @Component({
   selector: 'app-payment-input',
   standalone: true,
-  imports: [FormsModule, MoneyInputComponent],
+  imports: [FormsModule, MoneyInputComponent, SelectableButtonComponent, IconMiComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="space-y-3">
@@ -66,17 +69,23 @@ import { ConfirmService } from '../../../shared/molecules/feedback/confirm.servi
               </button>
             }
           </div>
-          <select
-            [ngModel]="line.methodId"
-            (ngModelChange)="setMethod(i, $event)"
-            class="w-full min-h-11 px-3 py-2 rounded-[8px] text-[14px] border focus:outline-none"
-            style="background:var(--terminal-color-surface,#fff);border-color:var(--terminal-color-border-strong,#d1d5db);color:var(--terminal-color-text-primary,#111827)"
+          <div
+            class="flex gap-1 p-1 overflow-x-auto rounded-[10px]"
+            style="background:var(--color-surface-soft,#edf1f5);border:1px solid var(--color-border,#e5e9ef)"
+            role="group"
+            data-testid="payment-method-group"
+            [attr.aria-label]="'Método de pago' + (draft().length > 1 ? ' ' + (i + 1) : '')"
           >
-            <option value="">Selecciona…</option>
             @for (m of availableMethods(i); track m.id) {
-              <option [value]="m.id">{{ m.name }}</option>
+              <app-selectable-button
+                [active]="line.methodId === m.id"
+                [value]="m.id"
+                [icon]="methodIcon(m)"
+                testId="payment-method-option"
+                (selected)="setMethod(i, m.id)"
+              >{{ m.name }}</app-selectable-button>
             }
-          </select>
+          </div>
 
           @if (line.methodId) {
             <label class="block text-[13px] font-semibold" style="color:var(--terminal-color-text-secondary,#4b5563)">
@@ -94,35 +103,24 @@ import { ConfirmService } from '../../../shared/molecules/feedback/confirm.servi
                    de ellos (A-135 revertida a pedido del usuario): el campo ya nace con el saldo
                    pendiente precargado (ver setMethod), así que ofrecerlo también aquí como botón
                    sería redundante. -->
-              <div class="flex flex-wrap gap-2 mt-2">
+              <p class="text-[12px] font-medium mt-2 mb-1.5" style="color:var(--terminal-color-text-muted,#64748b)">
+                Billetes rápidos
+              </p>
+              <div class="flex flex-wrap gap-2">
                 @for (sugerencia of suggestions(i); track sugerencia) {
                   <button
                     type="button"
                     data-testid="sugerencia-monto"
                     (click)="setAmount(i, sugerencia)"
-                    class="min-h-9 px-3 py-1.5 rounded-[8px] text-[13px] font-medium border"
-                    [style]="
-                      sugerencia === line.amount
-                        ? 'border-color:var(--terminal-color-primary-border,#a5b4fc);background:var(--terminal-color-primary-soft,#eef2ff);color:var(--terminal-color-primary-text,#4338ca)'
-                        : 'border-color:var(--terminal-color-border-strong,#e5e7eb);background:var(--terminal-color-surface,#fff);color:var(--terminal-color-text-secondary,#374151)'
-                    "
+                    class="quick-amount-chip min-h-9 px-3 py-1.5 rounded-[8px] text-[13px] font-semibold border flex items-center gap-1.5"
+                    [class.quick-amount-chip--active]="sugerencia === line.amount"
+                    [class.border-dashed]="sugerencia !== line.amount"
                   >
-                    {{ money(sugerencia) }}
+                    <app-mi-icon name="cash" [size]="14" />
+                    <span data-testid="sugerencia-monto-valor">{{ money(sugerencia) }}</span>
                   </button>
                 }
               </div>
-            }
-
-            @if (!isCash(line.methodId)) {
-              <label class="block text-[13px] font-semibold" style="color:var(--terminal-color-text-secondary,#4b5563)">Referencia (opcional)</label>
-              <input
-                [ngModel]="line.reference"
-                (ngModelChange)="setReference(i, $event)"
-                type="text"
-                placeholder="Últimos 4 dígitos o número de comprobante"
-                class="w-full min-h-11 px-3 py-2 rounded-[8px] text-[14px] border focus:outline-none"
-                style="background:var(--terminal-color-surface,#fff);border-color:var(--terminal-color-border-strong,#d1d5db);color:var(--terminal-color-text-primary,#111827)"
-              />
             }
 
             @if (change(i) > 0) {
@@ -205,6 +203,10 @@ export class PaymentInputComponent implements OnChanges {
     return !!this.methods.find((m) => m.id === methodId)?.is_cash;
   }
 
+  methodIcon(m: PaymentMethodCheckoutOption): string {
+    return paymentMethodIcon(m);
+  }
+
   /** spec 135 (A-146): los métodos ya elegidos en OTRA línea del mismo
    * borrador no se ofrecen de nuevo -- conserva el propio de esta línea en
    * la lista para no deseleccionarlo al abrir el `<select>`. No es la única
@@ -258,17 +260,22 @@ export class PaymentInputComponent implements OnChanges {
     this.patchLine(index, (line) => ({ ...line, amount: this.toAmount(value) }));
   }
 
-  setReference(index: number, value: string): void {
-    this.patchLine(index, (line) => ({ ...line, reference: value || null }));
-  }
-
   /** RN3: hasta 3 líneas; la nueva se precarga con el saldo pendiente de las
-   * que ya existen (escenario "Pago mixto... camino feliz"). */
+   * que ya existen (escenario "Pago mixto... camino feliz"). Si a esa nueva
+   * línea solo le queda UN método disponible (el resto ya elegidos en otras
+   * líneas), se precarga también el método -- a pedido del usuario, para no
+   * obligar a tocarlo cuando no hay nada que elegir. */
   addLine(): void {
     if (this.draft().length >= this.maxLines) return;
     this.draft.update((d) => {
       const saldoPendiente = Math.max(0, this.total - assignedTotal(d, this.total, this.methods));
-      return [...d, emptyPaymentLineDraft(saldoPendiente)];
+      const nuevaLinea = emptyPaymentLineDraft(saldoPendiente);
+      const usedByOtherLines = new Set(d.map((line) => line.methodId));
+      const disponibles = this.methods.filter((m) => !usedByOtherLines.has(m.id));
+      if (disponibles.length === 1) {
+        nuevaLinea.methodId = disponibles[0].id;
+      }
+      return [...d, nuevaLinea];
     });
     this.changed.emit(this.draft());
   }

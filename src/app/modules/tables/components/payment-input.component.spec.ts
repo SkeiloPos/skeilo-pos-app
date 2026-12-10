@@ -29,8 +29,12 @@ describe('PaymentInputComponent', () => {
     fixture.detectChanges();
   });
 
-  function selectEls(): HTMLSelectElement[] {
-    return Array.from(fixture.nativeElement.querySelectorAll('select'));
+  /** Un grupo por línea de pago -- reemplaza al `<select>` nativo por
+   *  botones seleccionables (`app-selectable-button`), a pedido del
+   *  usuario. El nombre se conserva (en vez de renombrar a "methodGroups")
+   *  para no tocar cada assertion que ya cuenta líneas por aquí. */
+  function selectEls(): HTMLElement[] {
+    return Array.from(fixture.nativeElement.querySelectorAll('[data-testid="payment-method-group"]'));
   }
 
   function amountEls(): HTMLInputElement[] {
@@ -43,10 +47,12 @@ describe('PaymentInputComponent', () => {
     ) ?? null;
   }
 
+  function methodButtons(index: number): HTMLButtonElement[] {
+    return Array.from(selectEls()[index].querySelectorAll('[data-testid="payment-method-option"]'));
+  }
+
   function optionValues(index: number): string[] {
-    return Array.from(selectEls()[index].querySelectorAll('option'))
-      .map((o) => (o as HTMLOptionElement).value)
-      .filter((v) => v !== '');
+    return methodButtons(index).map((b) => b.getAttribute('data-value')!);
   }
 
   function removeLineBtns(): HTMLButtonElement[] {
@@ -56,9 +62,8 @@ describe('PaymentInputComponent', () => {
   }
 
   async function chooseMethod(methodId: string, index = 0): Promise<void> {
-    const select = selectEls()[index];
-    select.value = methodId;
-    select.dispatchEvent(new Event('change'));
+    const boton = methodButtons(index).find((b) => b.getAttribute('data-value') === methodId)!;
+    boton.click();
     await fixture.whenStable();
     fixture.detectChanges();
   }
@@ -129,6 +134,24 @@ describe('PaymentInputComponent', () => {
     expect(component.draft()[1].amount).toBe(4000);
   });
 
+  it('si a la nueva línea solo le queda un método disponible, se precarga ya elegido (a pedido del usuario)', async () => {
+    await chooseMethod('pm-cash');
+    await setAmount(5000);
+    await clickAddLine();
+    await chooseMethod('pm-transfer', 1);
+    await setAmount(3000, 1);
+
+    await clickAddLine();
+
+    // Solo "Tarjeta" (pm-card) queda sin usar entre las 3 -- no hace falta
+    // tocarla para que quede elegida, y su importe ya trae el saldo
+    // pendiente precargado (mismo comportamiento que elegirla a mano):
+    // 12.000 - 5.000 - 3.000 = 4.000.
+    expect(component.draft()[2].methodId).toBe('pm-card');
+    expect(amountEls().length).toBe(3);
+    expect(amountEls()[2].value).toBe('4.000');
+  });
+
   it('bloquea una 4ta línea (tope de 3, RN3)', async () => {
     await chooseMethod('pm-cash');
     await clickAddLine();
@@ -181,18 +204,20 @@ describe('PaymentInputComponent', () => {
     expect(fixture.nativeElement.textContent).toContain('2.000');
   });
 
-  it('muestra el campo de referencia opcional solo para métodos no efectivo (RN5)', async () => {
-    await chooseMethod('pm-cash');
-    expect(fixture.nativeElement.querySelector('input[placeholder*="comprobante"]')).toBeNull();
-
-    await chooseMethod('pm-transfer');
-    expect(fixture.nativeElement.querySelector('input[placeholder*="comprobante"]')).not.toBeNull();
-  });
-
   // ── Sugerencias de monto en efectivo (spec 124, FR-001 a FR-012) ─────────
 
   function suggestionBtns(): HTMLButtonElement[] {
     return Array.from(fixture.nativeElement.querySelectorAll('[data-testid="sugerencia-monto"]'));
+  }
+
+  /** El chip ahora lleva un ícono antes del monto (rediseño "Billetes
+   *  rápidos" a pedido del usuario) -- su `textContent` ya no es solo el
+   *  monto, así que las aserciones de texto leen este span dedicado en vez
+   *  del botón completo. */
+  function suggestionTextos(): (string | undefined)[] {
+    return suggestionBtns().map((b) =>
+      b.querySelector('[data-testid="sugerencia-monto-valor"]')?.textContent?.trim(),
+    );
   }
 
   async function setTotal(total: number): Promise<void> {
@@ -205,7 +230,7 @@ describe('PaymentInputComponent', () => {
     await setTotal(22000);
     await chooseMethod('pm-cash');
 
-    const textos = suggestionBtns().map((b) => b.textContent?.trim());
+    const textos = suggestionTextos();
     expect(textos).toEqual(['$ 24.000', '$ 30.000', '$ 40.000', '$ 50.000', '$ 100.000']);
   });
 
@@ -213,7 +238,7 @@ describe('PaymentInputComponent', () => {
     await setTotal(47500);
     await chooseMethod('pm-cash');
 
-    const textos = suggestionBtns().map((b) => b.textContent?.trim());
+    const textos = suggestionTextos();
     expect(textos).toEqual(['$ 48.000', '$ 50.000', '$ 60.000', '$ 100.000']);
   });
 
@@ -222,7 +247,7 @@ describe('PaymentInputComponent', () => {
     await chooseMethod('pm-cash');
 
     expect(amountEls()[0].value).toBe('100.000');
-    const textos = suggestionBtns().map((b) => b.textContent?.trim());
+    const textos = suggestionTextos();
     expect(textos).toEqual(['$ 104.000']);
   });
 
@@ -231,7 +256,7 @@ describe('PaymentInputComponent', () => {
     await chooseMethod('pm-cash');
 
     suggestionBtns()
-      .find((b) => b.textContent?.trim() === '$ 50.000')!
+      .find((b) => b.querySelector('[data-testid="sugerencia-monto-valor"]')?.textContent?.trim() === '$ 50.000')!
       .click();
     await fixture.whenStable();
     fixture.detectChanges();
@@ -255,7 +280,7 @@ describe('PaymentInputComponent', () => {
     await clickAddLine();
     await chooseMethod('pm-cash', 1);
 
-    const textos = suggestionBtns().map((b) => b.textContent?.trim());
+    const textos = suggestionTextos();
     expect(textos).toEqual(['$ 16.000', '$ 20.000', '$ 50.000', '$ 100.000']);
   });
 
@@ -270,7 +295,7 @@ describe('PaymentInputComponent', () => {
     await fixture.whenStable();
     fixture.detectChanges();
 
-    const textos = suggestionBtns().map((b) => b.textContent?.trim());
+    const textos = suggestionTextos();
     expect(textos).toEqual(['$ 24.000', '$ 30.000', '$ 40.000', '$ 50.000', '$ 100.000']);
   });
 

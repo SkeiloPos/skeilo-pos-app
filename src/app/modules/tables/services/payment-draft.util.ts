@@ -29,6 +29,14 @@ export function emptyPaymentLineDraft(amount = 0): PaymentLineDraft {
   return { methodId: '', amount, reference: null };
 }
 
+/** Ícono de `app-mi-icon` para un método de pago en el selector de botones
+ * (payment-input.component.ts, cash-movement-modal.component.ts): efectivo
+ * se distingue de cualquier método electrónico (transferencia, billetera,
+ * tarjeta…) sin depender de un catálogo de íconos por tenant. */
+export function paymentMethodIcon(method: { is_cash: boolean }): string {
+  return method.is_cash ? 'cash' : 'smartphone';
+}
+
 /**
  * Borrador precargado con lo que el comensal ya eligió al pedir por el QR
  * (spec 147 ciclo 2, a pedido del usuario): cuando el pedido llega a la

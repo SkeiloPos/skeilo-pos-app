@@ -1200,6 +1200,35 @@ html, body {
   border-color: rgba(251, 191, 36, 0.4);
 }
 
+/* Chip "Billetes rápidos" (payment-input.component.ts, `data-testid="sugerencia-
+   monto"`): rediseño a pedido del usuario (ver captura) con acento verde/esmeralda
+   -- deliberadamente NO usa `--color-success`/`--terminal-color-success` (en este
+   sistema de diseño ese token es violeta en claro, ver tokens.css, pensado para
+   mensajes de éxito genéricos, no para dinero/billetes). Mismo patrón de parche
+   puntual que `.promo-line-highlight`/`.promo-line-badge` de arriba: clases
+   dedicadas con su propia variante oscura, en vez de tocar los tokens `emerald-*`
+   globales que sí deben seguir viéndose iguales en el resto de la app. */
+.quick-amount-chip {
+  background-color: #ecfdf5;
+  border-color: #6ee7b7;
+  color: #047857;
+}
+.quick-amount-chip--active {
+  background-color: #d1fae5;
+  border-color: #10b981;
+  color: #065f46;
+}
+.panel-theme[data-theme='dark'] .quick-amount-chip {
+  background-color: rgba(16, 185, 129, 0.12);
+  border-color: rgba(52, 211, 153, 0.5);
+  color: #6ee7b7;
+}
+.panel-theme[data-theme='dark'] .quick-amount-chip--active {
+  background-color: rgba(16, 185, 129, 0.22);
+  border-color: #34d399;
+  color: #a7f3d0;
+}
+
 /* ══════════════════════════════════════════════════════════════════════════
    Menú QR (comensal) — tokens visuales + utilidades compartidas
    ══════════════════════════════════════════════════════════════════════════

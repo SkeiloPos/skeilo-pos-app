@@ -59,19 +59,23 @@ describe('CashMovementModalComponent', () => {
   it('no muestra el selector de método ni "Agregar otro método" para egreso/retiro (solo queda el de categoría)', () => {
     const { el } = crear({ esIngreso: signal(false) });
     expect(el.querySelectorAll('select').length).toBe(1); // el de "Categoría", sin cambios
+    expect(el.querySelectorAll('[data-testid="payment-method-option"]').length).toBe(0);
     const botones = Array.from(el.querySelectorAll('button')).map((b) => b.textContent?.trim());
     expect(botones).not.toContain('Agregar otro método');
   });
 
-  it('muestra el selector de método (además del de categoría) cuando el tipo es "Ingreso"', () => {
+  it('muestra los botones de método (el selector de categoría sigue siendo un <select>) cuando el tipo es "Ingreso"', () => {
     const { el } = crear({
       esIngreso: signal(true),
       metodosLinea1: signal([{ id: 'pm-cash', name: 'Efectivo', is_cash: true }]),
     });
-    const selects = el.querySelectorAll('select');
-    expect(selects.length).toBe(2);
-    const metodoSelect = selects[1];
-    expect(metodoSelect.querySelector('option[value="pm-cash"]')?.textContent?.trim()).toBe('Efectivo');
+    expect(el.querySelectorAll('select').length).toBe(1); // solo "Categoría"
+    const botones = el.querySelectorAll('[data-testid="payment-method-option"]');
+    expect(botones.length).toBe(1);
+    // El botón también renderiza un ícono (`app-mi-icon`, rediseño a pedido
+    // del usuario) antes del nombre -- su `textContent` ya no es solo el
+    // nombre del método.
+    expect(botones[0].textContent?.trim()).toContain('Efectivo');
   });
 
   it('muestra "Agregar otro método" solo cuando el tenant tiene ≥ 2 métodos activos (FR-013)', () => {
@@ -88,9 +92,11 @@ describe('CashMovementModalComponent', () => {
       formSegundaLinea: signal(true),
       metodosLinea2: signal([{ id: 'pm-nequi', name: 'Nequi', is_cash: false }]),
     });
-    // Categoría + método línea 1 + método línea 2.
-    const selects = el.querySelectorAll('select');
-    expect(selects.length).toBe(3);
+    // Solo "Categoría" sigue siendo un <select>; método línea 1 y línea 2
+    // son grupos de botones seleccionables.
+    expect(el.querySelectorAll('select').length).toBe(1);
+    const grupos = el.querySelectorAll('[role="group"]');
+    expect(grupos.length).toBe(2);
     const quitar = Array.from(el.querySelectorAll('button')).find((b) => b.textContent?.trim() === 'Quitar');
     quitar!.dispatchEvent(new Event('click'));
     expect((store as { quitarSegundoMetodo: () => void }).quitarSegundoMetodo).toHaveBeenCalled();
