@@ -29,6 +29,9 @@ import {
 } from '../services/payment-draft.util';
 import { ToastService } from '../../../shared/molecules/feedback/toast.service';
 import { RealtimeService } from '../../../core/realtime/realtime.service';
+import { PlanSummaryService } from '../../plan/services/plan-summary.service';
+import { CheckboxComponent } from '../../../shared/atoms/checkbox/checkbox.component';
+import { FormsModule } from '@angular/forms';
 
 /**
  * Cuenta de la mesa y cobro.
@@ -40,7 +43,7 @@ import { RealtimeService } from '../../../core/realtime/realtime.service';
 @Component({
   selector: 'app-session-bill-panel',
   standalone: true,
-  imports: [PaymentInputComponent, BillSummaryComponent],
+  imports: [PaymentInputComponent, BillSummaryComponent, CheckboxComponent, FormsModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="flex flex-col h-full">
@@ -237,6 +240,21 @@ import { RealtimeService } from '../../../core/realtime/realtime.service';
             </div>
           }
 
+          @if (showSendToKitchenOption()) {
+            <!-- Historia "envío a cocina opcional al cobrar": antes, con el
+                 módulo de Cocina activo, cobrar enviaba siempre el pedido a
+                 cocina. Ahora es decisión del cajero, por eso arranca
+                 desmarcado -- enviarlo después queda disponible desde el
+                 tablero de cocina/pedido igual que hoy. -->
+            <app-checkbox
+              class="block mb-3"
+              label="Enviar a cocina al cobrar"
+              [ngModel]="sendToKitchen()"
+              (ngModelChange)="sendToKitchen.set($event)"
+              [ngModelOptions]="{ standalone: true }"
+            />
+          }
+
           <button
             (click)="charge()"
             [disabled]="submitting() || !ready()"
@@ -346,9 +364,20 @@ export class SessionBillPanelComponent implements OnChanges {
   private readonly api = inject(TableSessionService);
   private readonly toast = inject(ToastService);
   private readonly realtime = inject(RealtimeService);
+  private readonly planSummary = inject(PlanSummaryService);
 
   readonly submitting = signal(false);
   readonly error = signal<string | null>(null);
+
+  /**
+   * Historia "envío a cocina opcional al cobrar": el checkbox solo tiene
+   * sentido con el módulo de Cocina activo -- mismo criterio que usaba el
+   * backend para el auto-envío que esta historia retira.
+   */
+  readonly showSendToKitchenOption = computed(() => this.planSummary.includes('cocina'));
+
+  /** Desmarcado por defecto: cobrar ya no envía a cocina por sí solo. */
+  readonly sendToKitchen = signal(false);
 
   /**
    * Cómo se paga la cuenta única. **Es una señal**: `ready()` la lee, y un
@@ -419,6 +448,7 @@ export class SessionBillPanelComponent implements OnChanges {
     this.error.set(null);
     this.currentBill.set(this.bill);
     this.unifiedPayment.set(emptyPaymentDraft());
+    this.sendToKitchen.set(false);
   }
 
   async charge(): Promise<void> {
@@ -466,6 +496,7 @@ export class SessionBillPanelComponent implements OnChanges {
       ...(nombre ? { customer_name: nombre } : {}),
       origin_client_id: this.realtime.clientId,
       ...(this.chargeOrderIds?.length ? { order_ids: this.chargeOrderIds } : {}),
+      send_to_kitchen: this.sendToKitchen(),
     };
   }
 

@@ -8,6 +8,7 @@ import { PaymentMethod } from '../../sales/interfaces/sales.interface';
 import { emptyPaymentDraft } from '../services/payment-draft.util';
 import { RealtimeService } from '../../../core/realtime/realtime.service';
 import { ToastService } from '../../../shared/molecules/feedback/toast.service';
+import { PlanSummaryService } from '../../plan/services/plan-summary.service';
 
 const API = environment.apiBaseUrl;
 
@@ -473,6 +474,70 @@ describe('SessionBillPanelComponent', () => {
 
       expect(activeMethodId()).toBe('pm2');
       expect(amounts()[0].value).toBe('9.000');
+    });
+  });
+
+  // ── Historia "envío a cocina opcional al cobrar" ──────────────────────────
+  describe('checkbox "Enviar a cocina al cobrar"', () => {
+    function setCocinaActiva(active: boolean): void {
+      TestBed.inject(PlanSummaryService).hydrate({
+        plan_name: 'x',
+        ciclo_facturacion: null,
+        plan_vence_en: null,
+        vencido: false,
+        resources: {},
+        modules: { inventario: true, promociones: true, cocina: active },
+      });
+      fixture.detectChanges();
+    }
+
+    const kitchenCheckbox = (): HTMLInputElement | null =>
+      fixture.nativeElement.querySelector('input[type="checkbox"]');
+
+    function toggle(checked: boolean): void {
+      const el = kitchenCheckbox()!;
+      el.checked = checked;
+      el.dispatchEvent(new Event('change'));
+      fixture.detectChanges();
+    }
+
+    it('sin el módulo de Cocina activo, no se muestra', () => {
+      setCocinaActiva(false);
+      expect(kitchenCheckbox()).toBeNull();
+    });
+
+    it('con el módulo de Cocina activo, se muestra desmarcado por defecto', () => {
+      setCocinaActiva(true);
+      expect(kitchenCheckbox()).not.toBeNull();
+      expect(kitchenCheckbox()!.checked).toBe(false);
+    });
+
+    it('desmarcado (default), cobrar manda send_to_kitchen: false', async () => {
+      setCocinaActiva(true);
+      await chooseMethod('pm2');
+
+      expect((await charge()).send_to_kitchen).toBe(false);
+    });
+
+    it('marcado, cobrar manda send_to_kitchen: true', async () => {
+      setCocinaActiva(true);
+      await chooseMethod('pm2');
+      toggle(true);
+
+      expect((await charge()).send_to_kitchen).toBe(true);
+    });
+
+    it('al cambiar de cuenta (bill), vuelve a desmarcarse', async () => {
+      setCocinaActiva(true);
+      toggle(true);
+      expect(panel.sendToKitchen()).toBe(true);
+
+      setBill(splitBill);
+      await fixture.whenStable();
+      fixture.detectChanges();
+
+      expect(panel.sendToKitchen()).toBe(false);
+      expect(kitchenCheckbox()!.checked).toBe(false);
     });
   });
 });

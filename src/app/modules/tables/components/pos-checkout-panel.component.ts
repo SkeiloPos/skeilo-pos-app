@@ -23,6 +23,9 @@ import {
 } from '../services/payment-draft.util';
 import { DiningSessionService } from '../services/dining-session.service';
 import { IconLucideComponent } from '../../../shared/atoms/icon-lucide/icon-lucide.component';
+import { PlanSummaryService } from '../../plan/services/plan-summary.service';
+import { CheckboxComponent } from '../../../shared/atoms/checkbox/checkbox.component';
+import { FormsModule } from '@angular/forms';
 
 /**
  * Cuenta de la mesa y cobro -- se apila debajo de `app-pos-order-panel`
@@ -76,6 +79,8 @@ import { IconLucideComponent } from '../../../shared/atoms/icon-lucide/icon-luci
     PaymentInputComponent,
     BillSummaryComponent,
     IconLucideComponent,
+    CheckboxComponent,
+    FormsModule,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   // spec 078 (US3/US4, research.md D4/D5): min-w-0 para que cliente/método
@@ -499,6 +504,21 @@ import { IconLucideComponent } from '../../../shared/atoms/icon-lucide/icon-luci
                 </div>
               }
 
+              @if (showSendToKitchenOption()) {
+                <!-- Historia "envío a cocina opcional al cobrar": cobrar un
+                     pedido de mostrador nunca enviaba a cocina solo (eso ya
+                     era manual) -- este checkbox deja que el cajero lo pida
+                     en el mismo paso, sin tener que ir luego al tablero de
+                     cocina. Desmarcado por defecto. -->
+                <app-checkbox
+                  class="block mt-3"
+                  label="Enviar a cocina al cobrar"
+                  [ngModel]="sendToKitchenOnCheckout()"
+                  (ngModelChange)="sendToKitchenOnCheckout.set($event)"
+                  [ngModelOptions]="{ standalone: true }"
+                />
+              }
+
               <button
                 (click)="checkout()"
                 [disabled]="checkoutDisabled()"
@@ -624,6 +644,18 @@ export class PosCheckoutPanelComponent {
   readonly store = inject(PosTerminalStore);
   private readonly router = inject(Router);
   private readonly dining = inject(DiningSessionService);
+  private readonly planSummary = inject(PlanSummaryService);
+
+  /**
+   * Historia "envío a cocina opcional al cobrar": el checkbox solo aplica
+   * con el módulo de Cocina activo -- mismo criterio que usa
+   * `SessionBillPanelComponent`.
+   */
+  readonly showSendToKitchenOption = computed(() => this.planSummary.includes('cocina'));
+
+  /** Desmarcado por defecto: cobrar un pedido de mostrador no envía a cocina
+   *  salvo que el cajero lo pida aquí. */
+  readonly sendToKitchenOnCheckout = signal(false);
 
   /**
    * Spec 045: mesa destino del botón fijo "+ Crear pedido nuevo" -- la mesa
@@ -854,6 +886,7 @@ export class PosCheckoutPanelComponent {
       this.viewingCheckout.set(false);
       this.lastShownTotal = null;
       this.totalChangeNotice.set(null);
+      this.sendToKitchenOnCheckout.set(false);
       // spec 073, FR-001: en el mismo punto donde se resetea `paymentDraft`,
       // se pide al backend el desglose autoritativo del pedido de
       // mostrador/mesa individual que se está cobrando. `untracked` evita que
@@ -940,7 +973,10 @@ export class PosCheckoutPanelComponent {
       this.totalChangeNotice.set({ now: freshTotal, before: beforeTotal });
       return;
     }
-    await this.store.checkoutAndSend(paymentLines(this.paymentDraft(), this.store.paymentMethodsAvailable()));
+    await this.store.checkoutAndSend(
+      paymentLines(this.paymentDraft(), this.store.paymentMethodsAvailable()),
+      this.sendToKitchenOnCheckout(),
+    );
     // Cobro exitoso: si el botón "Cobrar" rápido de la barra fija de móvil lo
     // disparó con la hoja cerrada, no hay nada que cerrar; si se cobró desde
     // dentro de la hoja abierta, se cierra sola.
