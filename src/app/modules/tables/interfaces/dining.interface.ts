@@ -691,6 +691,13 @@ export interface CloseSessionPayload {
    * valor, comportamiento actual (cobra todos los facturables).
    */
   order_ids?: string[];
+  /**
+   * Historia "envío a cocina opcional al cobrar": si `true` y el módulo de
+   * Cocina está activo, envía a cocina los pedidos de mesa cobrados en esta
+   * misma llamada. Default `false` -- cobrar ya no envía a cocina por sí
+   * solo, el cajero debe pedirlo explícitamente.
+   */
+  send_to_kitchen?: boolean;
 }
 
 /** Respuesta del cierre (`CloseSessionResponse`). */

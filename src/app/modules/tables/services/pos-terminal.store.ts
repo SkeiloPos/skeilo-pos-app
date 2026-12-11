@@ -3651,16 +3651,22 @@ export class PosTerminalStore {
   }
 
   /**
-   * Cobra, factura y envía a cocina un pedido de mostrador (feature 028,
-   * T024/T025). A diferencia de `SessionBillPanelComponent.charge()` (que
-   * cierra la **sesión de mesa** completa, unified/split), esto paga **un
-   * pedido** — el que crea `createManualOrderFromDraft()` — con
+   * Cobra y factura un pedido de mostrador (feature 028, T024/T025). A
+   * diferencia de `SessionBillPanelComponent.charge()` (que cierra la
+   * **sesión de mesa** completa, unified/split), esto paga **un pedido** —
+   * el que crea `createManualOrderFromDraft()` — con
    * `POST /orders/{id}/checkout-and-send`.
    *
    * `version` viaja siempre: es el backstop del backend contra doble clic si
    * el guardado del botón deshabilitado fallara por lo que sea.
+   *
+   * Historia "envío a cocina opcional al cobrar": este endpoint nunca envía a
+   * cocina por sí solo -- eso ya era manual (`sendToKitchen`) de todos modos.
+   * `sendToKitchen` (parámetro) deja que el cajero lo pida en el mismo paso:
+   * si es `true` y el cobro tuvo éxito, se encadena una llamada a
+   * `this.sendToKitchen(order.id)` justo después.
    */
-  async checkoutAndSend(payments: PaymentLine[]): Promise<boolean> {
+  async checkoutAndSend(payments: PaymentLine[], sendToKitchen = false): Promise<boolean> {
     const order = this.selectedOrder();
     const shiftId = this.cashShiftId();
     if (!order || !shiftId) {
@@ -3703,6 +3709,7 @@ export class PosTerminalStore {
       // selección por completo, como antes: no hay ninguna página de
       // detalle de mesa en la que quedarse.
       if (!order.dining_table_id) this.cancelSelection();
+      if (sendToKitchen) await this.sendToKitchen(order.id);
       return true;
     } catch (err) {
       // Spec 125 (FR-008): un solo mensaje de error — antes también disparaba

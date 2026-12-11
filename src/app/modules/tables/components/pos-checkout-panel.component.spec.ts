@@ -18,6 +18,7 @@ import { DiningOrder } from '../interfaces/dining.interface';
 import { CashShift } from '../../cash-register/interfaces/cash.interface';
 import { PaymentMethod, PaymentMethodCheckoutOption, Sale } from '../../sales/interfaces/sales.interface';
 import { TenantInfoService } from '../../../core/tenant/tenant-info.service';
+import { PlanSummaryService } from '../../plan/services/plan-summary.service';
 
 const API = environment.apiBaseUrl;
 
@@ -1218,5 +1219,91 @@ describe('PosCheckoutPanelComponent — pedido sin mesa (spec 059, Historia 3)',
     await fixture.whenStable();
 
     expect(store.error()).toBeNull();
+  });
+
+  // ── Historia "envío a cocina opcional al cobrar" ──────────────────────────
+  describe('checkbox "Enviar a cocina al cobrar" (pedido de mostrador)', () => {
+    function setCocinaActiva(active: boolean): void {
+      TestBed.inject(PlanSummaryService).hydrate({
+        plan_name: 'x',
+        ciclo_facturacion: null,
+        plan_vence_en: null,
+        vencido: false,
+        resources: {},
+        modules: { inventario: true, promociones: true, cocina: active },
+      });
+      fixture.detectChanges();
+    }
+
+    const kitchenCheckbox = (): HTMLInputElement | null =>
+      fixture.nativeElement.querySelector('input[type="checkbox"]');
+
+    it('sin el módulo de Cocina activo, no se muestra', () => {
+      setCocinaActiva(false);
+      expect(kitchenCheckbox()).toBeNull();
+    });
+
+    it('con el módulo de Cocina activo, se muestra desmarcado por defecto', () => {
+      setCocinaActiva(true);
+      expect(kitchenCheckbox()).not.toBeNull();
+      expect(kitchenCheckbox()!.checked).toBe(false);
+    });
+
+    it('marcado, cobrar encadena POST /orders/{id}/send-to-kitchen tras el checkout-and-send', async () => {
+      setCocinaActiva(true);
+      const el = kitchenCheckbox()!;
+      el.checked = true;
+      el.dispatchEvent(new Event('change'));
+      fixture.detectChanges();
+
+      await choosePaymentMethod('pm-cash');
+      const amountInput = fixture.nativeElement.querySelector(
+        'input[inputmode="decimal"]',
+      ) as HTMLInputElement;
+      amountInput.value = '10000';
+      amountInput.dispatchEvent(new Event('input'));
+      await fixture.whenStable();
+      fixture.detectChanges();
+
+      const button = Array.from(fixture.nativeElement.querySelectorAll('button')).find(
+        (b) => (b as HTMLButtonElement).textContent?.trim() === 'Cobrar',
+      ) as HTMLButtonElement;
+      button.click();
+      await new Promise((r) => setTimeout(r));
+      await flushPreviewH3();
+
+      http.expectOne(`${API}/orders/o1/checkout-and-send`).flush({
+        id: 's1',
+        total: '10000',
+        customer_name: 'María G.',
+        status: 'paid',
+        sold_at: '2026-08-20T10:05:00',
+        items: [],
+        payments: [],
+      } as unknown as Sale);
+      await new Promise((r) => setTimeout(r));
+      await fixture.whenStable();
+
+      http.expectOne(`${API}/orders/tables`).flush([]);
+      // Para que `sendToKitchen()` (abajo) encuentre el pedido en
+      // `store.orders()`, este reload debe seguir incluyéndolo -- un `[]`
+      // vacío (como en el test "sin cambios" de arriba, que no encadena
+      // nada más) lo dejaría sin pedido que enviar.
+      http.expectOne((r) => r.url === `${API}/orders`).flush([standaloneOrder()]);
+      await new Promise((r) => setTimeout(r));
+      await fixture.whenStable();
+
+      // `sendToKitchen()` (ya existente) se encadena después del cobro exitoso.
+      http.expectOne(`${API}/orders/o1/send-to-kitchen`).flush({ ...standaloneOrder(), kitchen_status: 'SIN_PREPARAR' });
+      await new Promise((r) => setTimeout(r));
+      await fixture.whenStable();
+
+      http.expectOne(`${API}/orders/tables`).flush([]);
+      http.expectOne((r) => r.url === `${API}/orders`).flush([]);
+      await new Promise((r) => setTimeout(r));
+      await fixture.whenStable();
+
+      expect(store.error()).toBeNull();
+    });
   });
 });

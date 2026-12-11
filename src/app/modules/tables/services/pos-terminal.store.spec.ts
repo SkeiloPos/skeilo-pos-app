@@ -1099,6 +1099,44 @@ describe('PosTerminalStore.checkoutAndSend — spec 125 (confirmación única de
     // puede reintentar sin volver a elegir el pedido ni reescribir el cobro.
     expect(store.selectedOrderId()).toBe('o1');
   });
+
+  // ── Historia "envío a cocina opcional al cobrar" ──────────────────────────
+  it('sendToKitchen por defecto en false: no encadena POST send-to-kitchen', async () => {
+    const promise = store.checkoutAndSend([{ payment_method_id: 'pm-cash', amount: 4000 }]);
+
+    const req = http.expectOne(`${API}/orders/o1/checkout-and-send`);
+    req.flush({
+      id: 's1', total: '4000', customer_name: 'Consumidor Final', items: [], payments: [],
+    } as unknown as Sale);
+    await tick();
+    http.expectOne(`${API}/orders/tables`).flush([]);
+    http.expectOne((r) => r.url === `${API}/orders`).flush([]);
+
+    await expect(promise).resolves.toBe(true);
+    http.expectNone(`${API}/orders/o1/send-to-kitchen`);
+  });
+
+  it('sendToKitchen=true: tras cobrar, encadena POST /orders/{id}/send-to-kitchen', async () => {
+    const promise = store.checkoutAndSend([{ payment_method_id: 'pm-cash', amount: 4000 }], true);
+
+    const req = http.expectOne(`${API}/orders/o1/checkout-and-send`);
+    req.flush({
+      id: 's1', total: '4000', customer_name: 'Consumidor Final', items: [], payments: [],
+    } as unknown as Sale);
+    await tick();
+    http.expectOne(`${API}/orders/tables`).flush([]);
+    // El pedido debe seguir en `store.orders()` tras este reload para que
+    // `sendToKitchen(order.id)` lo encuentre.
+    http.expectOne((r) => r.url === `${API}/orders`).flush([order('o1', 'pendiente')]);
+    await tick();
+
+    http.expectOne(`${API}/orders/o1/send-to-kitchen`).flush(order('o1', 'pendiente'));
+    await tick();
+    http.expectOne(`${API}/orders/tables`).flush([]);
+    http.expectOne((r) => r.url === `${API}/orders`).flush([]);
+
+    await expect(promise).resolves.toBe(true);
+  });
 });
 
 /**
