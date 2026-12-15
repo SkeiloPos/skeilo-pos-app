@@ -36,17 +36,23 @@ import { IconMiComponent } from '../../../shared/atoms/icon-mi/icon-mi.component
   template: `
     <div class="min-h-full flex flex-col -m-4 sm:-m-6">
       <!-- Barra superior (spec 089: no se imprime; el reporte ya trae su propio encabezado) -->
-      <div class="flex items-center justify-between gap-4 px-4 py-3 border-b-2 border-gray-100 bg-white print:hidden">
-        <div class="flex items-center gap-4">
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 sm:gap-4 px-4 py-3 border-b-2 border-gray-100 bg-white print:hidden">
+        <div class="flex items-center gap-3 sm:gap-4 flex-wrap">
           @if (store.isAdmin() && store.screen() !== 'overview') {
-            <button (click)="store.backToOverview()" class="text-[13px] text-gray-500 hover:text-gray-800 font-medium">← Cajas</button>
-            <div class="w-px h-[22px] bg-gray-200"></div>
+            <button
+              (click)="store.backToOverview()"
+              class="inline-flex items-center gap-1 pl-2 pr-3 py-1.5 rounded-lg border border-gray-200 text-gray-600 hover:bg-gray-50 hover:text-gray-900 hover:border-gray-300 text-[13px] font-semibold transition-colors"
+            >
+              <app-mi-icon name="arrow_back" [size]="15" />
+              Cajas
+            </button>
+            <div class="w-px h-[22px] bg-gray-200 hidden sm:block"></div>
           }
           <div class="text-lg font-extrabold text-gray-900">SkeiloPOS</div>
-          <div class="w-px h-[22px] bg-gray-200"></div>
-          <div class="text-sm text-gray-700">Módulo de Caja</div>
+          <div class="w-px h-[22px] bg-gray-200 hidden sm:block"></div>
+          <div class="text-sm text-gray-700 hidden sm:block">Módulo de Caja</div>
         </div>
-        <div class="flex items-center gap-4">
+        <div class="flex items-center gap-x-3 gap-y-1.5 sm:gap-4 flex-wrap">
           @if (store.screen() !== 'overview' && store.screen() !== 'history') {
             <div class="text-[13px] text-gray-400">{{ store.cajaLabel() }}</div>
             <span class="inline-flex items-center text-[11px] px-2.5 py-0.5 rounded-md" [class]="statusClass()">{{ statusLabel() }}</span>
