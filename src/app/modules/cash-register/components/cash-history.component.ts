@@ -11,7 +11,7 @@ import { CashSessionStore } from '../services/cash-session.store';
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="flex-1 w-full max-w-[1100px] mx-auto p-6">
-      <div class="flex items-end justify-between flex-wrap gap-3 mb-4">
+      <div class="flex flex-col md:flex-row md:items-end md:justify-between gap-3 mb-4">
         <div>
           <p class="text-xs uppercase tracking-wide text-indigo-600 font-semibold">Gestión</p>
           <h2 class="text-2xl font-bold text-gray-900">Historial de cierres</h2>
@@ -20,7 +20,7 @@ import { CashSessionStore } from '../services/cash-session.store';
         <div>
           <label class="block text-[11px] text-gray-500 mb-1">Filtrar por caja</label>
           <select [value]="store.historyRegisterFilter()" (change)="store.setHistoryFilter($any($event.target).value)"
-            class="px-3 py-2 border border-gray-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-400 bg-white">
+            class="w-full md:w-auto px-3 py-2 border border-gray-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-400 bg-white">
             <option value="">Todas las cajas</option>
             @for (r of store.registers(); track r.id) {
               <option [value]="r.id">{{ r.name }}</option>
@@ -33,10 +33,13 @@ import { CashSessionStore } from '../services/cash-session.store';
         <div class="bg-red-50 border border-red-200 rounded-xl px-4 py-3 text-sm text-red-700 mb-4">{{ store.error() }}</div>
       }
 
-      <div class="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
-        @if (rows().length === 0) {
+      @if (rows().length === 0) {
+        <div class="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
           <div class="py-12 text-center text-sm text-gray-400">No hay cierres registrados todavía.</div>
-        } @else {
+        </div>
+      } @else {
+        <!-- Tabla (tablet/desktop) -->
+        <div class="hidden md:block bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
           <table class="w-full text-sm">
             <thead>
               <tr class="border-b border-gray-100 bg-gray-50 text-left text-[11px] uppercase tracking-wide text-gray-500">
@@ -73,18 +76,46 @@ import { CashSessionStore } from '../services/cash-session.store';
               }
             </tbody>
           </table>
-        }
-      </div>
+        </div>
+
+        <!-- Tarjetas (móvil) -->
+        <div class="md:hidden space-y-3">
+          @for (s of rows(); track s.id) {
+            <div class="bg-white rounded-2xl border border-gray-100 shadow-sm p-4">
+              <div class="flex items-center justify-between gap-2 mb-1">
+                <span class="font-semibold text-gray-900">{{ s.register_name }}</span>
+                <span class="text-xs text-gray-400">{{ store.formatDate(s.closed_at) }}</span>
+              </div>
+              <div class="text-xs text-gray-500 mb-3">{{ s.user_name || '—' }}</div>
+              <dl class="grid grid-cols-2 gap-y-2 text-xs mb-4">
+                <dt class="text-gray-400">Base</dt>
+                <dd class="text-right text-gray-700">{{ store.fmt(store.num(s.opening_amount)) }}</dd>
+                <dt class="text-gray-400">Contado</dt>
+                <dd class="text-right text-gray-700">{{ s.counted_amount != null ? store.fmt(store.num(s.counted_amount)) : '—' }}</dd>
+                <dt class="text-gray-400">Diferencia</dt>
+                <dd class="text-right font-semibold" [class]="store.diffClass(store.num(s.difference))">
+                  {{ store.fmt(store.num(s.difference)) }}
+                  <span class="block text-[10px] font-normal opacity-80">{{ store.diffLabel(store.num(s.difference)) }}</span>
+                </dd>
+              </dl>
+              <button (click)="store.viewShiftReport(s.id)"
+                class="w-full px-3 py-2 text-sm font-semibold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 rounded-lg transition-colors">
+                Ver reporte
+              </button>
+            </div>
+          }
+        </div>
+      }
 
       @if (page(); as p) {
         @if (p.pages > 1) {
-          <div class="flex items-center justify-between mt-3 text-sm">
+          <div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between mt-3 text-sm">
             <span class="text-gray-400">{{ p.total }} cierre(s) · página {{ p.page }} de {{ p.pages }}</span>
             <div class="flex gap-2">
               <button (click)="store.loadHistory(p.page - 1)" [disabled]="p.page <= 1"
-                class="px-3 py-1.5 border border-gray-200 rounded-lg text-gray-600 hover:bg-gray-50 disabled:opacity-40">Anterior</button>
+                class="flex-1 sm:flex-none px-3 py-1.5 border border-gray-200 rounded-lg text-gray-600 hover:bg-gray-50 disabled:opacity-40">Anterior</button>
               <button (click)="store.loadHistory(p.page + 1)" [disabled]="p.page >= p.pages"
-                class="px-3 py-1.5 border border-gray-200 rounded-lg text-gray-600 hover:bg-gray-50 disabled:opacity-40">Siguiente</button>
+                class="flex-1 sm:flex-none px-3 py-1.5 border border-gray-200 rounded-lg text-gray-600 hover:bg-gray-50 disabled:opacity-40">Siguiente</button>
             </div>
           </div>
         }

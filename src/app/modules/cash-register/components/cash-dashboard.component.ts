@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { CashSessionStore } from '../services/cash-session.store';
+import { IconMiComponent } from '../../../shared/atoms/icon-mi/icon-mi.component';
 
 /**
  * Dashboard del turno en curso: acciones, banner de efectivo esperado, KPIs y la
@@ -13,32 +14,52 @@ import { CashSessionStore } from '../services/cash-session.store';
   selector: 'app-cash-dashboard',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [IconMiComponent],
   template: `
     <div class="flex-1 w-full max-w-[1240px] mx-auto p-6">
       @if (store.error() && !store.modal()) {
         <div class="bg-red-50 border border-red-200 rounded-xl px-4 py-3 text-sm text-red-700 mb-4">{{ store.error() }}</div>
       }
       <!-- Cabecera + acciones -->
-      <div class="flex items-end justify-between flex-wrap gap-3 mb-4">
+      <div class="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4 mb-4">
         <div>
           <p class="text-xs uppercase tracking-wide text-indigo-600 font-semibold">Turno en curso</p>
           <h2 class="text-2xl font-bold text-gray-900">Resumen de caja</h2>
         </div>
-        <div class="flex items-center gap-2 flex-wrap">
-          <button (click)="store.openMovimiento('ingreso')" class="px-3 py-2 border border-gray-200 rounded-lg text-sm font-medium text-gray-700 hover:bg-gray-50 transition-colors">+ Ingreso</button>
-          <button (click)="store.openMovimiento('egreso')" class="px-3 py-2 border border-gray-200 rounded-lg text-sm font-medium text-gray-700 hover:bg-gray-50 transition-colors">− Egreso</button>
-          <button (click)="store.openMovimiento('retiro')" class="px-3 py-2 border border-gray-200 rounded-lg text-sm font-medium text-gray-700 hover:bg-gray-50 transition-colors">↓ Retiro</button>
-          <button (click)="store.openArqueo()" class="px-4 py-2 bg-indigo-600 text-white rounded-lg text-sm font-semibold hover:bg-indigo-700 transition-colors">Cerrar turno</button>
+        <div class="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-2.5">
+          <div class="grid grid-cols-3 sm:flex sm:items-center gap-2">
+            <button (click)="store.openMovimiento('ingreso')"
+              class="flex items-center justify-center gap-1.5 px-3 py-2 border border-gray-200 rounded-lg text-sm font-medium text-gray-700 hover:bg-gray-50 hover:border-gray-300 transition-colors">
+              <app-mi-icon name="add_circle" [size]="16" class="text-gray-400" />
+              <span>Ingreso</span>
+            </button>
+            <button (click)="store.openMovimiento('egreso')"
+              class="flex items-center justify-center gap-1.5 px-3 py-2 border border-gray-200 rounded-lg text-sm font-medium text-gray-700 hover:bg-gray-50 hover:border-gray-300 transition-colors">
+              <app-mi-icon name="remove" [size]="16" class="text-gray-400" />
+              <span>Egreso</span>
+            </button>
+            <button (click)="store.openMovimiento('retiro')"
+              class="flex items-center justify-center gap-1.5 px-3 py-2 border border-gray-200 rounded-lg text-sm font-medium text-gray-700 hover:bg-gray-50 hover:border-gray-300 transition-colors">
+              <app-mi-icon name="download" [size]="16" class="text-gray-400" />
+              <span>Retiro</span>
+            </button>
+          </div>
+          <div class="hidden sm:block w-px h-6 bg-gray-200"></div>
+          <button (click)="store.openArqueo()"
+            class="flex items-center justify-center gap-1.5 px-4 py-2.5 sm:py-2 bg-indigo-600 text-white rounded-lg text-sm font-semibold hover:bg-indigo-700 transition-colors shadow-sm">
+            <app-mi-icon name="lock" [size]="16" />
+            Cerrar turno
+          </button>
         </div>
       </div>
 
       <!-- Banner efectivo esperado -->
-      <div class="bg-indigo-600 text-white rounded-2xl p-6 mb-4 flex items-center justify-between gap-4">
+      <div class="bg-indigo-600 text-white rounded-2xl p-6 mb-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 sm:gap-4">
         <div>
           <div class="text-[11px] uppercase tracking-wider opacity-85">Efectivo esperado en caja</div>
           <div class="text-4xl font-extrabold leading-tight mt-1">{{ store.fmt(store.efectivoEsperado()) }}</div>
         </div>
-        <div class="text-right text-xs opacity-90 max-w-[280px]">
+        <div class="sm:text-right text-xs opacity-90 sm:max-w-[280px]">
           Fondo inicial + ventas en efectivo + ingresos − egresos − retiros
         </div>
       </div>
@@ -115,7 +136,8 @@ import { CashSessionStore } from '../services/cash-session.store';
       @if (store.sinMovimientos()) {
         <p class="text-sm text-gray-400 py-4">Aún no hay movimientos en este turno.</p>
       } @else if (store.vista() === 'tabla') {
-        <table class="w-full text-sm border-collapse">
+        <!-- Tabla (tablet/desktop) -->
+        <table class="hidden md:table w-full text-sm border-collapse">
           <thead>
             <tr class="text-left text-[11px] uppercase tracking-wide text-gray-400">
               <th class="py-2 border-b-2 border-gray-100 font-medium">Hora</th>
@@ -141,6 +163,23 @@ import { CashSessionStore } from '../services/cash-session.store';
             }
           </tbody>
         </table>
+
+        <!-- Tarjetas (móvil) -->
+        <div class="md:hidden space-y-2">
+          @for (m of store.movimientosView(); track m.id) {
+            <div class="bg-white rounded-xl border border-gray-100 p-3">
+              <div class="flex items-center justify-between gap-2 mb-1.5">
+                <span class="inline-flex items-center text-[11px] px-2.5 py-0.5 rounded-md" [class]="store.tagClass(m.tagVariant)">{{ m.label }}</span>
+                <span class="text-xs text-gray-400">{{ m.hora }}</span>
+              </div>
+              <div class="flex items-center justify-between gap-2">
+                <span class="font-semibold text-sm">{{ m.montoFmt }}</span>
+                <span class="text-xs text-gray-400">{{ m.metodoPago }}</span>
+              </div>
+              <div class="text-xs text-gray-400 mt-1">{{ m.usuario }} · {{ m.nota }}</div>
+            </div>
+          }
+        </div>
       } @else {
         <div class="flex flex-col">
           @for (m of store.movimientosView(); track m.id) {
