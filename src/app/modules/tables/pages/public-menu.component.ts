@@ -64,6 +64,7 @@ import { DinerPaymentAttempt, DinerPaymentMethod } from '../interfaces/diner.int
 import { VisibleInterval, startVisibleInterval } from '../../../core/realtime/visible-interval';
 import { RealtimeService } from '../../../core/realtime/realtime.service';
 import {
+  hasPendingKitchenWork,
   orderStatusClass,
   orderStatusLabel,
   puedeCancelarComensal,
@@ -1904,6 +1905,12 @@ export class PublicMenuComponent implements OnInit, OnDestroy, AvailabilityTarge
    * pago sin confirmar, se muestra el diálogo de bloqueo sin llamar al
    * backend (el comensal ya sabe que no puede salir, no hace falta la
    * confirmación nativa de `confirm()` antes).
+   *
+   * El aviso "tus pedidos ya enviados siguen en cocina" solo tiene sentido
+   * si de verdad queda algo sin entregar (`hasPendingKitchenWork`) — antes
+   * salía con cualquier pedido propio, aunque ya estuviera todo entregado y
+   * pagado, lo cual era simplemente falso. Con todo resuelto (nada en
+   * cocina, sin pago pendiente) se sale directo, sin fricción de más.
    */
   confirmExit(): void {
     if (this.hasOwnPendingPayment()) {
@@ -1911,10 +1918,15 @@ export class PublicMenuComponent implements OnInit, OnDestroy, AvailabilityTarge
       this.exitBlocked.set(true);
       return;
     }
-    const aviso = this.myOrders().length
-      ? 'Vas a salir de la mesa. Tus pedidos ya enviados siguen en cocina. ¿Continuar?'
-      : '¿Seguro que quieres salir de la mesa?';
-    if (confirm(aviso)) this.exit();
+    const orders = this.myOrders();
+    if (orders.some((order) => hasPendingKitchenWork(order))) {
+      if (confirm('Vas a salir de la mesa. Tus pedidos ya enviados siguen en cocina. ¿Continuar?')) {
+        this.exit();
+      }
+      return;
+    }
+    if (orders.length === 0 && !confirm('¿Seguro que quieres salir de la mesa?')) return;
+    this.exit();
   }
 
   closeExitBlocked(): void {

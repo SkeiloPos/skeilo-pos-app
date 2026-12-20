@@ -1559,6 +1559,50 @@ describe('PublicMenuComponent', () => {
       expect(component.view()).toBe('closed');
     });
 
+    it('con todo entregado y pagado (nada en cocina, sin pago pendiente), sale directo sin confirmar', async () => {
+      const { component, fixture } = await createComponent('tok-1', [], { withSession: true });
+      const diner = TestBed.inject(DinerService) as unknown as FakeDinerService;
+      component.myOrders.set([
+        {
+          id: 'o1', channel: 'QR_MENU', status: 'entregada', payment_status: 'PAID',
+          created_at: new Date().toISOString(),
+          items: [{ id: 'it1', product_variant_id: 'v1', quantity: 1, unit_price: '500', estado_cocina: 'entregado' }],
+          current_payment_attempt: {
+            id: 'a1', status: 'confirmado', payment_method_name: 'Efectivo', is_cash: true,
+            receipt_file_url: null,
+          },
+        },
+      ]);
+      const confirmSpy = vi.spyOn(window, 'confirm');
+
+      component.confirmExit();
+      await new Promise((r) => setTimeout(r, 0));
+      fixture.detectChanges();
+
+      expect(confirmSpy).not.toHaveBeenCalled();
+      expect(component.exitBlocked()).toBe(false);
+      expect(diner.leave).toHaveBeenCalled();
+      expect(component.view()).toBe('closed');
+    });
+
+    it('con un ítem todavía sin entregar, avisa que los pedidos siguen en cocina', async () => {
+      const { component } = await createComponent('tok-1', [], { withSession: true });
+      component.myOrders.set([
+        {
+          id: 'o1', channel: 'QR_MENU', status: 'pendiente', created_at: new Date().toISOString(),
+          items: [{ id: 'it1', product_variant_id: 'v1', quantity: 1, unit_price: '500', estado_cocina: 'pendiente' }],
+          current_payment_attempt: null,
+        },
+      ]);
+      const confirmSpy = vi.spyOn(window, 'confirm').mockReturnValue(false);
+
+      component.confirmExit();
+
+      expect(confirmSpy).toHaveBeenCalledWith(
+        'Vas a salir de la mesa. Tus pedidos ya enviados siguen en cocina. ¿Continuar?',
+      );
+    });
+
     it('sin ningún pedido propio, sale con normalidad', async () => {
       const { component } = await createComponent('tok-1', [], { withSession: true });
       component.myOrders.set([]);
