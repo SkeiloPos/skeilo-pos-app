@@ -1457,10 +1457,16 @@ export class PublicMenuComponent implements OnInit, OnDestroy, AvailabilityTarge
    * Mismo criterio de "pago pendiente" que `hasOwnPendingPayment()` (FR-009/
    * FR-011), pero sin filtrar por `cash_amount`/`cash_confirmed_at`: esa parte
    * se paga en persona, no transfiriendo, así que no es de interés aquí.
+   *
+   * `payment_status === 'PAID'` también cierra la deuda: el cajero puede
+   * cobrar el pedido completo desde caja (crea una `Sale`) sin pasar por la
+   * confirmación puntual del `current_payment_attempt` -- son dos señales de
+   * "ya está pagado" independientes entre sí, y cualquiera de las dos basta
+   * para no seguir pidiéndole al comensal que transfiera algo ya cobrado.
    */
   readonly pendingTransferDues = computed(() =>
     this.myOrders()
-      .filter((order) => order.status !== 'cancelada')
+      .filter((order) => order.status !== 'cancelada' && order.payment_status !== 'PAID')
       .flatMap((order) => {
         const attempt = order.current_payment_attempt;
         if (!attempt || attempt.is_cash || attempt.status === 'confirmado') return [];
