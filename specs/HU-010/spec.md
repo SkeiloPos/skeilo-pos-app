@@ -53,8 +53,16 @@ Escenario: Caso de borde — la sección persiste en la URL
 
 - **R1.** La pestaña "Pago" está siempre visible en la barra inferior, sin condición (igual que
   "Mis pedidos") — el estado vacío cubre el caso sin métodos de transferencia.
-- **R2.** Lista únicamente los métodos con `is_cash: false` de `DinerService.getPaymentMethods()`
-  (`GET /cart/payment-methods`); los de efectivo no necesitan pantalla de "datos de cuenta".
+- **R2.** Lista únicamente los métodos con `type === 'transfer'` de
+  `DinerService.getPaymentMethods()` (`GET /cart/payment-methods`) — ni los de efectivo
+  (`is_cash: true`) ni "Pago mixto" (`type === 'mixed'`, mismo discriminador que ya usa
+  `payment-method-step.component.ts:155/161/190`): ese último es `is_cash: false` pero no tiene
+  cuenta propia (`payment_info` vacío, `cash-amount-step.component.ts:133` ya lo excluye con el
+  mismo filtro por `type`), así que filtrar solo por `is_cash` pintaba una tarjeta vacía.
+- **R2b.** Con al menos un método, un texto introductorio aclara que son "las cuentas habilitadas
+  por el negocio para recibir transferencias" y recuerda transferir el valor exacto y mostrar el
+  comprobante al personal — mismo copy en espíritu que el aviso ya existente del paso 3 del
+  checkout, pero hablando de todas las cuentas a la vez, no de un pedido puntual.
 - **R3.** Cada campo de `payment_info` se pinta según su `format` en `fields`
   (`PaymentMethodField`), mismo criterio que el paso 3 del checkout (FR-011/FR-012/FR-013 de
   spec 034): `text`/`numeric` → texto + botón "Copiar"; `image` → `<img>` + botón "Guardar QR".

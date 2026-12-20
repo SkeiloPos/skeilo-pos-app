@@ -781,6 +781,13 @@ const REFRESH_DEBOUNCE_MS = 250;
                 } @else if (loadingPaymentMethods()) {
                   <p class="text-sm text-gray-400 text-center py-8">Cargando datos de pago…</p>
                 } @else {
+                  @if (transferMethods().length > 0) {
+                    <p class="text-sm text-gray-500">
+                      Estas son las cuentas habilitadas por el negocio para recibir
+                      transferencias. Transfiere el valor exacto de tu pedido y muestra el
+                      comprobante desde la app de tu banco al personal cuando te lo entreguen.
+                    </p>
+                  }
                   <app-payment-methods-info [methods]="transferMethods()" />
                 }
               </div>
@@ -1158,9 +1165,13 @@ export class PublicMenuComponent implements OnInit, OnDestroy, AvailabilityTarge
   private readonly checkoutProgress = inject(CheckoutProgressStore);
   private unregisterAvailabilityTarget: (() => void) | null = null;
 
-  /** HU-010: métodos de transferencia activos del negocio, para la sección "Pago". */
+  /** HU-010: métodos de transferencia activos del negocio, para la sección "Pago".
+   *  `type === 'transfer'` y no solo `!is_cash`: "Pago mixto" (`type === 'mixed'`,
+   *  ver `payment-method-step.component.ts`) también es `is_cash: false` pero no
+   *  tiene cuenta propia (`payment_info` vacío) — mostrarlo aquí era una tarjeta
+   *  sin ningún dato útil. */
   readonly transferMethods = computed(() =>
-    this.checkoutProgress.paymentMethods().filter((m) => !m.is_cash),
+    this.checkoutProgress.paymentMethods().filter((m) => m.type === 'transfer'),
   );
   readonly loadingPaymentMethods = signal(false);
   readonly transferMethodsError = signal<string | null>(null);

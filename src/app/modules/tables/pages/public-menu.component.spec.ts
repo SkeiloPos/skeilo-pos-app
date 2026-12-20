@@ -1635,6 +1635,16 @@ describe('PublicMenuComponent', () => {
       payment_info: null,
       fields: [],
     };
+    /** "Pago mixto" es `is_cash: false` pero no tiene cuenta propia -- filtrar solo por
+     *  `is_cash` pintaba aquí una tarjeta sin ningún dato útil (bugfix tras el primer QA). */
+    const PAGO_MIXTO: DinerPaymentMethod = {
+      id: 'pm-mixto',
+      name: 'Pago mixto',
+      type: 'mixed',
+      is_cash: false,
+      payment_info: null,
+      fields: [],
+    };
 
     it('el botón "Pago" de la barra inferior navega a la sección vía queryParams, igual que "Mis pedidos"', async () => {
       const router = { navigate: vi.fn() };
@@ -1651,10 +1661,10 @@ describe('PublicMenuComponent', () => {
       );
     });
 
-    it('en la sección "Pago" pinta los métodos de transferencia, sin los de efectivo', async () => {
+    it('en la sección "Pago" pinta los métodos de transferencia, sin los de efectivo ni "Pago mixto", con el copy de cuentas habilitadas', async () => {
       const { fixture, component } = await createComponent('tok-1', [], { withSession: true });
       const diner = TestBed.inject(DinerService) as unknown as FakeDinerService;
-      diner.paymentMethods = [NEQUI, EFECTIVO];
+      diner.paymentMethods = [NEQUI, EFECTIVO, PAGO_MIXTO];
 
       component.section.set('pago');
       fixture.detectChanges();
@@ -1665,6 +1675,8 @@ describe('PublicMenuComponent', () => {
       expect(texto).toContain('Nequi');
       expect(texto).toContain('3006448749');
       expect(texto).not.toContain('Efectivo');
+      expect(texto).not.toContain('Pago mixto');
+      expect(texto).toContain('cuentas habilitadas por el negocio para recibir transferencias');
     });
 
     it('sin ningún método de transferencia activo, muestra el estado vacío', async () => {
