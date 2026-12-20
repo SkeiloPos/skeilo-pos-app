@@ -80,10 +80,13 @@ import {
   ProductSelectComponent,
   ProductSelection,
 } from '../components/product-select.component';
+import { PaymentMethodsInfoComponent } from '../components/payment-methods-info.component';
+import { CheckoutProgressStore } from './checkout/checkout-progress.store';
 
 type MenuView = 'loading' | 'error' | 'name' | 'menu' | 'exited' | 'closed';
-/** Secciones navegables dentro de la vista `menu`, reflejadas en el query param `v`. */
-type MenuSection = 'carta' | 'pedidos';
+/** Secciones navegables dentro de la vista `menu`, reflejadas en el query param `v`.
+ *  HU-010: `'pago'` agrega la consulta de datos de transferencia fuera del checkout. */
+type MenuSection = 'carta' | 'pedidos' | 'pago';
 /**
  * Nombre del query param de sección. **No puede ser `s`**: ese lo usa
  * `DinerTokenStore` para el token de sesión del comensal.
@@ -117,7 +120,14 @@ const REFRESH_DEBOUNCE_MS = 250;
   // spec 066: `MoneyPipe` sale de aquí porque su único uso en esta plantilla era la
   // insignia por tipo (`🏷️ -{{ disc.amountOff | money }}`) que A-67 reemplaza por la
   // genérica. Los precios de la tarjeta usan `priceWithPrefix`/`priceLabel`.
-  imports: [CartComponent, ProductSelectComponent, IconComponent, MoneyPipe, CdkTrapFocus],
+  imports: [
+    CartComponent,
+    ProductSelectComponent,
+    IconComponent,
+    MoneyPipe,
+    CdkTrapFocus,
+    PaymentMethodsInfoComponent,
+  ],
   template: `
     <div class="diner-theme min-h-screen bg-gray-50">
       <!-- Spec 077 (RF-005): confirmación de pago en tiempo real, sin recargar. -->
@@ -392,10 +402,13 @@ const REFRESH_DEBOUNCE_MS = 250;
 
           <!-- Segunda fila: lupa + pestañas de categoría. Va dentro de la cabecera
                para compartir su sticky top-0 en vez de calcular un desplazamiento.
-               Las pestañas son de la carta; en "Mis pedidos" van el título de sección. -->
-          @if (section() === 'pedidos') {
+               Las pestañas son de la carta; en "Mis pedidos"/"Pago" (HU-010) va el
+               título de sección. -->
+          @if (section() === 'pedidos' || section() === 'pago') {
             <div class="max-w-2xl mx-auto px-5 py-3 border-t border-gray-300">
-              <h1 class="font-sora text-xl font-bold text-gray-900 tracking-tight">Mis pedidos</h1>
+              <h1 class="font-sora text-xl font-bold text-gray-900 tracking-tight">
+                {{ section() === 'pedidos' ? 'Mis pedidos' : 'Datos de pago' }}
+              </h1>
             </div>
           } @else if (categories().length > 0) {
             <div
@@ -756,6 +769,21 @@ const REFRESH_DEBOUNCE_MS = 250;
                   <p class="text-xs text-red-600 text-center" role="alert">{{ orderError() }}</p>
                 }
               </div>
+            } @else if (section() === 'pago') {
+              <!-- HU-010: datos de pago consultables en cualquier momento, no solo en el
+                   paso 3 del checkout -- ver spec, Contexto (el comensal que envía el pedido
+                   sin alcanzar a transferir no tenía forma de volver a ver la cuenta/QR). -->
+              <div class="space-y-4">
+                @if (transferMethodsError()) {
+                  <p class="text-xs text-red-600 text-center" role="alert">
+                    {{ transferMethodsError() }}
+                  </p>
+                } @else if (loadingPaymentMethods()) {
+                  <p class="text-sm text-gray-400 text-center py-8">Cargando datos de pago…</p>
+                } @else {
+                  <app-payment-methods-info [methods]="transferMethods()" />
+                }
+              </div>
             } @else if (categories().length === 0) {
               <div class="text-center py-16">
                 <span class="w-12 h-12 text-gray-300 mx-auto mb-4 block" aria-hidden="true"
@@ -893,7 +921,7 @@ const REFRESH_DEBOUNCE_MS = 250;
         <!-- Barra inferior. z-30: por debajo de overlays (z-40) y paneles (z-50), para
              no quedar flotando sobre un panel abierto. -->
         <nav class="fixed bottom-0 left-0 right-0 bg-white border-t border-gray-300 z-30">
-          <div class="max-w-2xl mx-auto grid grid-cols-4 md:grid-cols-3">
+          <div class="max-w-2xl mx-auto grid grid-cols-5 md:grid-cols-4">
             <button
               (click)="goHome()"
               class="flex flex-col items-center gap-1 h-16 justify-center transition-colors"
@@ -925,6 +953,19 @@ const REFRESH_DEBOUNCE_MS = 250;
                 }
               </span>
               <span class="text-[11px] font-semibold">Mis pedidos</span>
+            </button>
+
+            <!-- HU-010: datos de pago consultables en cualquier momento, no solo en el
+                 paso 3 del checkout. -->
+            <button
+              (click)="goToSection('pago')"
+              class="flex flex-col items-center gap-1 h-16 justify-center transition-colors"
+              [class]="
+                section() === 'pago' ? 'text-violet-700' : 'text-gray-500 hover:text-violet-700'
+              "
+            >
+              <span class="w-[22px] h-[22px] block"><app-icon name="wallet" /></span>
+              <span class="text-[11px] font-semibold">Pago</span>
             </button>
 
             <!-- En md+ el carrito ya está fijo en la columna lateral. -->
@@ -1112,7 +1153,18 @@ export class PublicMenuComponent implements OnInit, OnDestroy, AvailabilityTarge
   private readonly tokenStore = inject(DinerTokenStore);
   private readonly realtime = inject(RealtimeService);
   private readonly availabilitySync = inject(AvailabilitySyncService);
+  /** HU-010: misma caché de métodos de pago que ya usa el checkout, para no
+   *  repetir la llamada a red si el comensal ya pasó por él en esta sesión. */
+  private readonly checkoutProgress = inject(CheckoutProgressStore);
   private unregisterAvailabilityTarget: (() => void) | null = null;
+
+  /** HU-010: métodos de transferencia activos del negocio, para la sección "Pago". */
+  readonly transferMethods = computed(() =>
+    this.checkoutProgress.paymentMethods().filter((m) => !m.is_cash),
+  );
+  readonly loadingPaymentMethods = signal(false);
+  readonly transferMethodsError = signal<string | null>(null);
+  private paymentMethodsLoaded = false;
 
   constructor() {
     // El sondeo se relaja cuando el stream está sano y vuelve al ritmo de antes
@@ -1122,6 +1174,35 @@ export class PublicMenuComponent implements OnInit, OnDestroy, AvailabilityTarge
       const abierto = this.realtime.status() === 'open';
       this.pollHandle?.setPeriod(abierto ? ORDERS_POLL_SSE_MS : ORDERS_POLL_MS);
     });
+
+    // HU-010: carga los métodos de pago la primera vez que se entra a "Pago"
+    // (deep link, recarga o botón de la barra), reutilizando la caché del
+    // checkout si ya se cargaron en esta sesión de navegador.
+    effect(() => {
+      if (this.section() === 'pago' && !this.paymentMethodsLoaded) {
+        this.loadPaymentMethods();
+      }
+    });
+  }
+
+  private async loadPaymentMethods(): Promise<void> {
+    if (this.checkoutProgress.paymentMethods().length > 0) {
+      this.paymentMethodsLoaded = true;
+      return;
+    }
+    this.loadingPaymentMethods.set(true);
+    this.transferMethodsError.set(null);
+    try {
+      const methods = await this.api.getPaymentMethods();
+      this.checkoutProgress.paymentMethods.set(methods);
+      this.paymentMethodsLoaded = true;
+    } catch (err) {
+      this.transferMethodsError.set(
+        this.api.extractError(err, 'No se pudieron cargar los datos de pago.'),
+      );
+    } finally {
+      this.loadingPaymentMethods.set(false);
+    }
   }
   readonly cart = inject(DiningCartService);
 
@@ -1499,7 +1580,10 @@ export class PublicMenuComponent implements OnInit, OnDestroy, AvailabilityTarge
     // La sección la manda la URL, no el estado: así el botón atrás la deshace y una
     // recarga estando en "Mis pedidos" vuelve ahí.
     this.route.queryParamMap.subscribe((params) => {
-      this.section.set(params.get(SECTION_PARAM) === 'pedidos' ? 'pedidos' : 'carta');
+      const rawSection = params.get(SECTION_PARAM);
+      this.section.set(
+        rawSection === 'pedidos' || rawSection === 'pago' ? rawSection : 'carta',
+      );
       if (params.get(CART_PARAM) === 'abierto') {
         this.cartDrawerOpen.set(true);
         this.router.navigate([], {

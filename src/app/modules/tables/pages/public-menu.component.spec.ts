@@ -8,7 +8,8 @@ import { PROMOTIONS_TAB_ID, PublicMenuComponent } from './public-menu.component'
 import { DinerService, DinerSessionExpiredError, PendingPaymentExitError } from '../services/diner.service';
 import { DinerTokenStore } from '../services/diner-token.store';
 import { CartLine, DiningCartService } from '../services/dining-cart.service';
-import { AdjustedOption } from '../interfaces/diner.interface';
+import { AdjustedOption, DinerPaymentMethod } from '../interfaces/diner.interface';
+import { CheckoutProgressStore } from './checkout/checkout-progress.store';
 import { RealtimeService } from '../../../core/realtime/realtime.service';
 import {
   MenuCategory,
@@ -62,6 +63,9 @@ class FakeDinerService {
   stockConflict(): null {
     return null;
   }
+  /** HU-010: métodos de transferencia de la sección "Pago" -- `[]` por defecto. */
+  paymentMethods: DinerPaymentMethod[] = [];
+  getPaymentMethods = vi.fn(async (): Promise<DinerPaymentMethod[]> => this.paymentMethods);
   extractError(err: unknown, fallback: string): string {
     const detail = (err as { error?: { detail?: unknown } })?.error?.detail;
     if (typeof detail === 'string') return detail;
@@ -1609,6 +1613,99 @@ describe('PublicMenuComponent', () => {
       const { component } = await createComponent('tok-1', [], { withSession: true });
 
       expect(component.cartDrawerOpen()).toBe(false);
+    });
+  });
+
+  // ── Sección "Pago" (HU-010): consultar los datos de transferencia en
+  // cualquier momento, sin depender de ninguna orden puntual. ───────────────
+  describe('Sección "Pago" (HU-010)', () => {
+    const NEQUI: DinerPaymentMethod = {
+      id: 'pm-nequi',
+      name: 'Nequi',
+      type: 'transfer',
+      is_cash: false,
+      payment_info: { numero_cuenta: '3006448749' },
+      fields: [{ key: 'numero_cuenta', label: 'Número de cuenta', format: 'text' }],
+    };
+    const EFECTIVO: DinerPaymentMethod = {
+      id: 'pm-efectivo',
+      name: 'Efectivo',
+      type: 'cash',
+      is_cash: true,
+      payment_info: null,
+      fields: [],
+    };
+
+    it('el botón "Pago" de la barra inferior navega a la sección vía queryParams, igual que "Mis pedidos"', async () => {
+      const router = { navigate: vi.fn() };
+      const { fixture } = await createComponent('tok-1', [], { withSession: true, router });
+
+      const boton = Array.from(fixture.nativeElement.querySelectorAll('nav button')).find((b) =>
+        (b as HTMLElement).textContent?.includes('Pago'),
+      ) as HTMLButtonElement;
+      boton.click();
+
+      expect(router.navigate).toHaveBeenCalledWith(
+        [],
+        expect.objectContaining({ queryParams: { v: 'pago' } }),
+      );
+    });
+
+    it('en la sección "Pago" pinta los métodos de transferencia, sin los de efectivo', async () => {
+      const { fixture, component } = await createComponent('tok-1', [], { withSession: true });
+      const diner = TestBed.inject(DinerService) as unknown as FakeDinerService;
+      diner.paymentMethods = [NEQUI, EFECTIVO];
+
+      component.section.set('pago');
+      fixture.detectChanges();
+      await fixture.whenStable();
+      fixture.detectChanges();
+
+      const texto = (fixture.nativeElement as HTMLElement).textContent ?? '';
+      expect(texto).toContain('Nequi');
+      expect(texto).toContain('3006448749');
+      expect(texto).not.toContain('Efectivo');
+    });
+
+    it('sin ningún método de transferencia activo, muestra el estado vacío', async () => {
+      const { fixture, component } = await createComponent('tok-1', [], { withSession: true });
+      const diner = TestBed.inject(DinerService) as unknown as FakeDinerService;
+      diner.paymentMethods = [EFECTIVO];
+
+      component.section.set('pago');
+      fixture.detectChanges();
+      await fixture.whenStable();
+      fixture.detectChanges();
+
+      const texto = (fixture.nativeElement as HTMLElement).textContent ?? '';
+      expect(texto).toContain('Este negocio solo acepta pagos en efectivo');
+    });
+
+    it('reutiliza la caché de métodos de pago del checkout, sin repetir la llamada a red', async () => {
+      const { fixture, component } = await createComponent('tok-1', [], { withSession: true });
+      const diner = TestBed.inject(DinerService) as unknown as FakeDinerService;
+      diner.paymentMethods = [NEQUI];
+      TestBed.inject(CheckoutProgressStore).paymentMethods.set([NEQUI]);
+
+      component.section.set('pago');
+      fixture.detectChanges();
+      await fixture.whenStable();
+      fixture.detectChanges();
+
+      expect(diner.getPaymentMethods).not.toHaveBeenCalled();
+      const texto = (fixture.nativeElement as HTMLElement).textContent ?? '';
+      expect(texto).toContain('Nequi');
+    });
+
+    it('la sección "Pago" viaja en la URL: un acceso directo con ?v=pago arranca ya en esa sección y carga los datos', async () => {
+      const { component } = await createComponent('tok-1', [], {
+        withSession: true,
+        queryParams: { v: 'pago' },
+      });
+      const diner = TestBed.inject(DinerService) as unknown as FakeDinerService;
+
+      expect(component.section()).toBe('pago');
+      expect(diner.getPaymentMethods).toHaveBeenCalled();
     });
   });
 });
