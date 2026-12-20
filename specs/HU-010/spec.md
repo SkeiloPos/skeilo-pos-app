@@ -22,6 +22,15 @@ lado del cliente con el contrato ya existente (`GET /cart/payment-methods`).
 
 Este repo es solo frontend (Angular) — no hay cambios de backend en esta historia.
 
+**Ampliación (a pedido del usuario, tras el primer QA):** la lista de cuentas sola responde
+"dónde transferir", pero no "cuánto". Se agrega un recordatorio arriba de esa lista con el monto
+exacto que el comensal aún debe transferir, cuando tiene un pedido propio con un intento de pago
+sin confirmar que no es 100% en efectivo — reutilizando los únicos datos que
+`CurrentPaymentAttemptSummary` ya expone (`payment_method_name`, `cash_amount`/
+`transfer_amount` en pago mixto) más `orderTotal()` para una transferencia pura. Sigue sin
+identificar la cuenta exacta de esa orden (ver Fuera de alcance): el recordatorio da el monto y
+un nombre de método, la lista de abajo sigue dando las cuentas.
+
 ## 2. Criterios de aceptación
 
 ```gherkin
@@ -47,6 +56,26 @@ Escenario: Caso de borde — la sección persiste en la URL
   Cuando recarga la página
   Entonces sigue viendo la sección "Pago" (la sección viaja en el query param de la URL, no en
   estado suelto, igual que "Mis pedidos")
+
+Escenario: Flujo feliz — recordatorio de cuánto falta transferir (ampliación)
+  Dado un comensal con un pedido propio, no cancelado, con un intento de pago sin confirmar
+  por transferencia pura (no en efectivo)
+  Cuando toca "Pago"
+  Entonces ve, antes de la lista de cuentas, "Tienes un pago pendiente" con el nombre del método
+  y el monto exacto a transferir (el total del pedido)
+
+Escenario: Flujo feliz — recordatorio en un pago mixto
+  Dado un comensal con un pedido propio en pago mixto, con la porción de transferencia sin confirmar
+  Cuando toca "Pago"
+  Entonces el recordatorio muestra solo la porción a transferir (`transfer_amount`), no el total
+  del pedido, con la etiqueta "Transferencia de tu pago mixto" (no "Pago mixto": ese nombre no
+  identifica ninguna cuenta real)
+
+Escenario: Caso de borde — sin recordatorio cuando no hace falta
+  Dado que el comensal no tiene ningún pedido propio, o solo tiene pedidos ya pagados, cancelados,
+  o 100% en efectivo
+  Cuando toca "Pago"
+  Entonces no ve ningún recordatorio de pago pendiente, solo la lista de cuentas
 ```
 
 ## 3. Reglas de negocio
@@ -74,6 +103,17 @@ Escenario: Caso de borde — la sección persiste en la URL
   vacía, la carga una sola vez al entrar por primera vez a la sección.
 - **R6.** La sección viaja en el query param `v` de la URL (mismo mecanismo que `'pedidos'`), así
   que sobrevive a una recarga y al botón atrás.
+- **R7 (ampliación).** Un recordatorio de "pago pendiente" aparece arriba de la lista de cuentas
+  cuando `myOrders()` tiene al menos un pedido no cancelado con `current_payment_attempt` sin
+  confirmar (`status !== 'confirmado'`) que no es 100% en efectivo (`!is_cash`). El monto a
+  mostrar:
+  - Transferencia pura (`cash_amount` ausente): `orderTotal(order)` — el total del pedido, porque
+    todo se paga por ese único método.
+  - Pago mixto (`cash_amount` presente): `transfer_amount` — solo la porción a transferir; la
+    porción en efectivo se paga en persona, no es de interés en esta pantalla.
+  La etiqueta del método es `payment_method_name` tal cual en transferencia pura (p. ej. "Nequi");
+  en pago mixto se reemplaza por "Transferencia de tu pago mixto" porque "Pago mixto" no
+  identifica ninguna cuenta real (ver Contexto/Fuera de alcance).
 
 ## 4. Contrato
 
@@ -84,12 +124,18 @@ consumido por el checkout (`CheckoutProgressStore`, `transfer-details-step.compo
 
 - Cualquier cambio de backend (incluyendo exponer `payment_method_id`/`transfer_method_id` en
   `CurrentPaymentAttemptSummary` para identificar la cuenta exacta de una orden puntual).
-- Vincular la pantalla de "Pago" a una orden específica o a su estado de verificación — eso sigue
-  viviendo en la tarjeta de "Mis pedidos".
+- El recordatorio de monto (R7) no identifica CUÁL cuenta de la lista corresponde a esa orden —
+  solo el monto y un nombre de método; la lista de cuentas sigue siendo general, no por pedido.
+- Cualquier acción desde el recordatorio (reintentar pago, subir comprobante, ir al pedido): es
+  de solo lectura, ese flujo sigue viviendo en la tarjeta de "Mis pedidos".
+- Desglose del estado de la porción en efectivo de un pago mixto (confirmada o no) — eso ya lo
+  muestra la tarjeta de "Mis pedidos"; aquí solo interesa lo que falta transferir.
 
 ## 6. Verificación
 
 - Frontend: `src/app/modules/tables/components/payment-methods-info.component.spec.ts` (nuevo) —
   render de campos texto/imagen, copiar, descargar, caso sin métodos.
 - Frontend: `public-menu.component.spec.ts` — casos nuevos para el botón "Pago" (navega a
-  `?v=pago`, pinta la lista, estado vacío, conserva el token de sesión en la URL).
+  `?v=pago`, pinta la lista, estado vacío, conserva el token de sesión en la URL) y para el
+  recordatorio de monto pendiente (transferencia pura, pago mixto, sin recordatorio cuando no
+  aplica).

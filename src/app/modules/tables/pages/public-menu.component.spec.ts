@@ -1679,6 +1679,114 @@ describe('PublicMenuComponent', () => {
       expect(texto).toContain('cuentas habilitadas por el negocio para recibir transferencias');
     });
 
+    it('con un pedido pendiente por transferencia (pura), muestra cuánto falta transferir y por cuál método', async () => {
+      const order: DiningOrder = {
+        id: 'o1',
+        channel: 'QR_MENU',
+        status: 'pendiente',
+        created_at: new Date().toISOString(),
+        items: [{ id: 'it1', product_variant_id: 'v1', quantity: 1, unit_price: '15000', estado_cocina: 'pendiente' }],
+        current_payment_attempt: {
+          id: 'pa1',
+          status: 'pendiente',
+          payment_method_name: 'Nequi',
+          is_cash: false,
+          receipt_file_url: null,
+        },
+      };
+      const { fixture, component } = await createComponent('tok-1', [], { withSession: true });
+      const diner = TestBed.inject(DinerService) as unknown as FakeDinerService;
+      diner.paymentMethods = [NEQUI];
+      component.myOrders.set([order]);
+
+      component.section.set('pago');
+      fixture.detectChanges();
+      await fixture.whenStable();
+      fixture.detectChanges();
+
+      const texto = (fixture.nativeElement as HTMLElement).textContent ?? '';
+      expect(texto).toContain('Tienes un pago pendiente');
+      expect(texto).toContain('Nequi');
+      expect(texto).toContain('15.000');
+    });
+
+    it('con un pedido de pago mixto sin confirmar, muestra solo la porción a transferir, no el total del pedido', async () => {
+      const order: DiningOrder = {
+        id: 'o1',
+        channel: 'QR_MENU',
+        status: 'pendiente',
+        created_at: new Date().toISOString(),
+        items: [{ id: 'it1', product_variant_id: 'v1', quantity: 1, unit_price: '20000', estado_cocina: 'pendiente' }],
+        current_payment_attempt: {
+          id: 'pa1',
+          status: 'pendiente',
+          payment_method_name: 'Pago mixto',
+          is_cash: false,
+          receipt_file_url: null,
+          cash_amount: 5000,
+          transfer_amount: 15000,
+          cash_confirmed_at: null,
+        },
+      };
+      const { fixture, component } = await createComponent('tok-1', [], { withSession: true });
+      const diner = TestBed.inject(DinerService) as unknown as FakeDinerService;
+      diner.paymentMethods = [NEQUI];
+      component.myOrders.set([order]);
+
+      component.section.set('pago');
+      fixture.detectChanges();
+      await fixture.whenStable();
+      fixture.detectChanges();
+
+      const texto = (fixture.nativeElement as HTMLElement).textContent ?? '';
+      expect(texto).toContain('Tienes un pago pendiente');
+      expect(texto).toContain('15.000');
+      expect(texto).not.toContain('20.000');
+    });
+
+    it('con el pago ya confirmado o totalmente en efectivo, no muestra ningún recordatorio de pago pendiente', async () => {
+      const confirmado: DiningOrder = {
+        id: 'o1',
+        channel: 'QR_MENU',
+        status: 'pendiente',
+        created_at: new Date().toISOString(),
+        items: [{ id: 'it1', product_variant_id: 'v1', quantity: 1, unit_price: '15000', estado_cocina: 'pendiente' }],
+        current_payment_attempt: {
+          id: 'pa1',
+          status: 'confirmado',
+          payment_method_name: 'Nequi',
+          is_cash: false,
+          receipt_file_url: null,
+        },
+      };
+      const efectivo: DiningOrder = {
+        id: 'o2',
+        channel: 'QR_MENU',
+        status: 'pendiente',
+        created_at: new Date().toISOString(),
+        items: [{ id: 'it2', product_variant_id: 'v1', quantity: 1, unit_price: '8000', estado_cocina: 'pendiente' }],
+        current_payment_attempt: {
+          id: 'pa2',
+          status: 'pendiente',
+          payment_method_name: 'Efectivo',
+          is_cash: true,
+          receipt_file_url: null,
+        },
+      };
+      const { fixture, component } = await createComponent('tok-1', [], { withSession: true });
+      const diner = TestBed.inject(DinerService) as unknown as FakeDinerService;
+      diner.paymentMethods = [NEQUI];
+      component.myOrders.set([confirmado, efectivo]);
+
+      component.section.set('pago');
+      fixture.detectChanges();
+      await fixture.whenStable();
+      fixture.detectChanges();
+
+      const texto = (fixture.nativeElement as HTMLElement).textContent ?? '';
+      expect(texto).not.toContain('Tienes un pago pendiente');
+    });
+
     it('sin ningún método de transferencia activo, muestra el estado vacío', async () => {
       const { fixture, component } = await createComponent('tok-1', [], { withSession: true });
       const diner = TestBed.inject(DinerService) as unknown as FakeDinerService;

@@ -781,6 +781,22 @@ const REFRESH_DEBOUNCE_MS = 250;
                 } @else if (loadingPaymentMethods()) {
                   <p class="text-sm text-gray-400 text-center py-8">Cargando datos de pago…</p>
                 } @else {
+                  <!-- HU-010 (ampliación): cuánto falta pagar, no solo dónde -- a pedido del
+                       usuario, para el comensal que ya envió el pedido y necesita el monto
+                       exacto a transferir, no solo la cuenta. -->
+                  @if (pendingTransferDues().length > 0) {
+                    <div class="bg-amber-50 border border-amber-200 rounded-xl p-4 space-y-2.5">
+                      <p class="text-sm font-semibold text-amber-800">Tienes un pago pendiente</p>
+                      @for (due of pendingTransferDues(); track due.orderId) {
+                        <div class="flex items-center justify-between gap-3">
+                          <p class="text-sm text-amber-800">Debes transferir por {{ due.label }}</p>
+                          <p class="text-base font-bold text-amber-900 tabular-nums shrink-0">
+                            {{ due.amount | money }}
+                          </p>
+                        </div>
+                      }
+                    </div>
+                  }
                   @if (transferMethods().length > 0) {
                     <p class="text-sm text-gray-500">
                       Estas son las cuentas habilitadas por el negocio para recibir
@@ -1429,6 +1445,33 @@ export class PublicMenuComponent implements OnInit, OnDestroy, AvailabilityTarge
   /** Spec 130 (A-139, contracts/bloqueo-salida.md): diálogo de "Tienes un
    *  pago pendiente." — único botón "Entendido", sin reintento ni bypass. */
   readonly exitBlocked = signal(false);
+
+  /**
+   * HU-010: pedidos propios con un monto por transferencia aún sin confirmar
+   * -- lo que ve la sección "Pago" como recordatorio de cuánto falta pagar.
+   * Mismo criterio de "pago pendiente" que `hasOwnPendingPayment()` (FR-009/
+   * FR-011), pero sin filtrar por `cash_amount`/`cash_confirmed_at`: esa parte
+   * se paga en persona, no transfiriendo, así que no es de interés aquí.
+   */
+  readonly pendingTransferDues = computed(() =>
+    this.myOrders()
+      .filter((order) => order.status !== 'cancelada')
+      .flatMap((order) => {
+        const attempt = order.current_payment_attempt;
+        if (!attempt || attempt.is_cash || attempt.status === 'confirmado') return [];
+        const isMixed = attempt.cash_amount != null;
+        return [
+          {
+            orderId: order.id,
+            // "Pago mixto" no identifica la cuenta real (ver spec HU-010, Fuera de
+            // alcance) -- la etiqueta aquí solo aclara que es la PORCIÓN a
+            // transferir, no el total del pedido.
+            label: isMixed ? 'Transferencia de tu pago mixto' : attempt.payment_method_name,
+            amount: isMixed ? (attempt.transfer_amount ?? 0) : this.orderTotal(order),
+          },
+        ];
+      }),
+  );
   /**
    * Sección visible. Sale del query param `v` para que quede en el historial: desde
    * "Mis pedidos", el botón atrás del teléfono devuelve a la carta en vez de sacar al
