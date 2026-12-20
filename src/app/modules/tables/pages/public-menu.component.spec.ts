@@ -1544,6 +1544,21 @@ describe('PublicMenuComponent', () => {
       expect(component.view()).toBe('closed');
     });
 
+    it('con el pedido ya cobrado por caja (payment_status PAID), no bloquea aunque el intento siga sin confirmar', async () => {
+      const { component, fixture } = await createComponent('tok-1', [], { withSession: true });
+      const diner = TestBed.inject(DinerService) as unknown as FakeDinerService;
+      component.myOrders.set([{ ...buildOrder({ status: 'pendiente' }), payment_status: 'PAID' }]);
+      vi.spyOn(window, 'confirm').mockReturnValue(true);
+
+      component.confirmExit();
+      await new Promise((r) => setTimeout(r, 0));
+      fixture.detectChanges();
+
+      expect(component.exitBlocked()).toBe(false);
+      expect(diner.leave).toHaveBeenCalled();
+      expect(component.view()).toBe('closed');
+    });
+
     it('sin ningún pedido propio, sale con normalidad', async () => {
       const { component } = await createComponent('tok-1', [], { withSession: true });
       component.myOrders.set([]);

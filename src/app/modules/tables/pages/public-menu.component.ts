@@ -1927,10 +1927,16 @@ export class PublicMenuComponent implements OnInit, OnDestroy, AvailabilityTarge
    * (`_has_pending_payment`, `app/api/v1/cart/service.py`) — evaluado sobre
    * los datos ya cargados de "Mis pedidos", solo pedidos propios (todos los
    * de `myOrders()` lo son, el endpoint ya filtra por participante).
+   *
+   * `payment_status === 'PAID'` también cierra la deuda (igual criterio que
+   * `pendingTransferDues`, HU-010): el cajero puede cobrar el pedido completo
+   * desde caja sin pasar por la confirmación puntual del
+   * `current_payment_attempt`, que entonces queda huérfano en `'pendiente'`
+   * para siempre.
    */
   private hasOwnPendingPayment(): boolean {
     return this.myOrders().some((order) => {
-      if (order.status === 'cancelada') return false;
+      if (order.status === 'cancelada' || order.payment_status === 'PAID') return false;
       const attempt = order.current_payment_attempt;
       if (!attempt) return false;
       if (attempt.cash_amount != null) {
