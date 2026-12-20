@@ -116,9 +116,16 @@ export class PosTablesPanelComponent {
    *  store (resalta la tarjeta vía `t.selected`), igual que antes del
    *  refactor por rutas; el CTA "Crear pedido nuevo" de la sub-barra ya usa
    *  `store.newOrderTableId()` (= `selectedTableId()`) para llevar esa mesa
-   *  preseleccionada al formulario de orden manual. */
-  goToTable(t: { id: string; ordersCount: number }): void {
-    if (t.ordersCount > 0) {
+   *  preseleccionada al formulario de orden manual.
+   *
+   * Una mesa "ocupada" sin pedidos (el comensal escaneó el QR y abrió una
+   * sesión, pero nunca envió ningún pedido) SÍ tiene detalle al que navegar:
+   * `pos-checkout-panel.component.ts` ya carga `sessionBill()` por mesa (no
+   * por pedido) y ya ofrece "Liberar Mesa" con `bill.total === 0` -- antes de
+   * este fix el cajero no tenía ningún camino para llegar ahí y liberarla si
+   * el comensal se iba sin pedir nada. */
+  goToTable(t: { id: string; ordersCount: number; status: string }): void {
+    if (t.ordersCount > 0 || t.status === 'ocupada') {
       this.router.navigate(['/dashboard/mesas-sesiones', t.id]);
     } else {
       this.store.selectTable(t.id);
