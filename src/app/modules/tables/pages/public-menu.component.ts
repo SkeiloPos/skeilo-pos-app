@@ -64,9 +64,11 @@ import { DinerPaymentAttempt, DinerPaymentMethod } from '../interfaces/diner.int
 import { VisibleInterval, startVisibleInterval } from '../../../core/realtime/visible-interval';
 import { RealtimeService } from '../../../core/realtime/realtime.service';
 import {
+  hasPendingKitchenWork,
   orderStatusClass,
   orderStatusLabel,
   puedeCancelarComensal,
+  qrPaymentInstructionMessage,
 } from '../../orders/order-status.util';
 import { CartComponent } from '../components/cart.component';
 import { formatMoney } from '../../../shared/money';
@@ -80,10 +82,13 @@ import {
   ProductSelectComponent,
   ProductSelection,
 } from '../components/product-select.component';
+import { PaymentMethodsInfoComponent } from '../components/payment-methods-info.component';
+import { CheckoutProgressStore } from './checkout/checkout-progress.store';
 
 type MenuView = 'loading' | 'error' | 'name' | 'menu' | 'exited' | 'closed';
-/** Secciones navegables dentro de la vista `menu`, reflejadas en el query param `v`. */
-type MenuSection = 'carta' | 'pedidos';
+/** Secciones navegables dentro de la vista `menu`, reflejadas en el query param `v`.
+ *  HU-010: `'pago'` agrega la consulta de datos de transferencia fuera del checkout. */
+type MenuSection = 'carta' | 'pedidos' | 'pago';
 /**
  * Nombre del query param de sección. **No puede ser `s`**: ese lo usa
  * `DinerTokenStore` para el token de sesión del comensal.
@@ -117,7 +122,14 @@ const REFRESH_DEBOUNCE_MS = 250;
   // spec 066: `MoneyPipe` sale de aquí porque su único uso en esta plantilla era la
   // insignia por tipo (`🏷️ -{{ disc.amountOff | money }}`) que A-67 reemplaza por la
   // genérica. Los precios de la tarjeta usan `priceWithPrefix`/`priceLabel`.
-  imports: [CartComponent, ProductSelectComponent, IconComponent, MoneyPipe, CdkTrapFocus],
+  imports: [
+    CartComponent,
+    ProductSelectComponent,
+    IconComponent,
+    MoneyPipe,
+    CdkTrapFocus,
+    PaymentMethodsInfoComponent,
+  ],
   template: `
     <div class="diner-theme min-h-screen bg-gray-50">
       <!-- Spec 077 (RF-005): confirmación de pago en tiempo real, sin recargar. -->
@@ -392,10 +404,13 @@ const REFRESH_DEBOUNCE_MS = 250;
 
           <!-- Segunda fila: lupa + pestañas de categoría. Va dentro de la cabecera
                para compartir su sticky top-0 en vez de calcular un desplazamiento.
-               Las pestañas son de la carta; en "Mis pedidos" van el título de sección. -->
-          @if (section() === 'pedidos') {
+               Las pestañas son de la carta; en "Mis pedidos"/"Pago" (HU-010) va el
+               título de sección. -->
+          @if (section() === 'pedidos' || section() === 'pago') {
             <div class="max-w-2xl mx-auto px-5 py-3 border-t border-gray-300">
-              <h1 class="font-sora text-xl font-bold text-gray-900 tracking-tight">Mis pedidos</h1>
+              <h1 class="font-sora text-xl font-bold text-gray-900 tracking-tight">
+                {{ section() === 'pedidos' ? 'Mis pedidos' : 'Datos de pago' }}
+              </h1>
             </div>
           } @else if (categories().length > 0) {
             <div
@@ -717,12 +732,16 @@ const REFRESH_DEBOUNCE_MS = 250;
                             Comprobante enviado — esperando revisión del personal.
                           </p>
                         } @else {
-                          <button
-                            (click)="openPayment(order)"
-                            class="w-full h-10 text-sm font-semibold text-white bg-amber-600 rounded-xl hover:bg-amber-700 transition-colors"
+                          <!-- spec 132 (A-144, FR-023): la verificación es en
+                               persona del cajero al entregar el pedido — el
+                               comensal no sube nada, solo ve la misma
+                               instrucción que ya vio en la confirmación. -->
+                          <p
+                            class="flex items-center justify-center gap-1.5 text-sm text-amber-700 text-center"
                           >
-                            Subir comprobante
-                          </button>
+                            <span class="w-4 h-4 block"><app-icon name="clock" /></span>
+                            {{ paymentInstruction(order) }}
+                          </p>
                         }
                       </div>
                     }
@@ -754,6 +773,44 @@ const REFRESH_DEBOUNCE_MS = 250;
 
                 @if (orderError()) {
                   <p class="text-xs text-red-600 text-center" role="alert">{{ orderError() }}</p>
+                }
+              </div>
+            } @else if (section() === 'pago') {
+              <!-- HU-010: datos de pago consultables en cualquier momento, no solo en el
+                   paso 3 del checkout -- ver spec, Contexto (el comensal que envía el pedido
+                   sin alcanzar a transferir no tenía forma de volver a ver la cuenta/QR). -->
+              <div class="space-y-4">
+                @if (transferMethodsError()) {
+                  <p class="text-xs text-red-600 text-center" role="alert">
+                    {{ transferMethodsError() }}
+                  </p>
+                } @else if (loadingPaymentMethods()) {
+                  <p class="text-sm text-gray-400 text-center py-8">Cargando datos de pago…</p>
+                } @else {
+                  <!-- HU-010 (ampliación): cuánto falta pagar, no solo dónde -- a pedido del
+                       usuario, para el comensal que ya envió el pedido y necesita el monto
+                       exacto a transferir, no solo la cuenta. -->
+                  @if (pendingTransferDues().length > 0) {
+                    <div class="bg-amber-50 border border-amber-200 rounded-xl p-4 space-y-2.5">
+                      <p class="text-sm font-semibold text-amber-800">Tienes un pago pendiente</p>
+                      @for (due of pendingTransferDues(); track due.orderId) {
+                        <div class="flex items-center justify-between gap-3">
+                          <p class="text-sm text-amber-800">Debes transferir por {{ due.label }}</p>
+                          <p class="text-base font-bold text-amber-900 tabular-nums shrink-0">
+                            {{ due.amount | money }}
+                          </p>
+                        </div>
+                      }
+                    </div>
+                  }
+                  @if (transferMethods().length > 0) {
+                    <p class="text-sm text-gray-500">
+                      Estas son las cuentas habilitadas por el negocio para recibir
+                      transferencias. Transfiere el valor exacto de tu pedido y muestra el
+                      comprobante desde la app de tu banco al personal cuando te lo entreguen.
+                    </p>
+                  }
+                  <app-payment-methods-info [methods]="transferMethods()" />
                 }
               </div>
             } @else if (categories().length === 0) {
@@ -893,7 +950,7 @@ const REFRESH_DEBOUNCE_MS = 250;
         <!-- Barra inferior. z-30: por debajo de overlays (z-40) y paneles (z-50), para
              no quedar flotando sobre un panel abierto. -->
         <nav class="fixed bottom-0 left-0 right-0 bg-white border-t border-gray-300 z-30">
-          <div class="max-w-2xl mx-auto grid grid-cols-4 md:grid-cols-3">
+          <div class="max-w-2xl mx-auto grid grid-cols-5 md:grid-cols-4">
             <button
               (click)="goHome()"
               class="flex flex-col items-center gap-1 h-16 justify-center transition-colors"
@@ -925,6 +982,19 @@ const REFRESH_DEBOUNCE_MS = 250;
                 }
               </span>
               <span class="text-[11px] font-semibold">Mis pedidos</span>
+            </button>
+
+            <!-- HU-010: datos de pago consultables en cualquier momento, no solo en el
+                 paso 3 del checkout. -->
+            <button
+              (click)="goToSection('pago')"
+              class="flex flex-col items-center gap-1 h-16 justify-center transition-colors"
+              [class]="
+                section() === 'pago' ? 'text-violet-700' : 'text-gray-500 hover:text-violet-700'
+              "
+            >
+              <span class="w-[22px] h-[22px] block"><app-icon name="wallet" /></span>
+              <span class="text-[11px] font-semibold">Pago</span>
             </button>
 
             <!-- En md+ el carrito ya está fijo en la columna lateral. -->
@@ -1112,7 +1182,22 @@ export class PublicMenuComponent implements OnInit, OnDestroy, AvailabilityTarge
   private readonly tokenStore = inject(DinerTokenStore);
   private readonly realtime = inject(RealtimeService);
   private readonly availabilitySync = inject(AvailabilitySyncService);
+  /** HU-010: misma caché de métodos de pago que ya usa el checkout, para no
+   *  repetir la llamada a red si el comensal ya pasó por él en esta sesión. */
+  private readonly checkoutProgress = inject(CheckoutProgressStore);
   private unregisterAvailabilityTarget: (() => void) | null = null;
+
+  /** HU-010: métodos de transferencia activos del negocio, para la sección "Pago".
+   *  `type === 'transfer'` y no solo `!is_cash`: "Pago mixto" (`type === 'mixed'`,
+   *  ver `payment-method-step.component.ts`) también es `is_cash: false` pero no
+   *  tiene cuenta propia (`payment_info` vacío) — mostrarlo aquí era una tarjeta
+   *  sin ningún dato útil. */
+  readonly transferMethods = computed(() =>
+    this.checkoutProgress.paymentMethods().filter((m) => m.type === 'transfer'),
+  );
+  readonly loadingPaymentMethods = signal(false);
+  readonly transferMethodsError = signal<string | null>(null);
+  private paymentMethodsLoaded = false;
 
   constructor() {
     // El sondeo se relaja cuando el stream está sano y vuelve al ritmo de antes
@@ -1122,6 +1207,35 @@ export class PublicMenuComponent implements OnInit, OnDestroy, AvailabilityTarge
       const abierto = this.realtime.status() === 'open';
       this.pollHandle?.setPeriod(abierto ? ORDERS_POLL_SSE_MS : ORDERS_POLL_MS);
     });
+
+    // HU-010: carga los métodos de pago la primera vez que se entra a "Pago"
+    // (deep link, recarga o botón de la barra), reutilizando la caché del
+    // checkout si ya se cargaron en esta sesión de navegador.
+    effect(() => {
+      if (this.section() === 'pago' && !this.paymentMethodsLoaded) {
+        this.loadPaymentMethods();
+      }
+    });
+  }
+
+  private async loadPaymentMethods(): Promise<void> {
+    if (this.checkoutProgress.paymentMethods().length > 0) {
+      this.paymentMethodsLoaded = true;
+      return;
+    }
+    this.loadingPaymentMethods.set(true);
+    this.transferMethodsError.set(null);
+    try {
+      const methods = await this.api.getPaymentMethods();
+      this.checkoutProgress.paymentMethods.set(methods);
+      this.paymentMethodsLoaded = true;
+    } catch (err) {
+      this.transferMethodsError.set(
+        this.api.extractError(err, 'No se pudieron cargar los datos de pago.'),
+      );
+    } finally {
+      this.loadingPaymentMethods.set(false);
+    }
   }
   readonly cart = inject(DiningCartService);
 
@@ -1337,6 +1451,39 @@ export class PublicMenuComponent implements OnInit, OnDestroy, AvailabilityTarge
   /** Spec 130 (A-139, contracts/bloqueo-salida.md): diálogo de "Tienes un
    *  pago pendiente." — único botón "Entendido", sin reintento ni bypass. */
   readonly exitBlocked = signal(false);
+
+  /**
+   * HU-010: pedidos propios con un monto por transferencia aún sin confirmar
+   * -- lo que ve la sección "Pago" como recordatorio de cuánto falta pagar.
+   * Mismo criterio de "pago pendiente" que `hasOwnPendingPayment()` (FR-009/
+   * FR-011), pero sin filtrar por `cash_amount`/`cash_confirmed_at`: esa parte
+   * se paga en persona, no transfiriendo, así que no es de interés aquí.
+   *
+   * `payment_status === 'PAID'` también cierra la deuda: el cajero puede
+   * cobrar el pedido completo desde caja (crea una `Sale`) sin pasar por la
+   * confirmación puntual del `current_payment_attempt` -- son dos señales de
+   * "ya está pagado" independientes entre sí, y cualquiera de las dos basta
+   * para no seguir pidiéndole al comensal que transfiera algo ya cobrado.
+   */
+  readonly pendingTransferDues = computed(() =>
+    this.myOrders()
+      .filter((order) => order.status !== 'cancelada' && order.payment_status !== 'PAID')
+      .flatMap((order) => {
+        const attempt = order.current_payment_attempt;
+        if (!attempt || attempt.is_cash || attempt.status === 'confirmado') return [];
+        const isMixed = attempt.cash_amount != null;
+        return [
+          {
+            orderId: order.id,
+            // "Pago mixto" no identifica la cuenta real (ver spec HU-010, Fuera de
+            // alcance) -- la etiqueta aquí solo aclara que es la PORCIÓN a
+            // transferir, no el total del pedido.
+            label: isMixed ? 'Transferencia de tu pago mixto' : attempt.payment_method_name,
+            amount: isMixed ? (attempt.transfer_amount ?? 0) : this.orderTotal(order),
+          },
+        ];
+      }),
+  );
   /**
    * Sección visible. Sale del query param `v` para que quede en el historial: desde
    * "Mis pedidos", el botón atrás del teléfono devuelve a la carta en vez de sacar al
@@ -1499,7 +1646,10 @@ export class PublicMenuComponent implements OnInit, OnDestroy, AvailabilityTarge
     // La sección la manda la URL, no el estado: así el botón atrás la deshace y una
     // recarga estando en "Mis pedidos" vuelve ahí.
     this.route.queryParamMap.subscribe((params) => {
-      this.section.set(params.get(SECTION_PARAM) === 'pedidos' ? 'pedidos' : 'carta');
+      const rawSection = params.get(SECTION_PARAM);
+      this.section.set(
+        rawSection === 'pedidos' || rawSection === 'pago' ? rawSection : 'carta',
+      );
       if (params.get(CART_PARAM) === 'abierto') {
         this.cartDrawerOpen.set(true);
         this.router.navigate([], {
@@ -1755,6 +1905,12 @@ export class PublicMenuComponent implements OnInit, OnDestroy, AvailabilityTarge
    * pago sin confirmar, se muestra el diálogo de bloqueo sin llamar al
    * backend (el comensal ya sabe que no puede salir, no hace falta la
    * confirmación nativa de `confirm()` antes).
+   *
+   * El aviso "tus pedidos ya enviados siguen en cocina" solo tiene sentido
+   * si de verdad queda algo sin entregar (`hasPendingKitchenWork`) — antes
+   * salía con cualquier pedido propio, aunque ya estuviera todo entregado y
+   * pagado, lo cual era simplemente falso. Con todo resuelto (nada en
+   * cocina, sin pago pendiente) se sale directo, sin fricción de más.
    */
   confirmExit(): void {
     if (this.hasOwnPendingPayment()) {
@@ -1762,10 +1918,15 @@ export class PublicMenuComponent implements OnInit, OnDestroy, AvailabilityTarge
       this.exitBlocked.set(true);
       return;
     }
-    const aviso = this.myOrders().length
-      ? 'Vas a salir de la mesa. Tus pedidos ya enviados siguen en cocina. ¿Continuar?'
-      : '¿Seguro que quieres salir de la mesa?';
-    if (confirm(aviso)) this.exit();
+    const orders = this.myOrders();
+    if (orders.some((order) => hasPendingKitchenWork(order))) {
+      if (confirm('Vas a salir de la mesa. Tus pedidos ya enviados siguen en cocina. ¿Continuar?')) {
+        this.exit();
+      }
+      return;
+    }
+    if (orders.length === 0 && !confirm('¿Seguro que quieres salir de la mesa?')) return;
+    this.exit();
   }
 
   closeExitBlocked(): void {
@@ -1778,10 +1939,16 @@ export class PublicMenuComponent implements OnInit, OnDestroy, AvailabilityTarge
    * (`_has_pending_payment`, `app/api/v1/cart/service.py`) — evaluado sobre
    * los datos ya cargados de "Mis pedidos", solo pedidos propios (todos los
    * de `myOrders()` lo son, el endpoint ya filtra por participante).
+   *
+   * `payment_status === 'PAID'` también cierra la deuda (igual criterio que
+   * `pendingTransferDues`, HU-010): el cajero puede cobrar el pedido completo
+   * desde caja sin pasar por la confirmación puntual del
+   * `current_payment_attempt`, que entonces queda huérfano en `'pendiente'`
+   * para siempre.
    */
   private hasOwnPendingPayment(): boolean {
     return this.myOrders().some((order) => {
-      if (order.status === 'cancelada') return false;
+      if (order.status === 'cancelada' || order.payment_status === 'PAID') return false;
       const attempt = order.current_payment_attempt;
       if (!attempt) return false;
       if (attempt.cash_amount != null) {
@@ -2127,6 +2294,19 @@ export class PublicMenuComponent implements OnInit, OnDestroy, AvailabilityTarge
   /** Suma de las líneas del pedido, con descuentos ya aplicados. */
   orderTotal(order: DiningOrder): number {
     return (order.items ?? []).reduce((sum, item) => sum + this.itemLineTotal(item), 0);
+  }
+
+  /** Mismo texto que ya vio el comensal en la confirmación (spec 154), para
+   *  la tarjeta de "Mis pedidos" mientras el pago por transferencia sigue
+   *  pendiente. Sin cambio de modalidad/método en este `fallback` (spec
+   *  154, A-150): "Pago pendiente — el personal te confirmará." */
+  paymentInstruction(order: DiningOrder): string {
+    return (
+      qrPaymentInstructionMessage(
+        order.qr_payment_instruction_mode,
+        order.current_payment_attempt,
+      ) ?? 'Pago pendiente — el personal te confirmará.'
+    );
   }
 
   // ── Historial (fuente única: el backend, por polling) ─────────────────────

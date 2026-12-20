@@ -1282,6 +1282,12 @@ export class PosTerminalStore {
           id: t.id,
           number: t.number,
           name: t.name,
+          // Estado crudo (sin derivar a etiqueta): `pos-tables-panel.
+          // component.ts` lo usa para distinguir "ocupada por una sesión de
+          // mesa activa sin comanda todavía" (status 'ocupada', ordersCount
+          // 0) de una mesa genuinamente libre -- la primera sí tiene a dónde
+          // navegar (la sesión existe y se puede liberar), la segunda no.
+          status,
           statusLabel: meta.label,
           statusLabelShort: latest ? orderStatusLabel(latest.status) : SHORT_STATUS_LABEL[status],
           chipClass: latest ? orderStatusClass(latest.status) : meta.chip,

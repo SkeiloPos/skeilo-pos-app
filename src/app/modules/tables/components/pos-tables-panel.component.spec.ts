@@ -228,6 +228,22 @@ describe('PosTablesPanelComponent', () => {
     expect(navigateSpy).toHaveBeenCalledWith(['/dashboard/mesas-sesiones', 't1']);
   });
 
+  // A pedido del usuario: una mesa "ocupada" (sesión de mesa activa, el
+  // comensal escaneó el QR) pero SIN ningún pedido enviado también debe
+  // navegar a su detalle -- antes el clic solo la seleccionaba, igual que una
+  // mesa libre, y el cajero no tenía forma de llegar al botón "Liberar Mesa"
+  // (ya existente en pos-checkout-panel.component.ts) si el comensal se iba
+  // sin pedir nada.
+  it('tocar una mesa ocupada SIN pedidos (sesión activa sin comanda) también navega a su detalle', () => {
+    tableService.tables.set([table({ id: 't1', number: 3, status: 'ocupada' })]);
+    fixture.detectChanges();
+    const navigateSpy = vi.spyOn(router, 'navigate').mockResolvedValue(true);
+
+    tableCard('Mesa 3')!.click();
+
+    expect(navigateSpy).toHaveBeenCalledWith(['/dashboard/mesas-sesiones', 't1']);
+  });
+
   function standaloneOrder(
     id: string,
     orderType: 'TAKEAWAY' | 'DELIVERY',
