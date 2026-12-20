@@ -562,6 +562,31 @@ describe('PublicMenuComponent', () => {
     expect(texto).toContain('Pago confirmado');
   });
 
+  // ── Pago pendiente por transferencia pura: sin botón de subir (spec 132) ──
+
+  it('pago pendiente por transferencia pura no ofrece subir comprobante, solo la instrucción al cajero', async () => {
+    const order: DiningOrder = {
+      id: 'o1',
+      channel: 'QR_MENU',
+      status: 'pendiente',
+      created_at: new Date().toISOString(),
+      qr_payment_instruction_mode: 'PAY_AFTER_RECEIVING',
+      items: [{ id: 'it1', product_variant_id: 'v1', quantity: 1, unit_price: '500', estado_cocina: 'pendiente' }],
+      current_payment_attempt: {
+        id: 'a1', status: 'pendiente', payment_method_name: 'Nequi', is_cash: false,
+        receipt_file_url: null, cash_amount: null, transfer_amount: null, cash_confirmed_at: null,
+      },
+    };
+    const { fixture } = await createComponent('tok-1', [], { withSession: true });
+    fixture.componentInstance.myOrders.set([order]);
+    fixture.componentInstance.section.set('pedidos');
+    fixture.detectChanges();
+
+    const texto = (fixture.nativeElement as HTMLElement).textContent ?? '';
+    expect(texto).not.toContain('Subir comprobante');
+    expect(texto).toContain('Muestra el comprobante de tu banco al cajero cuando recibas tu pedido.');
+  });
+
   it('tacha el precio de lista y muestra el descontado cuando la línea tiene promoción', async () => {
     const order: DiningOrder = {
       id: 'o1',

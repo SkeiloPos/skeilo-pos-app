@@ -67,6 +67,7 @@ import {
   orderStatusClass,
   orderStatusLabel,
   puedeCancelarComensal,
+  qrPaymentInstructionMessage,
 } from '../../orders/order-status.util';
 import { CartComponent } from '../components/cart.component';
 import { formatMoney } from '../../../shared/money';
@@ -730,12 +731,16 @@ const REFRESH_DEBOUNCE_MS = 250;
                             Comprobante enviado — esperando revisión del personal.
                           </p>
                         } @else {
-                          <button
-                            (click)="openPayment(order)"
-                            class="w-full h-10 text-sm font-semibold text-white bg-amber-600 rounded-xl hover:bg-amber-700 transition-colors"
+                          <!-- spec 132 (A-144, FR-023): la verificación es en
+                               persona del cajero al entregar el pedido — el
+                               comensal no sube nada, solo ve la misma
+                               instrucción que ya vio en la confirmación. -->
+                          <p
+                            class="flex items-center justify-center gap-1.5 text-sm text-amber-700 text-center"
                           >
-                            Subir comprobante
-                          </button>
+                            <span class="w-4 h-4 block"><app-icon name="clock" /></span>
+                            {{ paymentInstruction(order) }}
+                          </p>
                         }
                       </div>
                     }
@@ -2265,6 +2270,19 @@ export class PublicMenuComponent implements OnInit, OnDestroy, AvailabilityTarge
   /** Suma de las líneas del pedido, con descuentos ya aplicados. */
   orderTotal(order: DiningOrder): number {
     return (order.items ?? []).reduce((sum, item) => sum + this.itemLineTotal(item), 0);
+  }
+
+  /** Mismo texto que ya vio el comensal en la confirmación (spec 154), para
+   *  la tarjeta de "Mis pedidos" mientras el pago por transferencia sigue
+   *  pendiente. Sin cambio de modalidad/método en este `fallback` (spec
+   *  154, A-150): "Pago pendiente — el personal te confirmará." */
+  paymentInstruction(order: DiningOrder): string {
+    return (
+      qrPaymentInstructionMessage(
+        order.qr_payment_instruction_mode,
+        order.current_payment_attempt,
+      ) ?? 'Pago pendiente — el personal te confirmará.'
+    );
   }
 
   // ── Historial (fuente única: el backend, por polling) ─────────────────────
