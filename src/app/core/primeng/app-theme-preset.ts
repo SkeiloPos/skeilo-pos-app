@@ -26,5 +26,18 @@ export const AppLaraPreset = definePreset(Lara, {
       900: '#4c1d95',
       950: '#2e1065',
     },
+    colorScheme: {
+      // Lara pinta el botón primario con {primary.500} en reposo (más claro/
+      // desaturado que el violeta de marca). `tokens.css` usa el 600 como el
+      // tono "normal" (`--color-primary`) y el 700 como el estado activo
+      // (`--color-primary-active`), así que se corre un escalón: 600/700/800.
+      light: {
+        primary: {
+          color: '{primary.600}',
+          hoverColor: '{primary.700}',
+          activeColor: '{primary.800}',
+        },
+      },
+    },
   },
 });
