@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, EventEmitter, Input, Output } from 
 import { ButtonDirective, ButtonSeverity } from 'primeng/button';
 import { IconMiComponent } from '../icon-mi/icon-mi.component';
 
-export type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'danger';
+export type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'danger' | 'success';
 export type ButtonSize = 'sm' | 'md' | 'lg';
 
 const SIZE_CLASS: Record<ButtonSize, string> = {
@@ -25,6 +25,7 @@ const VARIANT_SEVERITY: Record<ButtonVariant, ButtonSeverity> = {
   secondary: 'secondary',
   ghost: 'secondary',
   danger: 'danger',
+  success: 'success',
 };
 
 /**

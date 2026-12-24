@@ -247,7 +247,7 @@ const AVAILABILITY_FILTER_OPTIONS: SelectOption[] = [
                       Actualización
                     </th>
                     <th
-                      class="text-right text-xs font-semibold text-gray-500 uppercase tracking-wide px-5 py-3"
+                      class="text-center text-xs font-semibold text-gray-500 uppercase tracking-wide px-5 py-3"
                     >
                       Acciones
                     </th>
@@ -340,12 +340,12 @@ const AVAILABILITY_FILTER_OPTIONS: SelectOption[] = [
                         }
                       </td>
                       <td class="px-5 py-4" (click)="$event.stopPropagation()">
-                        <div class="flex items-center justify-end gap-2">
+                        <div class="flex items-center justify-center gap-2">
                           <app-button
-                            [variant]="product.available ? 'danger' : 'secondary'"
+                            [variant]="product.available ? 'danger' : 'success'"
                             size="sm"
                             [disabled]="!product.active"
-                            [icon]="product.available ? 'check_circle' : 'block'"
+                            [icon]="product.available ? 'block' : 'check_circle'"
                             [ariaLabel]="
                               !product.active
                                 ? 'Un producto inactivo no se puede marcar como agotado'
@@ -358,9 +358,9 @@ const AVAILABILITY_FILTER_OPTIONS: SelectOption[] = [
                           @if (isAdmin()) {
                             <app-button variant="ghost" size="sm" icon="edit" ariaLabel="Editar" (clicked)="openEdit(product)"></app-button>
                             <app-button
-                              [variant]="product.active ? 'danger' : 'secondary'"
+                              [variant]="product.active ? 'danger' : 'success'"
                               size="sm"
-                              icon="circle"
+                              icon="power_settings_new"
                               [ariaLabel]="product.active ? 'Desactivar' : 'Activar'"
                               (clicked)="onToggle(product)"
                             ></app-button>

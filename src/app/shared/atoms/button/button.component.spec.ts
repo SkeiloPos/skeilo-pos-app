@@ -82,4 +82,11 @@ describe('ButtonComponent (HU-006a)', () => {
     fixture.detectChanges();
     expect(boton(fixture).classList.contains('p-button-text')).toBe(true);
   });
+
+  it('variant="success" usa severity="success" de PrimeNG (acciones positivas, p. ej. "Marcar disponible"/"Activar")', () => {
+    const fixture = crear();
+    fixture.componentRef.setInput('variant', 'success');
+    fixture.detectChanges();
+    expect(boton(fixture).classList.contains('p-button-success')).toBe(true);
+  });
 });
