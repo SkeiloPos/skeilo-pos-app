@@ -38,7 +38,7 @@ import {
 import { PromotionService } from '../services/promotion.service';
 import { PromoDisplay, getPromoDisplay } from '../services/promotion-pricing.util';
 import { setDescriptor } from '../services/promotion-condition.util';
-import { IconMiComponent } from '../../../shared/atoms/icon-mi/icon-mi.component';
+import { ButtonComponent } from '../../../shared/atoms/button/button.component';
 
 /**
  * spec 083 (US3): tres pantallas fieles a los prototipos
@@ -154,9 +154,9 @@ const NAME_TAKEN_MESSAGE = 'Ya existe una promoción con ese nombre';
     FormsModule,
     PaginationBarComponent,
     MoneyInputComponent,
-    IconMiComponent,
     CdkConnectedOverlay,
     CdkOverlayOrigin,
+    ButtonComponent,
   ],
   template: `
     <div>
@@ -182,13 +182,9 @@ const NAME_TAKEN_MESSAGE = 'Ya existe una promoción con ese nombre';
                 }
               </ul>
             </div>
-            <button
-              type="button"
-              (click)="dismissBanner()"
-              class="text-amber-500 hover:text-amber-700 text-xs font-semibold"
-            >
+            <app-button variant="ghost" size="sm" (clicked)="dismissBanner()">
               Descartar
-            </button>
+            </app-button>
           </div>
         </div>
       }
@@ -206,22 +202,9 @@ const NAME_TAKEN_MESSAGE = 'Ya existe una promoción con ese nombre';
                 variantes
               </p>
             </div>
-            <button
-              type="button"
-              (click)="openNew()"
-              class="flex items-center gap-1.5 px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold shadow-sm transition-colors"
-            >
-              <svg
-                class="w-3.5 h-3.5"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="2.5"
-                viewBox="0 0 24 24"
-              >
-                <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
-              </svg>
+            <app-button variant="primary" size="sm" icon="add" (clicked)="openNew()">
               Nueva promoción
-            </button>
+            </app-button>
           </div>
 
           <div class="flex items-center gap-3 flex-wrap mb-4">
@@ -271,13 +254,9 @@ const NAME_TAKEN_MESSAGE = 'Ya existe una promoción con ese nombre';
                 Crea un descuento por porcentaje o un precio de paquete sobre las variantes que
                 elijas.
               </p>
-              <button
-                type="button"
-                (click)="openNew()"
-                class="px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold"
-              >
+              <app-button variant="primary" (clicked)="openNew()">
                 Crear la primera promoción
-              </button>
+              </app-button>
             </div>
           } @else {
             <div class="bg-white rounded-xl border border-gray-100 shadow-sm overflow-visible mb-4">
@@ -448,26 +427,15 @@ const NAME_TAKEN_MESSAGE = 'Ya existe una promoción con ese nombre';
         @case ('create') {
           <div class="flex items-center justify-between pb-4 border-b border-gray-100 mb-6">
             <div class="flex items-center gap-3">
-              <button
-                type="button"
-                (click)="backToList()"
-                class="flex items-center gap-1.5 text-sm text-gray-500 hover:text-gray-700"
-              >
-                <app-mi-icon name="arrow_back" [size]="16" />
+              <app-button variant="ghost" size="sm" icon="arrow_back" (clicked)="backToList()">
                 Volver
-              </button>
+              </app-button>
               <span class="text-gray-200">|</span>
               <h1 class="text-lg font-bold text-gray-900">
                 {{ editingId() ? 'Editar promoción' : 'Nueva promoción' }}
               </h1>
             </div>
-            <button
-              type="button"
-              class="w-7 h-7 flex items-center justify-center rounded-full border border-gray-200 text-gray-400 hover:text-gray-600"
-              title="Ayuda"
-            >
-              <app-mi-icon name="help_outline" ariaLabel="Ayuda" [size]="16" />
-            </button>
+            <app-button variant="ghost" size="sm" icon="help_outline" ariaLabel="Ayuda" class="rounded-full" />
           </div>
 
           <div class="max-w-6xl w-full space-y-6">
@@ -571,21 +539,12 @@ const NAME_TAKEN_MESSAGE = 'Ya existe una promoción con ese nombre';
             <div
               class="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-between gap-3 pb-8"
             >
-              <button
-                type="button"
-                (click)="backToList()"
-                class="inline-flex justify-center items-center px-4 py-2.5 rounded-lg border border-gray-300 text-sm font-medium text-gray-700 bg-white hover:bg-gray-50 shadow-sm transition-colors"
-              >
+              <app-button variant="secondary" (clicked)="backToList()">
                 Cancelar
-              </button>
-              <button
-                type="button"
-                [disabled]="!createName().trim() || svc.isSubmitting()"
-                (click)="continueToConfigure()"
-                class="inline-flex justify-center items-center px-6 py-2.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium shadow-sm disabled:opacity-50 disabled:cursor-not-allowed transition-all"
-              >
+              </app-button>
+              <app-button variant="primary" [disabled]="!createName().trim()" [loading]="svc.isSubmitting()" (clicked)="continueToConfigure()">
                 {{ svc.isSubmitting() ? 'Creando…' : 'Continuar' }}
-              </button>
+              </app-button>
             </div>
           </div>
         }
@@ -593,21 +552,9 @@ const NAME_TAKEN_MESSAGE = 'Ya existe una promoción con ese nombre';
         @case ('configure') {
           <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-5">
             <div class="flex items-center gap-3">
-              <button
-                type="button"
-                (click)="backToList()"
-                class="flex items-center gap-1.5 text-sm text-gray-500 hover:text-gray-700"
-              >
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                    stroke-width="2"
-                    d="M10 19l-7-7m0 0l7-7m-7 7h18"
-                  />
-                </svg>
+              <app-button variant="ghost" size="sm" icon="arrow_back" (clicked)="backToList()">
                 Volver
-              </button>
+              </app-button>
               <span class="text-gray-200">|</span>
               <h1 class="text-lg font-bold text-gray-900">
                 {{ editingId() ? 'Configurar precios de la promoción' : 'Configurar precios' }}
@@ -971,13 +918,7 @@ const NAME_TAKEN_MESSAGE = 'Ya existe una promoción con ese nombre';
                       class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md text-[11px] font-medium bg-indigo-50 text-indigo-700 border border-indigo-200/60"
                     >
                       {{ p.name }}
-                      <button
-                        type="button"
-                        (click)="toggleProductCandidate(p.id)"
-                        class="text-indigo-400 hover:text-indigo-600 ml-0.5"
-                      >
-                        ×
-                      </button>
+                      <app-button variant="ghost" size="sm" icon="close" [ariaLabel]="'Quitar ' + p.name" class="ml-0.5" (clicked)="toggleProductCandidate(p.id)" />
                     </span>
                   } @empty {
                     <span class="text-gray-400 text-[11px] italic"
@@ -1060,23 +1001,9 @@ const NAME_TAKEN_MESSAGE = 'Ya existe una promoción con ese nombre';
                     />
                   }
                 </label>
-                <button
-                  type="button"
-                  [disabled]="!canAddRuleRow()"
-                  (click)="addRuleRow()"
-                  class="w-full py-2 px-3 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold rounded-lg shadow-sm transition-colors flex items-center justify-center gap-1.5 h-[38px] disabled:opacity-50 disabled:cursor-not-allowed"
-                >
-                  <svg
-                    class="w-3.5 h-3.5"
-                    fill="none"
-                    stroke="currentColor"
-                    stroke-width="2"
-                    viewBox="0 0 24 24"
-                  >
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
-                  </svg>
+                <app-button variant="primary" size="sm" icon="add" [disabled]="!canAddRuleRow()" class="w-full" (clicked)="addRuleRow()">
                   Agregar a la lista
-                </button>
+                </app-button>
               </div>
 
               @if (pickerError()) {
@@ -1171,26 +1098,7 @@ const NAME_TAKEN_MESSAGE = 'Ya existe una promoción con ese nombre';
                             <td class="p-3 text-gray-400">—</td>
                           }
                           <td class="p-3 text-right">
-                            <button
-                              type="button"
-                              (click)="removeRuleRow($index)"
-                              title="Eliminar regla"
-                              class="text-gray-400 hover:text-red-500 p-1 rounded transition-colors"
-                            >
-                              <svg
-                                class="w-4 h-4"
-                                fill="none"
-                                stroke="currentColor"
-                                stroke-width="2"
-                                viewBox="0 0 24 24"
-                              >
-                                <path
-                                  stroke-linecap="round"
-                                  stroke-linejoin="round"
-                                  d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"
-                                />
-                              </svg>
-                            </button>
+                            <app-button variant="ghost" size="sm" icon="delete" ariaLabel="Eliminar regla" (clicked)="removeRuleRow($index)" />
                           </td>
                         </tr>
                       } @empty {
@@ -1301,22 +1209,9 @@ const NAME_TAKEN_MESSAGE = 'Ya existe una promoción con ese nombre';
               @if (!hasChanges() && !svc.isSubmitting()) {
                 <span class="text-xs text-gray-400 sm:mr-2">No hay cambios por guardar.</span>
               }
-              <button
-                type="button"
-                [disabled]="svc.isSubmitting() || !hasChanges() || !formValid()"
-                (click)="saveConfigure()"
-                class="px-5 py-2.5 text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700 rounded-lg shadow-sm transition-colors flex items-center justify-center gap-1.5 disabled:opacity-50 disabled:cursor-not-allowed"
-              >
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                    stroke-width="2"
-                    d="M5 13l4 4L19 7"
-                  />
-                </svg>
+              <app-button variant="primary" [disabled]="!hasChanges() || !formValid()" [loading]="svc.isSubmitting()" (clicked)="saveConfigure()">
                 {{ svc.isSubmitting() ? 'Guardando…' : 'Guardar y sincronizar' }}
-              </button>
+              </app-button>
             </div>
           }
         }
@@ -1345,21 +1240,12 @@ const NAME_TAKEN_MESSAGE = 'Ya existe una promoción con ese nombre';
             </div>
           }
           <div class="mt-4 flex justify-end gap-2">
-            <button
-              type="button"
-              (click)="duplicating.set(null)"
-              class="px-3 py-1.5 text-sm text-gray-500"
-            >
+            <app-button variant="ghost" size="sm" (clicked)="duplicating.set(null)">
               Cancelar
-            </button>
-            <button
-              type="button"
-              [disabled]="svc.isSubmitting() || !duplicateName().trim()"
-              (click)="confirmDuplicate()"
-              class="px-3 py-1.5 rounded-lg bg-indigo-600 text-white text-sm font-semibold disabled:opacity-50"
-            >
+            </app-button>
+            <app-button variant="primary" size="sm" [disabled]="!duplicateName().trim()" [loading]="svc.isSubmitting()" (clicked)="confirmDuplicate()">
               {{ duplicateNameTaken() ? 'Reemplazar y duplicar' : 'Duplicar' }}
-            </button>
+            </app-button>
           </div>
         </div>
       </div>
