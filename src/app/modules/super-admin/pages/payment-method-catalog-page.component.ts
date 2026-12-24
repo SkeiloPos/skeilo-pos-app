@@ -3,6 +3,7 @@ import { PaymentMethodCatalogEntry } from '../interfaces/payment-method-catalog.
 import { PaymentMethodCatalogService } from '../services/payment-method-catalog.service';
 import { PaymentMethodCatalogFormComponent } from '../components/payment-method-catalog-form.component';
 import { ButtonComponent } from '../../../shared/atoms/button/button.component';
+import { DataTableComponent } from '../../../shared/organisms/data-table/data-table.component';
 
 const TYPE_LABEL: Record<string, string> = {
   cash: 'Efectivo',
@@ -16,7 +17,7 @@ const TYPE_LABEL: Record<string, string> = {
 @Component({
   selector: 'app-payment-method-catalog-page',
   standalone: true,
-  imports: [PaymentMethodCatalogFormComponent, ButtonComponent],
+  imports: [PaymentMethodCatalogFormComponent, ButtonComponent, DataTableComponent],
   template: `
     <div class="space-y-6">
       <div class="flex items-center justify-between">
@@ -35,81 +36,66 @@ const TYPE_LABEL: Record<string, string> = {
         </div>
       }
 
-      @if (catalogService.loading() && entries().length === 0) {
-        <div class="flex justify-center py-12">
-          <div
-            class="w-8 h-8 border-4 border-indigo-600 border-t-transparent rounded-full animate-spin"
-          ></div>
-        </div>
-      } @else {
-        <div class="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
-          @if (entries().length === 0) {
-            <div class="flex flex-col items-center justify-center py-16 text-center px-4">
-              <div class="text-5xl mb-4">💳</div>
-              <p class="text-gray-600 font-medium">Aún no hay métodos de pago en el catálogo</p>
-              <app-button variant="primary" class="mt-4 block" (clicked)="openCreate()">Crear el primero</app-button>
-            </div>
-          } @else {
-            <table class="w-full">
-              <thead>
-                <tr class="border-b border-gray-100 bg-gray-50">
-                  <th class="text-left text-xs font-semibold text-gray-500 uppercase tracking-wide px-5 py-3">
-                    Nombre
-                  </th>
-                  <th class="text-left text-xs font-semibold text-gray-500 uppercase tracking-wide px-5 py-3 hidden md:table-cell">
-                    Tipo
-                  </th>
-                  <th class="text-left text-xs font-semibold text-gray-500 uppercase tracking-wide px-5 py-3 hidden md:table-cell">
-                    Campos
-                  </th>
-                  <th class="text-left text-xs font-semibold text-gray-500 uppercase tracking-wide px-5 py-3">
-                    Estado
-                  </th>
-                  <th class="px-5 py-3"></th>
-                </tr>
-              </thead>
-              <tbody class="divide-y divide-gray-50">
-                @for (e of entries(); track e.id) {
-                  <tr class="hover:bg-gray-50 transition-colors">
-                    <td class="px-5 py-4">
-                      <span class="text-sm font-medium">{{ e.name }}</span>
-                    </td>
-                    <td class="px-5 py-4 hidden md:table-cell">
-                      <span class="text-sm text-gray-500">{{ typeLabel(e.type) }}</span>
-                    </td>
-                    <td class="px-5 py-4 hidden md:table-cell">
-                      <span class="text-sm text-gray-500">
-                        {{ e.fields.length === 0 ? 'Ninguno' : e.fields.length + ' campo(s)' }}
-                      </span>
-                    </td>
-                    <td class="px-5 py-4">
-                      <span
-                        class="text-xs font-medium px-2 py-1 rounded-full"
-                        [class.bg-green-50]="e.active"
-                        [class.text-green-700]="e.active"
-                        [class.bg-gray-100]="!e.active"
-                        [class.text-gray-500]="!e.active"
-                      >
-                        {{ e.active ? 'Activo' : 'Inactivo' }}
-                      </span>
-                    </td>
-                    <td class="px-5 py-4 text-right space-x-3">
-                      <app-button variant="ghost" size="sm" (clicked)="openEdit(e)">Editar</app-button>
-                      <app-button
-                        [variant]="e.active ? 'danger' : 'secondary'"
-                        size="sm"
-                        (clicked)="toggleActive(e)"
-                      >
-                        {{ e.active ? 'Desactivar' : 'Activar' }}
-                      </app-button>
-                    </td>
-                  </tr>
-                }
-              </tbody>
-            </table>
-          }
-        </div>
-      }
+      <app-data-table
+        [value]="entries()"
+        [loading]="catalogService.loading()"
+        emptyTitle="Aún no hay métodos de pago en el catálogo"
+      >
+        <app-button emptyAction variant="primary" class="mt-4 block" (clicked)="openCreate()">Crear el primero</app-button>
+        <ng-template #header>
+          <tr class="border-b border-gray-100 bg-gray-50">
+            <th class="text-left text-xs font-semibold text-gray-500 uppercase tracking-wide px-5 py-3">
+              Nombre
+            </th>
+            <th class="text-left text-xs font-semibold text-gray-500 uppercase tracking-wide px-5 py-3 hidden md:table-cell">
+              Tipo
+            </th>
+            <th class="text-left text-xs font-semibold text-gray-500 uppercase tracking-wide px-5 py-3 hidden md:table-cell">
+              Campos
+            </th>
+            <th class="text-left text-xs font-semibold text-gray-500 uppercase tracking-wide px-5 py-3">
+              Estado
+            </th>
+            <th class="px-5 py-3"></th>
+          </tr>
+        </ng-template>
+        <ng-template #body let-e>
+          <tr class="hover:bg-gray-50 transition-colors">
+            <td class="px-5 py-4">
+              <span class="text-sm font-medium">{{ e.name }}</span>
+            </td>
+            <td class="px-5 py-4 hidden md:table-cell">
+              <span class="text-sm text-gray-500">{{ typeLabel(e.type) }}</span>
+            </td>
+            <td class="px-5 py-4 hidden md:table-cell">
+              <span class="text-sm text-gray-500">
+                {{ e.fields.length === 0 ? 'Ninguno' : e.fields.length + ' campo(s)' }}
+              </span>
+            </td>
+            <td class="px-5 py-4">
+              <span
+                class="text-xs font-medium px-2 py-1 rounded-full"
+                [class.bg-green-50]="e.active"
+                [class.text-green-700]="e.active"
+                [class.bg-gray-100]="!e.active"
+                [class.text-gray-500]="!e.active"
+              >
+                {{ e.active ? 'Activo' : 'Inactivo' }}
+              </span>
+            </td>
+            <td class="px-5 py-4 text-right space-x-3">
+              <app-button variant="ghost" size="sm" (clicked)="openEdit(e)">Editar</app-button>
+              <app-button
+                [variant]="e.active ? 'danger' : 'secondary'"
+                size="sm"
+                (clicked)="toggleActive(e)"
+              >
+                {{ e.active ? 'Desactivar' : 'Activar' }}
+              </app-button>
+            </td>
+          </tr>
+        </ng-template>
+      </app-data-table>
     </div>
 
     @if (showForm()) {
