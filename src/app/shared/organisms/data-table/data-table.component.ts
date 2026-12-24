@@ -85,6 +85,11 @@ export interface DataTablePageEvent {
                 *ngTemplateOutlet="bodyTpl ?? null; context: { $implicit: row, rowIndex: rowIndex }"
               ></ng-container>
             </ng-template>
+            @if (footerTpl) {
+              <ng-template #footer>
+                <ng-container *ngTemplateOutlet="footerTpl!"></ng-container>
+              </ng-template>
+            }
             <ng-template #emptymessage>
               @if (emptyMessageTpl) {
                 <ng-container *ngTemplateOutlet="emptyMessageTpl"></ng-container>
@@ -132,6 +137,7 @@ export class DataTableComponent<T = unknown> {
 
   @ContentChild('header') headerTpl?: TemplateRef<unknown>;
   @ContentChild('body') bodyTpl?: TemplateRef<unknown>;
+  @ContentChild('footer') footerTpl?: TemplateRef<unknown>;
   @ContentChild('emptymessage') emptyMessageTpl?: TemplateRef<unknown>;
 
   onLazyLoad(event: TableLazyLoadEvent): void {

@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { CashSessionStore } from '../services/cash-session.store';
 import { ButtonComponent } from '../../../shared/atoms/button/button.component';
+import { DataTableComponent } from '../../../shared/organisms/data-table/data-table.component';
 
 /**
  * Gestión de cajas (solo admin): listado de todas las cajas con su estado en vivo
@@ -10,7 +11,7 @@ import { ButtonComponent } from '../../../shared/atoms/button/button.component';
 @Component({
   selector: 'app-cash-overview',
   standalone: true,
-  imports: [ButtonComponent],
+  imports: [ButtonComponent, DataTableComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="flex-1 w-full max-w-[1100px] mx-auto p-6">
@@ -54,9 +55,9 @@ import { ButtonComponent } from '../../../shared/atoms/button/button.component';
         </div>
       } @else {
         <!-- Tabla (tablet/desktop) -->
-        <div class="hidden md:block bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
-          <table class="w-full text-sm">
-            <thead>
+        <div class="hidden md:block">
+          <app-data-table [value]="store.overview()">
+            <ng-template #header>
               <tr class="border-b border-gray-100 bg-gray-50 text-left text-[11px] uppercase tracking-wide text-gray-500">
                 <th class="px-4 py-3 font-semibold">Caja</th>
                 <th class="px-4 py-3 font-semibold">Estado</th>
@@ -65,40 +66,38 @@ import { ButtonComponent } from '../../../shared/atoms/button/button.component';
                 <th class="px-4 py-3 font-semibold text-right">Efectivo esperado</th>
                 <th class="px-4 py-3 font-semibold text-right">Acciones</th>
               </tr>
-            </thead>
-            <tbody class="divide-y divide-gray-50">
-              @for (row of store.overview(); track row.register.id) {
-                <tr class="hover:bg-gray-50/60">
-                  <td class="px-4 py-3 font-medium text-gray-900">{{ row.register.name }}</td>
-                  <td class="px-4 py-3">
+            </ng-template>
+            <ng-template #body let-row>
+              <tr class="hover:bg-gray-50/60">
+                <td class="px-4 py-3 font-medium text-gray-900">{{ row.register.name }}</td>
+                <td class="px-4 py-3">
+                  @if (row.shift) {
+                    <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-700">Turno abierto</span>
+                  } @else {
+                    <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-gray-100 text-gray-500">Sin turno</span>
+                  }
+                </td>
+                <td class="px-4 py-3 text-gray-600">{{ row.shift?.user_name || '—' }}</td>
+                <td class="px-4 py-3 text-gray-600">{{ row.shift ? store.formatDate(row.shift.opened_at) : '—' }}</td>
+                <td class="px-4 py-3 text-right font-semibold text-gray-900">
+                  {{ row.expected != null ? store.fmt(row.expected) : '—' }}
+                </td>
+                <td class="px-4 py-3">
+                  <div class="flex items-center justify-end gap-2">
                     @if (row.shift) {
-                      <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-700">Turno abierto</span>
+                      <app-button variant="primary" size="sm" (clicked)="store.operateRegister(row.register.id)">
+                        Operar
+                      </app-button>
                     } @else {
-                      <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-gray-100 text-gray-500">Sin turno</span>
+                      <app-button variant="secondary" size="sm" (clicked)="store.abrirCajaDesdeOverview(row.register.id)">
+                        Abrir turno
+                      </app-button>
                     }
-                  </td>
-                  <td class="px-4 py-3 text-gray-600">{{ row.shift?.user_name || '—' }}</td>
-                  <td class="px-4 py-3 text-gray-600">{{ row.shift ? store.formatDate(row.shift.opened_at) : '—' }}</td>
-                  <td class="px-4 py-3 text-right font-semibold text-gray-900">
-                    {{ row.expected != null ? store.fmt(row.expected) : '—' }}
-                  </td>
-                  <td class="px-4 py-3">
-                    <div class="flex items-center justify-end gap-2">
-                      @if (row.shift) {
-                        <app-button variant="primary" size="sm" (clicked)="store.operateRegister(row.register.id)">
-                          Operar
-                        </app-button>
-                      } @else {
-                        <app-button variant="secondary" size="sm" (clicked)="store.abrirCajaDesdeOverview(row.register.id)">
-                          Abrir turno
-                        </app-button>
-                      }
-                    </div>
-                  </td>
-                </tr>
-              }
-            </tbody>
-          </table>
+                  </div>
+                </td>
+              </tr>
+            </ng-template>
+          </app-data-table>
         </div>
 
         <!-- Tarjetas (móvil) -->

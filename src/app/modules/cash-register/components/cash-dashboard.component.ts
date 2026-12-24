@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { CashSessionStore } from '../services/cash-session.store';
 import { ButtonComponent } from '../../../shared/atoms/button/button.component';
+import { DataTableComponent } from '../../../shared/organisms/data-table/data-table.component';
 
 /**
  * Dashboard del turno en curso: acciones, banner de efectivo esperado, KPIs y la
@@ -14,7 +15,7 @@ import { ButtonComponent } from '../../../shared/atoms/button/button.component';
   selector: 'app-cash-dashboard',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ButtonComponent],
+  imports: [ButtonComponent, DataTableComponent],
   template: `
     <div class="flex-1 w-full max-w-[1240px] mx-auto p-6">
       @if (store.error() && !store.modal()) {
@@ -129,19 +130,19 @@ import { ButtonComponent } from '../../../shared/atoms/button/button.component';
         <p class="text-sm text-gray-400 py-4">Aún no hay movimientos en este turno.</p>
       } @else if (store.vista() === 'tabla') {
         <!-- Tabla (tablet/desktop) -->
-        <table class="hidden md:table w-full text-sm border-collapse">
-          <thead>
-            <tr class="text-left text-[11px] uppercase tracking-wide text-gray-400">
-              <th class="py-2 border-b-2 border-gray-100 font-medium">Hora</th>
-              <th class="py-2 border-b-2 border-gray-100 font-medium">Tipo</th>
-              <th class="py-2 border-b-2 border-gray-100 font-medium">Valor</th>
-              <th class="py-2 border-b-2 border-gray-100 font-medium">Método</th>
-              <th class="py-2 border-b-2 border-gray-100 font-medium">Usuario</th>
-              <th class="py-2 border-b-2 border-gray-100 font-medium">Observación</th>
-            </tr>
-          </thead>
-          <tbody>
-            @for (m of store.movimientosView(); track m.id) {
+        <div class="hidden md:block">
+          <app-data-table [card]="false" [value]="store.movimientosView()">
+            <ng-template #header>
+              <tr class="text-left text-[11px] uppercase tracking-wide text-gray-400">
+                <th class="py-2 border-b-2 border-gray-100 font-medium">Hora</th>
+                <th class="py-2 border-b-2 border-gray-100 font-medium">Tipo</th>
+                <th class="py-2 border-b-2 border-gray-100 font-medium">Valor</th>
+                <th class="py-2 border-b-2 border-gray-100 font-medium">Método</th>
+                <th class="py-2 border-b-2 border-gray-100 font-medium">Usuario</th>
+                <th class="py-2 border-b-2 border-gray-100 font-medium">Observación</th>
+              </tr>
+            </ng-template>
+            <ng-template #body let-m>
               <tr class="hover:bg-gray-50/60">
                 <td class="py-2 border-b border-gray-100">{{ m.hora }}</td>
                 <td class="py-2 border-b border-gray-100">
@@ -152,9 +153,9 @@ import { ButtonComponent } from '../../../shared/atoms/button/button.component';
                 <td class="py-2 border-b border-gray-100">{{ m.usuario }}</td>
                 <td class="py-2 border-b border-gray-100 text-gray-500">{{ m.nota }}</td>
               </tr>
-            }
-          </tbody>
-        </table>
+            </ng-template>
+          </app-data-table>
+        </div>
 
         <!-- Tarjetas (móvil) -->
         <div class="md:hidden space-y-2">

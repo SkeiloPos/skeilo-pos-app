@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { CashSessionStore } from '../services/cash-session.store';
 import { ButtonComponent } from '../../../shared/atoms/button/button.component';
+import { DataTableComponent } from '../../../shared/organisms/data-table/data-table.component';
 
 /**
  * Histórico de cierres (solo admin): tabla paginada de turnos cerrados con su
@@ -9,7 +10,7 @@ import { ButtonComponent } from '../../../shared/atoms/button/button.component';
 @Component({
   selector: 'app-cash-history',
   standalone: true,
-  imports: [ButtonComponent],
+  imports: [ButtonComponent, DataTableComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="flex-1 w-full max-w-[1100px] mx-auto p-6">
@@ -41,9 +42,9 @@ import { ButtonComponent } from '../../../shared/atoms/button/button.component';
         </div>
       } @else {
         <!-- Tabla (tablet/desktop) -->
-        <div class="hidden md:block bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
-          <table class="w-full text-sm">
-            <thead>
+        <div class="hidden md:block">
+          <app-data-table [value]="rows()">
+            <ng-template #header>
               <tr class="border-b border-gray-100 bg-gray-50 text-left text-[11px] uppercase tracking-wide text-gray-500">
                 <th class="px-4 py-3 font-semibold">Caja</th>
                 <th class="px-4 py-3 font-semibold">Cajero</th>
@@ -53,30 +54,28 @@ import { ButtonComponent } from '../../../shared/atoms/button/button.component';
                 <th class="px-4 py-3 font-semibold text-right">Diferencia</th>
                 <th class="px-4 py-3 font-semibold text-right">Acciones</th>
               </tr>
-            </thead>
-            <tbody class="divide-y divide-gray-50">
-              @for (s of rows(); track s.id) {
-                <tr class="hover:bg-gray-50/60">
-                  <td class="px-4 py-3 font-medium text-gray-900">{{ s.register_name }}</td>
-                  <td class="px-4 py-3 text-gray-600">{{ s.user_name || '—' }}</td>
-                  <td class="px-4 py-3 text-gray-600">{{ store.formatDate(s.closed_at) }}</td>
-                  <td class="px-4 py-3 text-right text-gray-700">{{ store.fmt(store.num(s.opening_amount)) }}</td>
-                  <td class="px-4 py-3 text-right text-gray-700">{{ s.counted_amount != null ? store.fmt(store.num(s.counted_amount)) : '—' }}</td>
-                  <td class="px-4 py-3 text-right font-semibold" [class]="store.diffClass(store.num(s.difference))">
-                    {{ store.fmt(store.num(s.difference)) }}
-                    <span class="block text-[10px] font-normal opacity-80">{{ store.diffLabel(store.num(s.difference)) }}</span>
-                  </td>
-                  <td class="px-4 py-3">
-                    <div class="flex items-center justify-end">
-                      <app-button variant="secondary" size="sm" (clicked)="store.viewShiftReport(s.id)">
-                        Ver reporte
-                      </app-button>
-                    </div>
-                  </td>
-                </tr>
-              }
-            </tbody>
-          </table>
+            </ng-template>
+            <ng-template #body let-s>
+              <tr class="hover:bg-gray-50/60">
+                <td class="px-4 py-3 font-medium text-gray-900">{{ s.register_name }}</td>
+                <td class="px-4 py-3 text-gray-600">{{ s.user_name || '—' }}</td>
+                <td class="px-4 py-3 text-gray-600">{{ store.formatDate(s.closed_at) }}</td>
+                <td class="px-4 py-3 text-right text-gray-700">{{ store.fmt(store.num(s.opening_amount)) }}</td>
+                <td class="px-4 py-3 text-right text-gray-700">{{ s.counted_amount != null ? store.fmt(store.num(s.counted_amount)) : '—' }}</td>
+                <td class="px-4 py-3 text-right font-semibold" [class]="store.diffClass(store.num(s.difference))">
+                  {{ store.fmt(store.num(s.difference)) }}
+                  <span class="block text-[10px] font-normal opacity-80">{{ store.diffLabel(store.num(s.difference)) }}</span>
+                </td>
+                <td class="px-4 py-3">
+                  <div class="flex items-center justify-end">
+                    <app-button variant="secondary" size="sm" (clicked)="store.viewShiftReport(s.id)">
+                      Ver reporte
+                    </app-button>
+                  </div>
+                </td>
+              </tr>
+            </ng-template>
+          </app-data-table>
         </div>
 
         <!-- Tarjetas (móvil) -->
