@@ -58,6 +58,15 @@
 - **Estados:** no aplica directamente — la interacción (tooltip, hover de puntos) la gestiona Chart.js internamente, no es un estado que este sistema de diseño documente por separado.
 - **Gaps:** ninguno evaluado (fuera del criterio "default/hover/focus/active/disabled", que es para controles de formulario/acción, no para visualizaciones de datos).
 
+## PrimeNG (preset Lara) — disponible para componentes nuevos
+
+Ver `docs/adr/0002-libreria-componentes-primeng.md`. Desde esta decisión, PrimeNG 21 (theme por
+tokens, preset `Lara`, configurado en `src/app/app.config.ts` vía `providePrimeNG`) está
+disponible como librería de componentes para pantallas/componentes que se construyan de ahora en
+adelante. No reemplaza ni toca los átomos/moléculas ya documentados en este archivo
+(`app-money-input`, `app-searchable-select`, `app-pagination-bar`, botones por tema): esos siguen
+exactamente como están hasta que una historia futura decida migrarlos explícitamente.
+
 ## No hay "botón primario" ni "input de búsqueda" reutilizables todavía
 
 Los ejemplos del Gherkin de esta historia (botón primario con variantes, input de búsqueda) son **ilustrativos, no componentes reales existentes**: hoy no existe un `<app-button>` en `shared/`. Los "botones" del sistema de diseño son clases CSS por tema (`.auth-button`, `.aj-btn-primary`, `.dm-btn-primary`, HU-005a/c) o utilidades de Tailwind sueltas en cada pantalla — no un componente Angular con `@Input` de variante. Construir ese componente desde cero **no está pedido por esta historia** ("documentar y completar estados faltantes... no reescribir") y sería una historia nueva, no una sub-tarea implícita de HU-005e.
