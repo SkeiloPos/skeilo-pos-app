@@ -4,7 +4,7 @@ import { PosTerminalStore } from '../services/pos-terminal.store';
 import { PosOrderPanelComponent } from '../components/pos-order-panel.component';
 import { PosCheckoutPanelComponent } from '../components/pos-checkout-panel.component';
 import { IconMiComponent } from '../../../shared/atoms/icon-mi/icon-mi.component';
-import { IconLucideComponent } from '../../../shared/atoms/icon-lucide/icon-lucide.component';
+import { ButtonComponent } from '../../../shared/atoms/button/button.component';
 
 /**
  * Detalle de un pedido de la Terminal de Mesas, en su propia ruta
@@ -21,22 +21,12 @@ import { IconLucideComponent } from '../../../shared/atoms/icon-lucide/icon-luci
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
   providers: [PosTerminalStore],
-  imports: [PosOrderPanelComponent, PosCheckoutPanelComponent, IconMiComponent, IconLucideComponent],
+  imports: [PosOrderPanelComponent, PosCheckoutPanelComponent, IconMiComponent, ButtonComponent],
   template: `
     <div class="terminal-theme flex flex-col -m-4 md:-m-6 bg-[var(--terminal-color-canvas)] ">
       <div class="flex-1 flex flex-col p-3 gap-3 min-h-0 overflow-hidden">
         <div class="h-11 shrink-0 flex items-center gap-3">
-          <button
-            type="button"
-            data-testid="page-back-button"
-            (click)="volver()"
-            aria-label="Volver a mesas"
-            title="Volver a mesas"
-            class="w-11 h-11 shrink-0 border rounded-[8px] flex items-center justify-center transition-colors"
-            style="border-color:var(--terminal-color-border-strong);background:var(--terminal-color-surface);color:var(--terminal-color-text-primary)"
-          >
-            <app-lucide-icon name="arrow-left" [size]="18" />
-          </button>
+          <app-button variant="secondary" size="sm" icon="arrow_back" data-testid="page-back-button" ariaLabel="Volver a mesas" (clicked)="volver()" />
           <div class="min-w-0 leading-tight flex-1">
             <div
               class="text-[11px] font-semibold uppercase tracking-wider"
@@ -56,16 +46,9 @@ import { IconLucideComponent } from '../../../shared/atoms/icon-lucide/icon-luci
                para un pedido SIN mesa -- uno con mesa ya tiene "Nueva cuenta"
                dentro de app-pos-order-panel para lo mismo. -->
           @if (!store.selectedTableId()) {
-            <button
-              type="button"
-              data-testid="standalone-new-order-cta"
-              (click)="goToNewOrder()"
-              class="h-9 px-3 rounded-[8px] text-[13px] font-semibold flex items-center justify-center gap-2 whitespace-nowrap transition-colors shrink-0"
-              style="background:var(--terminal-color-primary);color:var(--terminal-color-on-primary)"
-            >
-              <app-lucide-icon name="circle-plus" [size]="16" class="shrink-0" />
-              <span>Crear pedido nuevo</span>
-            </button>
+            <app-button variant="primary" size="sm" icon="add" data-testid="standalone-new-order-cta" class="shrink-0" (clicked)="goToNewOrder()">
+              Crear pedido nuevo
+            </app-button>
           }
         </div>
         <div
@@ -133,13 +116,9 @@ import { IconLucideComponent } from '../../../shared/atoms/icon-lucide/icon-luci
                     </p>
                     <p class="text-xs text-gray-400">{{ store.fmt(r.total) }}</p>
                   </div>
-                  <button
-                    (click)="store.printReceipt(i)"
-                    class="px-3 py-1.5 border border-gray-200 rounded-lg text-sm font-medium text-gray-700 hover:bg-gray-50 shrink-0 inline-flex items-center gap-1.5"
-                  >
-                    <app-mi-icon name="receipt" [size]="16" />
+                  <app-button variant="secondary" size="sm" icon="receipt" class="shrink-0" (clicked)="store.printReceipt(i)">
                     Imprimir
-                  </button>
+                  </app-button>
                 </div>
               }
             </div>
@@ -147,28 +126,17 @@ import { IconLucideComponent } from '../../../shared/atoms/icon-lucide/icon-luci
 
           <div class="flex gap-2 justify-center pt-1">
             @if (store.lastReceipts().length > 1) {
-              <button
-                (click)="store.printReceipt()"
-                class="px-4 py-2 border border-gray-200 rounded-xl text-sm font-medium text-gray-700 hover:bg-gray-50 inline-flex items-center gap-1.5"
-              >
-                <app-mi-icon name="receipt" [size]="16" />
+              <app-button variant="secondary" icon="receipt" (clicked)="store.printReceipt()">
                 Imprimir todos
-              </button>
+              </app-button>
             } @else {
-              <button
-                (click)="store.printReceipt(); store.closeSuccess()"
-                class="px-4 py-2 border border-gray-200 rounded-xl text-sm font-medium text-gray-700 hover:bg-gray-50 inline-flex items-center gap-1.5"
-              >
-                <app-mi-icon name="receipt" [size]="16" />
+              <app-button variant="secondary" icon="receipt" (clicked)="store.printReceipt(); store.closeSuccess()">
                 Imprimir Factura
-              </button>
+              </app-button>
             }
-            <button
-              (click)="store.closeSuccess()"
-              class="px-4 py-2 bg-indigo-600 text-white rounded-xl text-sm font-semibold hover:bg-indigo-700"
-            >
+            <app-button variant="primary" (clicked)="store.closeSuccess()">
               Cerrar
-            </button>
+            </app-button>
           </div>
         </div>
       </div>
