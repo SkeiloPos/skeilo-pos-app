@@ -3,6 +3,7 @@ import { Plan } from '../interfaces/plan.interface';
 import { PlanService } from '../services/plan.service';
 import { PlanFormComponent } from '../components/plan-form.component';
 import { ButtonComponent } from '../../../shared/atoms/button/button.component';
+import { DataTableComponent } from '../../../shared/organisms/data-table/data-table.component';
 
 function limitLabel(value: number | null): string {
   return value === null ? 'Ilimitado' : String(value);
@@ -14,7 +15,7 @@ function limitLabel(value: number | null): string {
 @Component({
   selector: 'app-plans-page',
   standalone: true,
-  imports: [PlanFormComponent, ButtonComponent],
+  imports: [PlanFormComponent, ButtonComponent, DataTableComponent],
   template: `
     <div class="space-y-6">
       <div class="flex items-center justify-between">
@@ -33,58 +34,45 @@ function limitLabel(value: number | null): string {
         </div>
       }
 
-      @if (planService.loading() && plans().length === 0) {
-        <div class="flex justify-center py-12">
-          <div class="w-8 h-8 border-4 border-indigo-600 border-t-transparent rounded-full animate-spin"></div>
-        </div>
-      } @else {
-        <div class="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
-          @if (plans().length === 0) {
-            <div class="flex flex-col items-center justify-center py-16 text-center px-4">
-              <div class="text-5xl mb-4">📦</div>
-              <p class="text-gray-600 font-medium">Aún no hay planes creados</p>
-              <app-button variant="primary" class="mt-4 block" (clicked)="openCreate()">Crear el primero</app-button>
-            </div>
-          } @else {
-            <table class="w-full">
-              <thead>
-                <tr class="border-b border-gray-100 bg-gray-50">
-                  <th class="text-left text-xs font-semibold text-gray-500 uppercase tracking-wide px-5 py-3">Nombre</th>
-                  <th class="text-left text-xs font-semibold text-gray-500 uppercase tracking-wide px-5 py-3 hidden md:table-cell">Mesas</th>
-                  <th class="text-left text-xs font-semibold text-gray-500 uppercase tracking-wide px-5 py-3 hidden md:table-cell">Usuarios</th>
-                  <th class="text-left text-xs font-semibold text-gray-500 uppercase tracking-wide px-5 py-3 hidden md:table-cell">Módulos</th>
-                  <th class="text-left text-xs font-semibold text-gray-500 uppercase tracking-wide px-5 py-3 hidden md:table-cell">Precio mensual</th>
-                  <th class="px-5 py-3"></th>
-                </tr>
-              </thead>
-              <tbody class="divide-y divide-gray-50">
-                @for (p of plans(); track p.id) {
-                  <tr class="hover:bg-gray-50 transition-colors">
-                    <td class="px-5 py-4">
-                      <span class="text-sm font-medium">{{ p.name }}</span>
-                    </td>
-                    <td class="px-5 py-4 hidden md:table-cell">
-                      <span class="text-sm text-gray-500">{{ limitLabel(p.mesas_limit) }}</span>
-                    </td>
-                    <td class="px-5 py-4 hidden md:table-cell">
-                      <span class="text-sm text-gray-500">{{ limitLabel(p.usuarios_limit) }}</span>
-                    </td>
-                    <td class="px-5 py-4 hidden md:table-cell">
-                      <span class="text-sm text-gray-500">{{ moduleSummary(p) }}</span>
-                    </td>
-                    <td class="px-5 py-4 hidden md:table-cell">
-                      <span class="text-sm text-gray-500">{{ p.precio_mensual ?? '—' }}</span>
-                    </td>
-                    <td class="px-5 py-4 text-right">
-                      <app-button variant="ghost" size="sm" (clicked)="openEdit(p)">Editar</app-button>
-                    </td>
-                  </tr>
-                }
-              </tbody>
-            </table>
-          }
-        </div>
-      }
+      <app-data-table
+        [value]="plans()"
+        [loading]="planService.loading()"
+        emptyTitle="Aún no hay planes creados"
+      >
+        <app-button emptyAction variant="primary" class="mt-4 block" (clicked)="openCreate()">Crear el primero</app-button>
+        <ng-template #header>
+          <tr class="border-b border-gray-100 bg-gray-50">
+            <th class="text-left text-xs font-semibold text-gray-500 uppercase tracking-wide px-5 py-3">Nombre</th>
+            <th class="text-left text-xs font-semibold text-gray-500 uppercase tracking-wide px-5 py-3 hidden md:table-cell">Mesas</th>
+            <th class="text-left text-xs font-semibold text-gray-500 uppercase tracking-wide px-5 py-3 hidden md:table-cell">Usuarios</th>
+            <th class="text-left text-xs font-semibold text-gray-500 uppercase tracking-wide px-5 py-3 hidden md:table-cell">Módulos</th>
+            <th class="text-left text-xs font-semibold text-gray-500 uppercase tracking-wide px-5 py-3 hidden md:table-cell">Precio mensual</th>
+            <th class="px-5 py-3"></th>
+          </tr>
+        </ng-template>
+        <ng-template #body let-p>
+          <tr class="hover:bg-gray-50 transition-colors">
+            <td class="px-5 py-4">
+              <span class="text-sm font-medium">{{ p.name }}</span>
+            </td>
+            <td class="px-5 py-4 hidden md:table-cell">
+              <span class="text-sm text-gray-500">{{ limitLabel(p.mesas_limit) }}</span>
+            </td>
+            <td class="px-5 py-4 hidden md:table-cell">
+              <span class="text-sm text-gray-500">{{ limitLabel(p.usuarios_limit) }}</span>
+            </td>
+            <td class="px-5 py-4 hidden md:table-cell">
+              <span class="text-sm text-gray-500">{{ moduleSummary(p) }}</span>
+            </td>
+            <td class="px-5 py-4 hidden md:table-cell">
+              <span class="text-sm text-gray-500">{{ p.precio_mensual ?? '—' }}</span>
+            </td>
+            <td class="px-5 py-4 text-right">
+              <app-button variant="ghost" size="sm" (clicked)="openEdit(p)">Editar</app-button>
+            </td>
+          </tr>
+        </ng-template>
+      </app-data-table>
     </div>
 
     @if (showForm()) {
