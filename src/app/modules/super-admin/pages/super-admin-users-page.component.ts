@@ -7,6 +7,7 @@ import { SuperAdminUsersService } from '../services/super-admin-users.service';
 import { PlanService } from '../services/plan.service';
 import { displayName, initialOf } from '../../../shared/person-display';
 import { ButtonComponent } from '../../../shared/atoms/button/button.component';
+import { DataTableComponent } from '../../../shared/organisms/data-table/data-table.component';
 
 const STATUS_LABELS: Record<UserStatus, string> = {
   active: 'Activo',
@@ -52,7 +53,7 @@ const EMPTY_FILTER_FORM: FilterFormState = {
 @Component({
   selector: 'app-super-admin-users-page',
   standalone: true,
-  imports: [FormsModule, DatePipe, ButtonComponent],
+  imports: [FormsModule, DatePipe, ButtonComponent, DataTableComponent],
   template: `
     <div class="space-y-6">
       <div class="flex items-center justify-between">
@@ -153,115 +154,118 @@ const EMPTY_FILTER_FORM: FilterFormState = {
         </div>
       } @else {
         <div class="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
-          @if (usersService.listItems().length === 0) {
-            <div class="flex flex-col items-center justify-center py-16 text-center px-4">
-              <div class="text-5xl mb-4">👥</div>
-              @if (usersService.emptyReason() === 'no_results') {
-                <p class="text-gray-600 font-medium">Sin resultados</p>
-                <p class="text-gray-400 text-sm mt-1">Intenta cambiar la búsqueda o los filtros</p>
-              } @else {
-                <p class="text-gray-600 font-medium">Sin datos de plataforma</p>
-                <p class="text-gray-400 text-sm mt-1">Todavía no hay usuarios registrados</p>
-              }
-            </div>
-          } @else {
-            <table class="w-full">
-              <thead>
-                <tr class="border-b border-gray-100 bg-gray-50">
-                  <th
-                    data-testid="sort-name"
-                    (click)="onSort('name')"
-                    class="text-left text-xs font-semibold text-gray-500 uppercase tracking-wide px-5 py-3 cursor-pointer select-none"
-                  >
-                    Usuario {{ sortIndicator('name') }}
-                  </th>
-                  <th class="text-left text-xs font-semibold text-gray-500 uppercase tracking-wide px-5 py-3 hidden md:table-cell">
-                    Rol
-                  </th>
-                  <th class="text-left text-xs font-semibold text-gray-500 uppercase tracking-wide px-5 py-3 hidden md:table-cell">
-                    Negocio
-                  </th>
-                  <th class="text-left text-xs font-semibold text-gray-500 uppercase tracking-wide px-5 py-3 hidden md:table-cell">
-                    Plan
-                  </th>
-                  <th class="text-left text-xs font-semibold text-gray-500 uppercase tracking-wide px-5 py-3">
-                    Estado
-                  </th>
-                  <th
-                    data-testid="sort-last-login"
-                    (click)="onSort('last_login_at')"
-                    class="text-left text-xs font-semibold text-gray-500 uppercase tracking-wide px-5 py-3 cursor-pointer select-none"
-                  >
-                    Último acceso {{ sortIndicator('last_login_at') }}
-                  </th>
-                </tr>
-              </thead>
-              <tbody class="divide-y divide-gray-50">
-                @for (u of usersService.listItems(); track u.id) {
-                  <tr
-                    data-testid="user-row"
-                    (click)="onRowClick(u)"
-                    class="hover:bg-gray-50 transition-colors"
-                    [class.cursor-pointer]="u.status !== 'invitation_pending'">
-                    <td class="px-5 py-4">
-                      <div class="flex items-center gap-3">
-                        <div
-                          data-testid="user-avatar"
-                          class="w-9 h-9 rounded-full bg-indigo-600 flex items-center justify-center text-white text-sm font-bold shrink-0"
-                        >
-                          {{ initial(u) }}
-                        </div>
-                        <div class="min-w-0">
-                          <p data-testid="user-title" class="text-sm font-medium truncate text-gray-900">
-                            {{ displayName(u.name, u.email) }}
-                          </p>
-                          @if (displayName(u.name, u.email) !== u.email) {
-                            <p class="text-xs text-gray-500 truncate">{{ u.email }}</p>
-                          }
-                        </div>
-                      </div>
-                    </td>
-                    <td class="px-5 py-4 hidden md:table-cell">
-                      <span class="text-sm text-gray-600">{{ u.role_name ?? '—' }}</span>
-                    </td>
-                    <td class="px-5 py-4 hidden md:table-cell">
-                      @if (u.memberships_count === 0) {
-                        <span data-testid="no-tenant" class="text-sm text-gray-400 italic">Sin negocio</span>
-                      } @else {
-                        <span class="text-sm text-gray-600">{{ u.memberships_preview }}</span>
-                        @if (u.memberships_count > 1) {
-                          <span
-                            data-testid="multi-tenant-badge"
-                            class="ml-1 inline-flex items-center px-1.5 py-0.5 rounded-full text-xs font-medium bg-indigo-100 text-indigo-700"
-                          >
-                            +{{ u.memberships_count - 1 }}
-                          </span>
-                        }
+          <app-data-table [card]="false" [value]="usersService.listItems()">
+            <ng-template #header>
+              <tr class="border-b border-gray-100 bg-gray-50">
+                <th
+                  data-testid="sort-name"
+                  (click)="onSort('name')"
+                  class="text-left text-xs font-semibold text-gray-500 uppercase tracking-wide px-5 py-3 cursor-pointer select-none"
+                >
+                  Usuario {{ sortIndicator('name') }}
+                </th>
+                <th class="text-left text-xs font-semibold text-gray-500 uppercase tracking-wide px-5 py-3 hidden md:table-cell">
+                  Rol
+                </th>
+                <th class="text-left text-xs font-semibold text-gray-500 uppercase tracking-wide px-5 py-3 hidden md:table-cell">
+                  Negocio
+                </th>
+                <th class="text-left text-xs font-semibold text-gray-500 uppercase tracking-wide px-5 py-3 hidden md:table-cell">
+                  Plan
+                </th>
+                <th class="text-left text-xs font-semibold text-gray-500 uppercase tracking-wide px-5 py-3">
+                  Estado
+                </th>
+                <th
+                  data-testid="sort-last-login"
+                  (click)="onSort('last_login_at')"
+                  class="text-left text-xs font-semibold text-gray-500 uppercase tracking-wide px-5 py-3 cursor-pointer select-none"
+                >
+                  Último acceso {{ sortIndicator('last_login_at') }}
+                </th>
+              </tr>
+            </ng-template>
+            <ng-template #body let-u>
+              <tr
+                data-testid="user-row"
+                (click)="onRowClick(u)"
+                class="hover:bg-gray-50 transition-colors"
+                [class.cursor-pointer]="u.status !== 'invitation_pending'">
+                <td class="px-5 py-4">
+                  <div class="flex items-center gap-3">
+                    <div
+                      data-testid="user-avatar"
+                      class="w-9 h-9 rounded-full bg-indigo-600 flex items-center justify-center text-white text-sm font-bold shrink-0"
+                    >
+                      {{ initial(u) }}
+                    </div>
+                    <div class="min-w-0">
+                      <p data-testid="user-title" class="text-sm font-medium truncate text-gray-900">
+                        {{ displayName(u.name, u.email) }}
+                      </p>
+                      @if (displayName(u.name, u.email) !== u.email) {
+                        <p class="text-xs text-gray-500 truncate">{{ u.email }}</p>
                       }
-                    </td>
-                    <td class="px-5 py-4 hidden md:table-cell">
-                      <span class="text-sm text-gray-600">{{ u.plan_name ?? '—' }}</span>
-                    </td>
-                    <td class="px-5 py-4">
+                    </div>
+                  </div>
+                </td>
+                <td class="px-5 py-4 hidden md:table-cell">
+                  <span class="text-sm text-gray-600">{{ u.role_name ?? '—' }}</span>
+                </td>
+                <td class="px-5 py-4 hidden md:table-cell">
+                  @if (u.memberships_count === 0) {
+                    <span data-testid="no-tenant" class="text-sm text-gray-400 italic">Sin negocio</span>
+                  } @else {
+                    <span class="text-sm text-gray-600">{{ u.memberships_preview }}</span>
+                    @if (u.memberships_count > 1) {
                       <span
-                        data-testid="status-badge"
-                        class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium"
-                        [class]="statusBadgeClass(u.status)"
+                        data-testid="multi-tenant-badge"
+                        class="ml-1 inline-flex items-center px-1.5 py-0.5 rounded-full text-xs font-medium bg-indigo-100 text-indigo-700"
                       >
-                        {{ statusLabel(u.status) }}
+                        +{{ u.memberships_count - 1 }}
                       </span>
-                      @if (u.is_inactive_recently) {
-                        <span data-testid="inactive-badge" class="ml-1 text-xs text-gray-400 italic">Sin actividad reciente</span>
-                      }
-                    </td>
-                    <td class="px-5 py-4">
-                      <span class="text-sm text-gray-600">{{ u.last_login_at ? (u.last_login_at | date: 'short') : '—' }}</span>
-                    </td>
-                  </tr>
-                }
-              </tbody>
-            </table>
+                    }
+                  }
+                </td>
+                <td class="px-5 py-4 hidden md:table-cell">
+                  <span class="text-sm text-gray-600">{{ u.plan_name ?? '—' }}</span>
+                </td>
+                <td class="px-5 py-4">
+                  <span
+                    data-testid="status-badge"
+                    class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium"
+                    [class]="statusBadgeClass(u.status)"
+                  >
+                    {{ statusLabel(u.status) }}
+                  </span>
+                  @if (u.is_inactive_recently) {
+                    <span data-testid="inactive-badge" class="ml-1 text-xs text-gray-400 italic">Sin actividad reciente</span>
+                  }
+                </td>
+                <td class="px-5 py-4">
+                  <span class="text-sm text-gray-600">{{ u.last_login_at ? (u.last_login_at | date: 'short') : '—' }}</span>
+                </td>
+              </tr>
+            </ng-template>
+            <ng-template #emptymessage>
+              <tr>
+                <td [attr.colspan]="6">
+                  <div class="flex flex-col items-center justify-center py-16 text-center px-4">
+                    <div class="text-5xl mb-4">👥</div>
+                    @if (usersService.emptyReason() === 'no_results') {
+                      <p class="text-gray-600 font-medium">Sin resultados</p>
+                      <p class="text-gray-400 text-sm mt-1">Intenta cambiar la búsqueda o los filtros</p>
+                    } @else {
+                      <p class="text-gray-600 font-medium">Sin datos de plataforma</p>
+                      <p class="text-gray-400 text-sm mt-1">Todavía no hay usuarios registrados</p>
+                    }
+                  </div>
+                </td>
+              </tr>
+            </ng-template>
+          </app-data-table>
 
+          @if (usersService.listItems().length > 0) {
             <!-- Paginación -->
             <div class="flex items-center justify-between px-5 py-3 border-t border-gray-100">
               <span class="text-xs text-gray-500">
