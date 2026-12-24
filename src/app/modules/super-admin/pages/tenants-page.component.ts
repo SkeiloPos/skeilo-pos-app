@@ -5,11 +5,12 @@ import { TenantService } from '../services/tenant.service';
 import { TenantFormComponent } from '../components/tenant-form.component';
 import { TenantPlanFormComponent } from '../components/tenant-plan-form.component';
 import { ButtonComponent } from '../../../shared/atoms/button/button.component';
+import { DataTableComponent } from '../../../shared/organisms/data-table/data-table.component';
 
 @Component({
   selector: 'app-tenants-page',
   standalone: true,
-  imports: [TenantFormComponent, TenantPlanFormComponent, TenantDatePipe, ButtonComponent],
+  imports: [TenantFormComponent, TenantPlanFormComponent, TenantDatePipe, ButtonComponent, DataTableComponent],
   template: `
     <div class="space-y-6">
       <!-- Header -->
@@ -28,93 +29,78 @@ import { ButtonComponent } from '../../../shared/atoms/button/button.component';
         </div>
       }
 
-      <!-- Loading -->
-      @if (loading() && tenants().length === 0) {
-        <div class="flex justify-center py-12">
-          <div
-            class="w-8 h-8 border-4 border-indigo-600 border-t-transparent rounded-full animate-spin"
-          ></div>
-        </div>
-      } @else {
-        <div class="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
-          @if (tenants().length === 0) {
-            <div class="flex flex-col items-center justify-center py-16 text-center px-4">
-              <div class="text-5xl mb-4">🏢</div>
-              <p class="text-gray-600 font-medium">Aún no hay tenants</p>
-              <p class="text-gray-400 text-sm mt-1">Crea el primer tenant para comenzar</p>
-              <app-button variant="primary" class="mt-4 block" (clicked)="openCreate()">Crear tenant</app-button>
-            </div>
-          } @else {
-            <table class="w-full">
-              <thead>
-                <tr class="border-b border-gray-100 bg-gray-50">
-                  <th
-                    class="text-left text-xs font-semibold text-gray-500 uppercase tracking-wide px-5 py-3"
-                  >
-                    Nombre
-                  </th>
-                  <th
-                    class="text-left text-xs font-semibold text-gray-500 uppercase tracking-wide px-5 py-3 hidden md:table-cell"
-                  >
-                    Schema
-                  </th>
-                  <th
-                    class="text-left text-xs font-semibold text-gray-500 uppercase tracking-wide px-5 py-3 hidden md:table-cell"
-                  >
-                    Host
-                  </th>
-                  <th
-                    class="text-left text-xs font-semibold text-gray-500 uppercase tracking-wide px-5 py-3"
-                  >
-                    Plan
-                  </th>
-                  <th
-                    class="text-left text-xs font-semibold text-gray-500 uppercase tracking-wide px-5 py-3 hidden md:table-cell"
-                  >
-                    Vence
-                  </th>
-                  <th class="px-5 py-3"></th>
-                </tr>
-              </thead>
-              <tbody class="divide-y divide-gray-50">
-                @for (t of tenants(); track t.id) {
-                  <tr class="hover:bg-gray-50 transition-colors">
-                    <td class="px-5 py-4">
-                      <div class="flex items-center gap-3">
-                        <div
-                          class="w-9 h-9 rounded-lg bg-indigo-50 flex items-center justify-center text-lg shrink-0"
-                        >
-                          🏢
-                        </div>
-                        <span class="text-sm font-medium">{{ t.name }}</span>
-                      </div>
-                    </td>
-                    <td class="px-5 py-4 hidden md:table-cell">
-                      <span class="text-sm text-gray-500 font-mono">{{ t.schema }}</span>
-                    </td>
-                    <td class="px-5 py-4 hidden md:table-cell">
-                      <span class="text-sm text-gray-500 font-mono">{{ t.host }}</span>
-                    </td>
-                    <td class="px-5 py-4">
-                      <span class="text-sm text-gray-600">{{ t.plan_name ?? '—' }}</span>
-                    </td>
-                    <td class="px-5 py-4 hidden md:table-cell">
-                      <span class="text-sm text-gray-500">
-                        {{ t.plan_vence_en ? (t.plan_vence_en | tenantDate: 'mediumDate' : t.timezone) : 'Sin vencimiento' }}
-                      </span>
-                    </td>
-                    <td class="px-5 py-4 text-right">
-                      <app-button variant="ghost" size="sm" (clicked)="openChangePlan(t)">
-                        Cambiar / renovar plan
-                      </app-button>
-                    </td>
-                  </tr>
-                }
-              </tbody>
-            </table>
-          }
-        </div>
-      }
+      <app-data-table
+        [value]="tenants()"
+        [loading]="loading()"
+        emptyIcon="tenants"
+        emptyTitle="Aún no hay tenants"
+        emptySubtitle="Crea el primer tenant para comenzar"
+      >
+        <app-button emptyAction variant="primary" class="mt-4 block" (clicked)="openCreate()">Crear tenant</app-button>
+        <ng-template #header>
+          <tr class="border-b border-gray-100 bg-gray-50">
+            <th
+              class="text-left text-xs font-semibold text-gray-500 uppercase tracking-wide px-5 py-3"
+            >
+              Nombre
+            </th>
+            <th
+              class="text-left text-xs font-semibold text-gray-500 uppercase tracking-wide px-5 py-3 hidden md:table-cell"
+            >
+              Schema
+            </th>
+            <th
+              class="text-left text-xs font-semibold text-gray-500 uppercase tracking-wide px-5 py-3 hidden md:table-cell"
+            >
+              Host
+            </th>
+            <th
+              class="text-left text-xs font-semibold text-gray-500 uppercase tracking-wide px-5 py-3"
+            >
+              Plan
+            </th>
+            <th
+              class="text-left text-xs font-semibold text-gray-500 uppercase tracking-wide px-5 py-3 hidden md:table-cell"
+            >
+              Vence
+            </th>
+            <th class="px-5 py-3"></th>
+          </tr>
+        </ng-template>
+        <ng-template #body let-t>
+          <tr class="hover:bg-gray-50 transition-colors">
+            <td class="px-5 py-4">
+              <div class="flex items-center gap-3">
+                <div
+                  class="w-9 h-9 rounded-lg bg-indigo-50 flex items-center justify-center text-lg shrink-0"
+                >
+                  🏢
+                </div>
+                <span class="text-sm font-medium">{{ t.name }}</span>
+              </div>
+            </td>
+            <td class="px-5 py-4 hidden md:table-cell">
+              <span class="text-sm text-gray-500 font-mono">{{ t.schema }}</span>
+            </td>
+            <td class="px-5 py-4 hidden md:table-cell">
+              <span class="text-sm text-gray-500 font-mono">{{ t.host }}</span>
+            </td>
+            <td class="px-5 py-4">
+              <span class="text-sm text-gray-600">{{ t.plan_name ?? '—' }}</span>
+            </td>
+            <td class="px-5 py-4 hidden md:table-cell">
+              <span class="text-sm text-gray-500">
+                {{ t.plan_vence_en ? (t.plan_vence_en | tenantDate: 'mediumDate' : t.timezone) : 'Sin vencimiento' }}
+              </span>
+            </td>
+            <td class="px-5 py-4 text-right">
+              <app-button variant="ghost" size="sm" (clicked)="openChangePlan(t)">
+                Cambiar / renovar plan
+              </app-button>
+            </td>
+          </tr>
+        </ng-template>
+      </app-data-table>
     </div>
 
     <!-- Modal -->
