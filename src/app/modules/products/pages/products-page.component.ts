@@ -4,6 +4,7 @@ import { Router } from '@angular/router';
 import { Product } from '../interfaces/product.interface';
 import { ProductService } from '../services/product.service';
 import { ToastService } from '../../../shared/molecules/feedback/toast.service';
+import { DataTableComponent } from '../../../shared/organisms/data-table/data-table.component';
 import { PaginationBarComponent } from '../../../shared/molecules/pagination/pagination-bar.component';
 import { IconMiComponent } from '../../../shared/atoms/icon-mi/icon-mi.component';
 import { RelativeTimePipe } from '../../../shared/relative-time.pipe';
@@ -41,6 +42,7 @@ const AVAILABILITY_FILTER_OPTIONS: SelectOption[] = [
   standalone: true,
   imports: [
     FormsModule,
+    DataTableComponent,
     PaginationBarComponent,
     IconMiComponent,
     RelativeTimePipe,
@@ -205,9 +207,9 @@ const AVAILABILITY_FILTER_OPTIONS: SelectOption[] = [
               }
             </div>
             <!-- Tabla: escritorio (>= 1024px) -->
-            <div class="hidden lg:block overflow-x-auto">
-              <table class="w-full">
-                <thead>
+            <div class="hidden lg:block">
+              <app-data-table [card]="false" [value]="productService.products()">
+                <ng-template #header>
                   <tr class="border-b border-gray-100 bg-gray-50">
                     <th
                       class="text-left text-xs font-semibold text-gray-500 uppercase tracking-wide px-5 py-3"
@@ -250,9 +252,8 @@ const AVAILABILITY_FILTER_OPTIONS: SelectOption[] = [
                       Acciones
                     </th>
                   </tr>
-                </thead>
-                <tbody class="divide-y divide-gray-50">
-                  @for (product of productService.products(); track product.id) {
+                </ng-template>
+                <ng-template #body let-product>
                     <tr
                       [class.opacity-50]="!product.active"
                       (click)="onRowClick(product)"
@@ -369,9 +370,8 @@ const AVAILABILITY_FILTER_OPTIONS: SelectOption[] = [
                         </div>
                       </td>
                     </tr>
-                  }
-                </tbody>
-              </table>
+                </ng-template>
+              </app-data-table>
             </div>
           }
           <app-pagination-bar
