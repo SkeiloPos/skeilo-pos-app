@@ -157,27 +157,20 @@ const STATUS_FILTER_OPTIONS: SelectOption[] = [
                     </td>
                     <td class="px-5 py-4">
                       <div class="flex items-center justify-end gap-2">
-                        <button
-                          (click)="openEdit(cat)"
-                          title="Editar"
-                          class="p-2 text-gray-400 hover:text-indigo-600 hover:bg-indigo-50 rounded-lg transition-colors"
-                        >
-                          <app-mi-icon name="edit" ariaLabel="Editar" [size]="18" />
-                        </button>
-                        <button
-                          (click)="onToggle(cat)"
-                          [title]="cat.active ? 'Desactivar' : 'Activar'"
-                          class="p-2 rounded-lg transition-colors"
-                          [class]="cat.active
-                            ? 'text-red-600 hover:text-red-700 hover:bg-red-50'
-                            : 'text-green-600 hover:text-green-700 hover:bg-green-50'"
-                        >
-                          <app-mi-icon
-                            name="circle"
-                            [ariaLabel]="cat.active ? 'Desactivar' : 'Activar'"
-                            [size]="14"
-                          />
-                        </button>
+                        <app-button
+                          variant="ghost"
+                          size="sm"
+                          icon="edit"
+                          ariaLabel="Editar"
+                          (clicked)="openEdit(cat)"
+                        ></app-button>
+                        <app-button
+                          [variant]="cat.active ? 'danger' : 'secondary'"
+                          size="sm"
+                          icon="circle"
+                          [ariaLabel]="cat.active ? 'Desactivar' : 'Activar'"
+                          (clicked)="onToggle(cat)"
+                        ></app-button>
                       </div>
                     </td>
                   </tr>

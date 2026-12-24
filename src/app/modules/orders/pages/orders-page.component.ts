@@ -16,6 +16,7 @@ import { IconMiComponent } from '../../../shared/atoms/icon-mi/icon-mi.component
 import { OrderDateFilterComponent } from '../components/order-date-filter.component';
 import { To12HourTimePipe } from '../pipes/to-12-hour-time.pipe';
 import { MoneyPipe } from '../../../shared/money.pipe';
+import { ButtonComponent } from '../../../shared/atoms/button/button.component';
 
 /** Opciones del selector de estado (spec 120, FR-002; spec 147: colapsado a 3 valores reales). */
 const ESTADOS: { value: OrdersStatusFilter; label: string }[] = [
@@ -42,7 +43,16 @@ const TYPE_ICON: Record<string, string> = {
 @Component({
   selector: 'app-orders-page',
   standalone: true,
-  imports: [RouterLink, TenantDatePipe, OrdersPaginationComponent, IconMiComponent, OrderDateFilterComponent, To12HourTimePipe, MoneyPipe],
+  imports: [
+    RouterLink,
+    TenantDatePipe,
+    OrdersPaginationComponent,
+    IconMiComponent,
+    OrderDateFilterComponent,
+    To12HourTimePipe,
+    MoneyPipe,
+    ButtonComponent,
+  ],
   providers: [TenantDatePipe],
   template: `
     <div class="space-y-6">
@@ -52,12 +62,7 @@ const TYPE_ICON: Record<string, string> = {
           <p class="text-gray-500 text-sm mt-1">Comandas de la operación. Filtra por estado, tipo o cliente.</p>
         </div>
         <div class="flex items-center gap-2">
-          <button
-            (click)="reload()"
-            class="flex items-center gap-2 px-4 py-2 rounded-xl bg-white border border-gray-200 text-sm font-medium text-gray-600 hover:border-indigo-300 hover:text-indigo-700 shadow-sm transition-all"
-          >
-            <app-mi-icon name="autorenew" [size]="16" /> Actualizar
-          </button>
+          <app-button variant="secondary" icon="autorenew" (clicked)="reload()">Actualizar</app-button>
           <a
             routerLink="/dashboard/mesas-sesiones/orden-manual"
             class="flex items-center gap-2 px-4 py-2 rounded-xl bg-indigo-600 text-white text-sm font-semibold hover:bg-indigo-700 shadow-sm transition-all"
