@@ -48,6 +48,7 @@ import { InputComponent } from '../../../shared/atoms/input/input.component';
 import { TextareaComponent } from '../../../shared/atoms/textarea/textarea.component';
 import { SwitchComponent } from '../../../shared/atoms/switch/switch.component';
 import { ButtonComponent } from '../../../shared/atoms/button/button.component';
+import { DataTableComponent } from '../../../shared/organisms/data-table/data-table.component';
 
 /** Una fila del desglose: qué pasa si el cliente elige esta opción. */
 interface SlotBreakdownRow {
@@ -93,6 +94,7 @@ interface SlotBreakdown {
     TextareaComponent,
     SwitchComponent,
     ButtonComponent,
+    DataTableComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
@@ -457,34 +459,30 @@ interface SlotBreakdown {
                         </app-button>
 
                         @if (isGroupOpen(av.localId, $index)) {
-                          <div class="mt-2 rounded-lg bg-white border border-gray-100 overflow-hidden">
-                            <table class="w-full text-xs">
-                              <thead class="bg-gray-50 text-gray-500">
-                                <tr>
-                                  <th class="text-left font-medium px-3 py-1.5">Si elige…</th>
-                                  <th class="text-left font-medium px-3 py-1.5">Descuenta de</th>
-                                  <th class="text-right font-medium px-3 py-1.5">Cantidad</th>
-                                </tr>
-                              </thead>
-                              <tbody class="divide-y divide-gray-100">
-                                @for (r of bd.rows; track r.optionId) {
-                                  <tr [class]="r.itemName ? '' : 'bg-amber-50'">
-                                    <td class="px-3 py-1.5 text-gray-700">{{ r.optionName }}</td>
-                                    <td class="px-3 py-1.5" [class]="r.itemName ? 'text-gray-600' : 'text-amber-700'">
-                                      {{ r.itemName || 'Sin insumo asignado' }}
-                                    </td>
-                                    <td class="px-3 py-1.5 text-right whitespace-nowrap"
-                                      [class]="r.itemName ? 'text-gray-900 font-medium' : 'text-amber-700'">
-                                      {{ r.itemName ? r.amount : 'no descuenta' }}
-                                      @if (r.itemName && r.extra) {
-                                        <span class="block text-gray-400 font-normal">{{ r.extra }}</span>
-                                      }
-                                    </td>
-                                  </tr>
-                                }
-                              </tbody>
-                            </table>
-                          </div>
+                          <app-data-table [value]="bd.rows">
+                            <ng-template #header>
+                              <tr class="bg-gray-50 text-gray-500">
+                                <th class="text-left font-medium px-3 py-1.5">Si elige…</th>
+                                <th class="text-left font-medium px-3 py-1.5">Descuenta de</th>
+                                <th class="text-right font-medium px-3 py-1.5">Cantidad</th>
+                              </tr>
+                            </ng-template>
+                            <ng-template #body let-r>
+                              <tr [class]="r.itemName ? '' : 'bg-amber-50'">
+                                <td class="px-3 py-1.5 text-gray-700">{{ r.optionName }}</td>
+                                <td class="px-3 py-1.5" [class]="r.itemName ? 'text-gray-600' : 'text-amber-700'">
+                                  {{ r.itemName || 'Sin insumo asignado' }}
+                                </td>
+                                <td class="px-3 py-1.5 text-right whitespace-nowrap"
+                                  [class]="r.itemName ? 'text-gray-900 font-medium' : 'text-amber-700'">
+                                  {{ r.itemName ? r.amount : 'no descuenta' }}
+                                  @if (r.itemName && r.extra) {
+                                    <span class="block text-gray-400 font-normal">{{ r.extra }}</span>
+                                  }
+                                </td>
+                              </tr>
+                            </ng-template>
+                          </app-data-table>
                         }
                       }
                     </div>
