@@ -9,6 +9,7 @@ import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { MoneyInputComponent } from '../../../shared/atoms/money-input/money-input.component';
 import { IconMiComponent } from '../../../shared/atoms/icon-mi/icon-mi.component';
+import { ButtonComponent } from '../../../shared/atoms/button/button.component';
 import { MoneyPipe } from '../../../shared/money.pipe';
 import { formatMoney } from '../../../shared/money';
 import { SuggestedPurchaseService } from '../services/suggested-purchase.service';
@@ -74,15 +75,13 @@ function lineStateFrom(line: SuggestedPurchaseLine): LineState {
 @Component({
   selector: 'app-suggested-purchase-page',
   standalone: true,
-  imports: [FormsModule, DecimalPipe, MoneyPipe, MoneyInputComponent, IconMiComponent],
+  imports: [FormsModule, DecimalPipe, MoneyPipe, MoneyInputComponent, IconMiComponent, ButtonComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="flex flex-col gap-5">
-      <button type="button" (click)="back()"
-        class="self-start flex items-center gap-2 text-sm font-semibold text-gray-500 hover:text-gray-900 transition-colors">
-        <app-mi-icon name="arrow_back" [size]="16" />
+      <app-button variant="ghost" size="sm" icon="arrow_back" class="self-start" (clicked)="back()">
         Volver al inventario
-      </button>
+      </app-button>
 
       <div>
         <p class="text-xs font-bold tracking-widest text-indigo-600 uppercase">Compras</p>
@@ -140,10 +139,9 @@ function lineStateFrom(line: SuggestedPurchaseLine): LineState {
                         } @else {
                           <p class="text-xs font-semibold text-amber-600">{{ row.missingSupplierReason }}</p>
                         }
-                        <button type="button" (click)="toggleSelector(line.inventory_item_id)"
-                          class="mt-1.5 text-xs font-semibold text-indigo-600 hover:text-indigo-800 underline">
+                        <app-button variant="ghost" size="sm" class="mt-1.5" (clicked)="toggleSelector(line.inventory_item_id)">
                           Cambiar proveedor
-                        </button>
+                        </app-button>
                         @if (lineError(line.inventory_item_id); as msg) {
                           <p class="text-xs font-semibold text-red-600 mt-1">{{ msg }}</p>
                         }
@@ -173,20 +171,12 @@ function lineStateFrom(line: SuggestedPurchaseLine): LineState {
                       </td>
                       <td class="px-4 py-3 w-44">
                         <div class="flex items-center gap-1.5">
-                          <button type="button" (click)="decrementQty(line.inventory_item_id)" [attr.aria-label]="'Disminuir cantidad de ' + row.name"
-                            [disabled]="!row.supplierItemId"
-                            class="w-10 h-10 shrink-0 border border-gray-300 rounded-lg grid place-items-center hover:bg-gray-50 disabled:opacity-40">
-                            <app-mi-icon name="remove" [size]="16" />
-                          </button>
+                          <app-button variant="secondary" size="sm" icon="remove" [disabled]="!row.supplierItemId" [ariaLabel]="'Disminuir cantidad de ' + row.name" (clicked)="decrementQty(line.inventory_item_id)" />
                           <input type="number" min="1" step="1" [attr.aria-label]="'Cantidad de ' + row.name"
                             [disabled]="!row.supplierItemId"
                             [ngModel]="row.quantity" (ngModelChange)="setQuantity(line.inventory_item_id, $event)"
                             class="h-10 w-16 px-1.5 border border-gray-300 rounded-lg text-sm text-center font-semibold focus:outline-none focus:ring-1 focus:ring-indigo-500 disabled:opacity-40" />
-                          <button type="button" (click)="incrementQty(line.inventory_item_id)" [attr.aria-label]="'Aumentar cantidad de ' + row.name"
-                            [disabled]="!row.supplierItemId"
-                            class="w-10 h-10 shrink-0 border border-gray-300 rounded-lg grid place-items-center hover:bg-gray-50 disabled:opacity-40">
-                            <app-mi-icon name="add" [size]="16" />
-                          </button>
+                          <app-button variant="secondary" size="sm" icon="add" [disabled]="!row.supplierItemId" [ariaLabel]="'Aumentar cantidad de ' + row.name" (clicked)="incrementQty(line.inventory_item_id)" />
                         </div>
                         @if (equivalenceLabel(row); as eq) {
                           <p class="text-xs text-gray-400 mt-1.5">{{ eq }}</p>
@@ -196,10 +186,7 @@ function lineStateFrom(line: SuggestedPurchaseLine): LineState {
                         {{ subtotalFor(row) | money }}
                       </td>
                       <td class="px-2 py-2 text-right">
-                        <button type="button" (click)="removeRow(line.inventory_item_id)" [attr.aria-label]="'Quitar ' + row.name" title="Quitar"
-                          class="w-11 h-11 rounded-lg text-gray-400 hover:text-red-600 hover:bg-red-50 inline-grid place-items-center">
-                          <app-mi-icon name="delete" [size]="18" />
-                        </button>
+                        <app-button variant="ghost" size="sm" icon="delete" [ariaLabel]="'Quitar ' + row.name" (clicked)="removeRow(line.inventory_item_id)" />
                       </td>
                     </tr>
                     }
@@ -215,14 +202,12 @@ function lineStateFrom(line: SuggestedPurchaseLine): LineState {
               Página {{ service.page() }} de {{ service.totalPages() || 1 }} · {{ service.total() }} insumos
             </p>
             <div class="flex gap-2">
-              <button type="button" (click)="goToPage(service.page() - 1)" [disabled]="service.page() <= 1"
-                class="h-10 px-4 rounded-lg border border-gray-300 text-sm font-semibold text-gray-700 hover:bg-gray-50 disabled:opacity-40">
+              <app-button variant="secondary" size="sm" [disabled]="service.page() <= 1" (clicked)="goToPage(service.page() - 1)">
                 Anterior
-              </button>
-              <button type="button" (click)="goToPage(service.page() + 1)" [disabled]="service.page() >= service.totalPages()"
-                class="h-10 px-4 rounded-lg border border-gray-300 text-sm font-semibold text-gray-700 hover:bg-gray-50 disabled:opacity-40">
+              </app-button>
+              <app-button variant="secondary" size="sm" [disabled]="service.page() >= service.totalPages()" (clicked)="goToPage(service.page() + 1)">
                 Siguiente
-              </button>
+              </app-button>
             </div>
           </div>
         }
@@ -243,11 +228,12 @@ function lineStateFrom(line: SuggestedPurchaseLine): LineState {
               <p class="text-2xl font-semibold tabular-nums mt-0.5">{{ totalEstimated() | money }}</p>
             </div>
           </div>
-          <button type="button" (click)="generate()"
-            [disabled]="service.total() === 0 || selectedCount() === 0 || service.isGenerating()"
-            class="h-12 px-6 rounded-lg bg-indigo-600 text-white text-sm font-semibold hover:bg-indigo-700 disabled:opacity-50">
+          <app-button variant="primary"
+            [disabled]="service.total() === 0 || selectedCount() === 0"
+            [loading]="service.isGenerating()"
+            (clicked)="generate()">
             {{ service.isGenerating() ? 'Generando…' : 'Generar órdenes de compra' }}
-          </button>
+          </app-button>
         </div>
       </div>
     </div>
