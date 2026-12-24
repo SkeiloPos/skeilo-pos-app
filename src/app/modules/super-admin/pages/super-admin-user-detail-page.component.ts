@@ -18,6 +18,7 @@ import { ToastService } from '../../../shared/molecules/feedback/toast.service';
 import { displayName } from '../../../shared/person-display';
 import { RetentionBlockedDetail } from '../interfaces/admin-user.interface';
 import { ButtonComponent } from '../../../shared/atoms/button/button.component';
+import { DataTableComponent } from '../../../shared/organisms/data-table/data-table.component';
 
 type SensitiveAction = 'anonymize' | 'delete';
 
@@ -89,6 +90,7 @@ const EMPTY_SECURITY: UserSecurity = {
     SuspendUserModalComponent,
     ConfirmSensitiveActionModalComponent,
     ButtonComponent,
+    DataTableComponent,
   ],
   template: `
     <div class="space-y-6">
@@ -311,31 +313,29 @@ const EMPTY_SECURITY: UserSecurity = {
                   </app-button>
                 </div>
               } @else {
-                <table data-testid="memberships-tab" class="w-full text-sm">
-                  <thead>
+                <app-data-table data-testid="memberships-tab" [card]="false" [value]="memberships()">
+                  <ng-template #header>
                     <tr class="text-left text-xs text-gray-500 uppercase tracking-wide">
                       <th class="py-2">Negocio</th>
                       <th class="py-2">Plan</th>
                       <th class="py-2">Rol</th>
                       <th class="py-2">Desde</th>
                     </tr>
-                  </thead>
-                  <tbody class="divide-y divide-gray-50">
-                    @for (m of memberships(); track m.tenant_id) {
-                      <tr>
-                        <td class="py-2">
-                          {{ m.tenant_name }}
-                          @if (m.tenant_status === 'suspended') {
-                            <span class="ml-1 text-xs text-amber-600">(suspendido)</span>
-                          }
-                        </td>
-                        <td class="py-2">{{ m.plan_name ?? '—' }}</td>
-                        <td class="py-2">{{ m.role_name }}</td>
-                        <td class="py-2">{{ m.member_since | date: 'mediumDate' }}</td>
-                      </tr>
-                    }
-                  </tbody>
-                </table>
+                  </ng-template>
+                  <ng-template #body let-m>
+                    <tr>
+                      <td class="py-2">
+                        {{ m.tenant_name }}
+                        @if (m.tenant_status === 'suspended') {
+                          <span class="ml-1 text-xs text-amber-600">(suspendido)</span>
+                        }
+                      </td>
+                      <td class="py-2">{{ m.plan_name ?? '—' }}</td>
+                      <td class="py-2">{{ m.role_name }}</td>
+                      <td class="py-2">{{ m.member_since | date: 'mediumDate' }}</td>
+                    </tr>
+                  </ng-template>
+                </app-data-table>
               }
             }
           }
