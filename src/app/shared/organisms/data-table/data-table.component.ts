@@ -75,6 +75,7 @@ export interface DataTablePageEvent {
             [currentPageReportTemplate]="currentPageReportTemplate"
             [showCurrentPageReport]="true"
             tableStyleClass="w-full"
+            [tableStyle]="tableStyle"
             (onLazyLoad)="onLazyLoad($event)"
           >
             <ng-template #header>
@@ -121,6 +122,9 @@ export class DataTableComponent<T = unknown> {
    *  (ej. `inventory-page`, que anida filtros + tabla en un mismo
    *  `bg-white rounded-xl border`) -- evita una tarjeta duplicada. */
   @Input() card = true;
+  /** Pasa a `[tableStyle]` de `p-table` (ej. `{ 'min-width': '1100px' }` en una
+   *  tabla editable con muchas columnas angostas). */
+  @Input() tableStyle?: Record<string, string>;
 
   @Input() lazy = false;
   @Input() totalRecords = 0;
