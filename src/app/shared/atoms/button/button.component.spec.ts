@@ -55,10 +55,24 @@ describe('ButtonComponent (HU-006a)', () => {
     expect(spy).toHaveBeenCalledTimes(1);
   });
 
-  it('variant="danger" usa el token de error, no un hex hardcodeado', () => {
+  it('variant="danger" usa severity="danger" de PrimeNG (HU-011)', () => {
     const fixture = crear();
     fixture.componentRef.setInput('variant', 'danger');
     fixture.detectChanges();
-    expect(boton(fixture).className).toContain('bg-[var(--color-error)]');
+    expect(boton(fixture).classList.contains('p-button-danger')).toBe(true);
+  });
+
+  it('variant="secondary" se ve outlined (HU-011: pButton sin relleno)', () => {
+    const fixture = crear();
+    fixture.componentRef.setInput('variant', 'secondary');
+    fixture.detectChanges();
+    expect(boton(fixture).classList.contains('p-button-outlined')).toBe(true);
+  });
+
+  it('variant="ghost" se ve como botón de texto (HU-011: pButton sin fondo/borde)', () => {
+    const fixture = crear();
+    fixture.componentRef.setInput('variant', 'ghost');
+    fixture.detectChanges();
+    expect(boton(fixture).classList.contains('p-button-text')).toBe(true);
   });
 });

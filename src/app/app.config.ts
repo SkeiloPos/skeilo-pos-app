@@ -11,9 +11,9 @@ import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import { QueryClient, provideTanStackQuery } from '@tanstack/angular-query-experimental';
 import { provideCharts, withDefaultRegisterables } from 'ng2-charts';
 import { providePrimeNG } from 'primeng/config';
-import Lara from '@primeuix/themes/lara';
 
 import { routes } from './app.routes';
+import { AppLaraPreset } from './core/primeng/app-theme-preset';
 import { provideTenantInitializer } from './core/tenant/tenant.initializer';
 import { authTokenInterceptor } from './core/auth/auth-token.interceptor';
 import { IntegrityAwareErrorHandler } from './core/integrity/integrity-error-handler';
@@ -27,10 +27,11 @@ import { provideServiceWorker } from '@angular/service-worker';
 export const appConfig: ApplicationConfig = {
   providers: [
     provideBrowserGlobalErrorListeners(),
-    // ADR 0002: PrimeNG queda disponible para componentes nuevos, con el preset de
-    // theming Lara. No afecta a los átomos/moléculas existentes de `shared/` (siguen
-    // con sus clases Tailwind propias, sin tocarlos).
-    providePrimeNG({ theme: { preset: Lara, options: { darkModeSelector: false } } }),
+    // ADR 0002 + HU-011: PrimeNG con el preset Lara, ajustado solo en el color
+    // primario (AppLaraPreset) para que coincida con el violeta de la marca
+    // (`--color-primary` de tokens.css). `app-button` (shared/atoms/button) ya
+    // lo usa por dentro; el resto de `shared/` sigue con sus clases Tailwind.
+    providePrimeNG({ theme: { preset: AppLaraPreset, options: { darkModeSelector: false } } }),
     // Spec 134 (FR-007): la vigilancia de la página arranca antes del primer
     // pintado y evalúa de inmediato, así una página que ya llega traducida
     // arranca como "alterada". El ErrorHandler le pasa los errores de DOM.

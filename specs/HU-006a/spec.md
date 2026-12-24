@@ -142,3 +142,12 @@ texto interno).
 ## 6. Preguntas abiertas
 
 Ninguna.
+
+## 7. Nota de implementación (HU-011)
+
+`app-button` (`shared/atoms/button/`) ahora usa por dentro la directiva `pButton` de PrimeNG
+(preset Lara + color de marca, `core/primeng/app-theme-preset.ts` — ADR 0002) para pintar
+variantes/tamaños/estados, en vez de las clases Tailwind hardcodeadas de R3 (`VARIANT_CLASS`
+/`SIZE_CLASS` originales). La API pública del contrato de §4 no cambió. **R9 queda derogada**: la
+adopción en pantallas existentes sí se hizo, pero como historia aparte (`specs/HU-011/spec.md`),
+no dentro de esta.

@@ -67,6 +67,23 @@ adelante. No reemplaza ni toca los átomos/moléculas ya documentados en este ar
 (`app-money-input`, `app-searchable-select`, `app-pagination-bar`, botones por tema): esos siguen
 exactamente como están hasta que una historia futura decida migrarlos explícitamente.
 
+**Actualización HU-011:** el preset se personalizó (`core/primeng/app-theme-preset.ts`,
+`AppLaraPreset`) para usar el violeta de marca (`--color-primary` #7c3aed/`--color-primary-active`
+#6d28d9) como color primario semántico, en vez del esmeralda por defecto de Lara. El resto del
+preset (surfaces, secondary, danger, etc.) sigue con los valores por defecto de Lara. `app-button`
+(abajo) ya usa este preset; es el único átomo migrado hasta ahora.
+
+### `app-button` (`shared/atoms/button`) — ahora sobre PrimeNG
+
+Misma API documentada en `specs/HU-006a/spec.md` (`variant`, `size`, `icon`, `iconTrailing`,
+`loading`, `disabled`, `fullWidth`), pero pintado con la directiva `pButton` de PrimeNG
+(`severity`/`outlined`/`text`/`size`) en vez de clases Tailwind a mano. Variantes → severidad:
+`primary`→`severity="primary"`, `secondary`→`severity="secondary"` outlined,
+`ghost`→`severity="secondary"` text, `danger`→`severity="danger"`. El radio (`--radius-md`) y el
+anillo de foco (`indigo-500`, consistente con `money-input`/`password-input`) se mantienen
+explícitos, no se delegan al estilo por defecto de PrimeNG. Adoptado en el panel admin — ver
+`specs/HU-011/spec.md` para el alcance exacto (páginas incluidas/excluidas).
+
 ## No hay "botón primario" ni "input de búsqueda" reutilizables todavía
 
 Los ejemplos del Gherkin de esta historia (botón primario con variantes, input de búsqueda) son **ilustrativos, no componentes reales existentes**: hoy no existe un `<app-button>` en `shared/`. Los "botones" del sistema de diseño son clases CSS por tema (`.auth-button`, `.aj-btn-primary`, `.dm-btn-primary`, HU-005a/c) o utilidades de Tailwind sueltas en cada pantalla — no un componente Angular con `@Input` de variante. Construir ese componente desde cero **no está pedido por esta historia** ("documentar y completar estados faltantes... no reescribir") y sería una historia nueva, no una sub-tarea implícita de HU-005e.
