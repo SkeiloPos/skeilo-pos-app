@@ -465,7 +465,7 @@ describe('OrderDetailComponent — bloque de datos de entrega (spec 094, US2)', 
   }
 
   function botonCopiar(el: HTMLElement): HTMLButtonElement | null {
-    return el.querySelector('[data-testid="copiar-datos"]');
+    return el.querySelector('[data-testid="copiar-datos"] button');
   }
 
   it('con DELIVERY y los cuatro campos, el bloque aparece con sus cuatro etiquetas y valores', async () => {
@@ -574,7 +574,7 @@ describe('OrderDetailComponent — copiar datos de entrega (spec 094, US2)', () 
   };
 
   function botonCopiar(el: HTMLElement): HTMLButtonElement {
-    return el.querySelector('[data-testid="copiar-datos"]')!;
+    return el.querySelector('[data-testid="copiar-datos"] button')!;
   }
 
   async function esperar(condicion: () => boolean) {

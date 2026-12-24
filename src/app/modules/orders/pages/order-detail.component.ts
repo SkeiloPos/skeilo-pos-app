@@ -20,6 +20,7 @@ import {
 } from '../order-status.util';
 import { TenantDatePipe } from '../../../shared/pipes/tenant-date.pipe';
 import { IconMiComponent } from '../../../shared/atoms/icon-mi/icon-mi.component';
+import { ButtonComponent } from '../../../shared/atoms/button/button.component';
 import { MoneyPipe } from '../../../shared/money.pipe';
 import { ToastService } from '../../../shared/molecules/feedback/toast.service';
 import { To12HourTimePipe } from '../pipes/to-12-hour-time.pipe';
@@ -44,7 +45,7 @@ const TOAST_FALLO_AL_COPIAR = 'No se pudieron copiar los datos';
 @Component({
   selector: 'app-order-detail',
   standalone: true,
-  imports: [RouterLink, TenantDatePipe, IconMiComponent, MoneyPipe, To12HourTimePipe],
+  imports: [RouterLink, TenantDatePipe, IconMiComponent, MoneyPipe, To12HourTimePipe, ButtonComponent],
   template: `
     <div class="space-y-6">
       <div class="flex items-center gap-3">
@@ -319,16 +320,16 @@ const TOAST_FALLO_AL_COPIAR = 'No se pudieron copiar los datos';
             >
               <div class="flex items-center justify-between gap-3 mb-3">
                 <p class="text-xs font-semibold text-gray-500 uppercase tracking-wide">Datos de entrega</p>
-                <button
-                  type="button"
+                <app-button
                   data-testid="copiar-datos"
+                  variant="ghost"
+                  size="sm"
+                  icon="content_copy"
                   [disabled]="camposDeEntrega().length === 0"
-                  (click)="copiarDatosDeEntrega()"
-                  class="flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-lg border border-gray-200 text-gray-600 hover:border-indigo-300 hover:text-indigo-700 disabled:opacity-40 disabled:cursor-not-allowed transition-all"
+                  (clicked)="copiarDatosDeEntrega()"
                 >
-                  <app-mi-icon name="content_copy" [size]="15" />
                   Copiar datos
-                </button>
+                </app-button>
               </div>
               <!-- Un campo omitido no deja etiqueta huérfana, línea en blanco, guion
                    de relleno ni la palabra "null" (FR-020, RN-003): el filtrado lo

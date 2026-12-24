@@ -10,6 +10,7 @@ import {
 import { AuthService } from '../../../core/services/auth.service';
 import { UserRole } from '../../../core/interfaces/user.interface';
 import { PasswordInputComponent } from '../../../shared/atoms/password-input/password-input.component';
+import { ButtonComponent } from '../../../shared/atoms/button/button.component';
 import { ToastService } from '../../../shared/molecules/feedback/toast.service';
 
 /** Validator: `new_password` and `confirm_password` must match. */
@@ -30,7 +31,7 @@ const ROLE_LABEL: Record<UserRole, string> = {
 @Component({
   selector: 'app-account-settings',
   standalone: true,
-  imports: [ReactiveFormsModule, PasswordInputComponent],
+  imports: [ReactiveFormsModule, PasswordInputComponent, ButtonComponent],
   template: `
     <div class="max-w-lg space-y-6">
       <!-- Cuenta -->
@@ -119,13 +120,9 @@ const ROLE_LABEL: Record<UserRole, string> = {
             }
           </div>
 
-          <button
-            type="submit"
-            [disabled]="isLoading()"
-            class="w-full sm:w-auto px-4 py-2.5 bg-indigo-600 text-white rounded-xl text-sm font-semibold hover:bg-indigo-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
-          >
+          <app-button type="submit" variant="primary" [loading]="isLoading()">
             {{ isLoading() ? 'Actualizando...' : 'Actualizar contraseña' }}
-          </button>
+          </app-button>
         </form>
       </div>
     </div>
