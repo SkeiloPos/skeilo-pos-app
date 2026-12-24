@@ -17,6 +17,7 @@ import { ConfirmService } from '../../../shared/molecules/feedback/confirm.servi
 import { ToastService } from '../../../shared/molecules/feedback/toast.service';
 import { displayName } from '../../../shared/person-display';
 import { RetentionBlockedDetail } from '../interfaces/admin-user.interface';
+import { ButtonComponent } from '../../../shared/atoms/button/button.component';
 
 type SensitiveAction = 'anonymize' | 'delete';
 
@@ -87,6 +88,7 @@ const EMPTY_SECURITY: UserSecurity = {
     AdminUserFormComponent,
     SuspendUserModalComponent,
     ConfirmSensitiveActionModalComponent,
+    ButtonComponent,
   ],
   template: `
     <div class="space-y-6">
@@ -125,9 +127,9 @@ const EMPTY_SECURITY: UserSecurity = {
       @if (error()) {
         <div class="bg-red-50 border border-red-200 rounded-xl px-4 py-3 text-sm text-red-700 flex items-center justify-between">
           <span>No se pudo cargar la ficha del usuario.</span>
-          <button (click)="loadAll()" class="px-3 py-1.5 bg-red-600 text-white text-xs font-medium rounded-lg hover:bg-red-700">
+          <app-button variant="danger" size="sm" (clicked)="loadAll()">
             Reintentar
-          </button>
+          </app-button>
         </div>
       } @else if (loading()) {
         <div class="flex justify-center py-12">
@@ -150,63 +152,33 @@ const EMPTY_SECURITY: UserSecurity = {
           </div>
           <div class="flex flex-wrap gap-2 shrink-0">
             @if (actions(u.status).canEdit) {
-              <button
-                type="button"
-                data-testid="action-edit"
-                (click)="editingUser.set(u)"
-                class="px-3 py-1.5 text-xs font-medium border border-gray-200 rounded-lg text-gray-700 hover:bg-gray-50"
-              >
+              <app-button variant="secondary" size="sm" data-testid="action-edit" (clicked)="editingUser.set(u)">
                 Editar
-              </button>
+              </app-button>
             }
             @if (actions(u.status).activateLabel; as label) {
-              <button
-                type="button"
-                data-testid="action-activate"
-                (click)="onActivate(label)"
-                class="px-3 py-1.5 text-xs font-medium border border-green-200 rounded-lg text-green-700 hover:bg-green-50"
-              >
+              <app-button variant="secondary" size="sm" data-testid="action-activate" (clicked)="onActivate(label)">
                 {{ label }}
-              </button>
+              </app-button>
             }
             @if (actions(u.status).canSuspend) {
-              <button
-                type="button"
-                data-testid="action-suspend"
-                (click)="suspending.set(true)"
-                class="px-3 py-1.5 text-xs font-medium border border-red-200 rounded-lg text-red-700 hover:bg-red-50"
-              >
+              <app-button variant="danger" size="sm" data-testid="action-suspend" (clicked)="suspending.set(true)">
                 Suspender
-              </button>
+              </app-button>
             }
             @if (actions(u.status).canReset) {
-              <button
-                type="button"
-                data-testid="action-send-password-reset"
-                (click)="onSendPasswordReset()"
-                class="px-3 py-1.5 text-xs font-medium border border-gray-200 rounded-lg text-gray-700 hover:bg-gray-50"
-              >
+              <app-button variant="secondary" size="sm" data-testid="action-send-password-reset" (clicked)="onSendPasswordReset()">
                 Enviar recuperación
-              </button>
+              </app-button>
             }
             @if (actions(u.status).canAnonymize) {
-              <button
-                type="button"
-                data-testid="action-anonymize"
-                (click)="sensitiveAction.set('anonymize')"
-                class="px-3 py-1.5 text-xs font-medium border border-amber-200 rounded-lg text-amber-700 hover:bg-amber-50"
-              >
+              <app-button variant="danger" size="sm" data-testid="action-anonymize" (clicked)="sensitiveAction.set('anonymize')">
                 Anonimizar
-              </button>
+              </app-button>
             }
-            <button
-              type="button"
-              data-testid="action-delete"
-              (click)="sensitiveAction.set('delete')"
-              class="px-3 py-1.5 text-xs font-medium border border-red-300 rounded-lg text-red-800 hover:bg-red-50"
-            >
+            <app-button variant="danger" size="sm" data-testid="action-delete" (clicked)="sensitiveAction.set('delete')">
               Eliminar permanentemente
-            </button>
+            </app-button>
           </div>
         </div>
 
@@ -334,15 +306,9 @@ const EMPTY_SECURITY: UserSecurity = {
               } @else if (memberships().length === 0) {
                 <div data-testid="memberships-empty" class="text-center py-8">
                   <p class="text-sm text-gray-400 italic mb-3">Este usuario no pertenece a ningún negocio.</p>
-                  <button
-                    type="button"
-                    data-testid="assign-business"
-                    disabled
-                    title="Disponible próximamente"
-                    class="px-3 py-1.5 text-xs font-medium border border-gray-200 rounded-lg text-gray-400 cursor-not-allowed"
-                  >
+                  <app-button variant="secondary" size="sm" data-testid="assign-business" [disabled]="true" ariaLabel="Asignar negocio (disponible próximamente)">
                     Asignar negocio
-                  </button>
+                  </app-button>
                 </div>
               } @else {
                 <table data-testid="memberships-tab" class="w-full text-sm">

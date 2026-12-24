@@ -132,7 +132,7 @@ describe('SuperAdminUserDetailPageComponent (spec 159, User Story 3)', () => {
     await tick();
     fixture.detectChanges();
 
-    const button = fixture.nativeElement.querySelector('[data-testid="assign-business"]');
+    const button = fixture.nativeElement.querySelector('[data-testid="assign-business"] button');
     expect(button).toBeTruthy();
     expect(button.disabled).toBe(true);
   });
@@ -195,7 +195,7 @@ describe('SuperAdminUserDetailPageComponent (spec 159, User Story 3)', () => {
     fixture.detectChanges();
 
     (fixture.nativeElement as HTMLElement)
-      .querySelector<HTMLButtonElement>('[data-testid="action-anonymize"]')!
+      .querySelector<HTMLButtonElement>('[data-testid="action-anonymize"] button')!
       .click();
     fixture.detectChanges();
 
