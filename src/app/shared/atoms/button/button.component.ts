@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, EventEmitter, Input, Output } from '@angular/core';
 import { IconMiComponent } from '../icon-mi/icon-mi.component';
 
-export type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'danger';
+export type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'danger' | 'success';
 export type ButtonSize = 'sm' | 'md' | 'lg';
 
 const SIZE_CLASS: Record<ButtonSize, string> = {
@@ -21,6 +21,8 @@ const VARIANT_CLASS: Record<ButtonVariant, string> = {
     'bg-transparent text-[var(--color-text-secondary)] border border-transparent hover:bg-[var(--color-overlay-hover)]',
   danger:
     'text-white bg-[var(--color-error)] hover:bg-[var(--color-error-active)] active:bg-[var(--color-error-active)] border border-transparent',
+  success:
+    'text-white bg-green-600 hover:bg-green-700 active:bg-green-700 border border-transparent',
 };
 
 /**

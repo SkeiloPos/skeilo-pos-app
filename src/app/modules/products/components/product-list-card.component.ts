@@ -83,12 +83,12 @@ import { formatProductPrice } from '../product-price.util';
             class="p-2 rounded-lg transition-colors disabled:opacity-30 disabled:cursor-not-allowed"
             [class]="
               product.available
-                ? 'text-gray-400 hover:text-red-600 hover:bg-red-50'
-                : 'text-amber-500 hover:text-emerald-600 hover:bg-emerald-50'
+                ? 'text-red-600 hover:text-red-700 hover:bg-red-50'
+                : 'text-green-600 hover:text-green-700 hover:bg-green-50'
             "
           >
             <app-mi-icon
-              [name]="product.available ? 'check_circle' : 'block'"
+              [name]="product.available ? 'block' : 'check_circle'"
               [ariaLabel]="product.available ? 'Marcar agotado' : 'Marcar disponible'"
               [size]="18"
             />
@@ -111,7 +111,7 @@ import { formatProductPrice } from '../product-price.util';
                   : 'text-green-600 hover:text-green-700 hover:bg-green-50'
               "
             >
-              <app-mi-icon name="circle" [ariaLabel]="product.active ? 'Desactivar' : 'Activar'" [size]="14" />
+              <app-mi-icon name="power_settings_new" [ariaLabel]="product.active ? 'Desactivar' : 'Activar'" [size]="18" />
             </button>
           } @else {
             <button

@@ -245,7 +245,7 @@ const AVAILABILITY_FILTER_OPTIONS: SelectOption[] = [
                       Actualización
                     </th>
                     <th
-                      class="text-right text-xs font-semibold text-gray-500 uppercase tracking-wide px-5 py-3"
+                      class="text-center text-xs font-semibold text-gray-500 uppercase tracking-wide px-5 py-3"
                     >
                       Acciones
                     </th>
@@ -339,7 +339,7 @@ const AVAILABILITY_FILTER_OPTIONS: SelectOption[] = [
                         }
                       </td>
                       <td class="px-5 py-4" (click)="$event.stopPropagation()">
-                        <div class="flex items-center justify-end gap-2">
+                        <div class="flex items-center justify-center gap-2">
                           <button
                             (click)="onToggleAvailable(product)"
                             [disabled]="!product.active"
@@ -353,12 +353,12 @@ const AVAILABILITY_FILTER_OPTIONS: SelectOption[] = [
                             class="p-2 rounded-lg transition-colors disabled:opacity-30 disabled:cursor-not-allowed"
                             [class]="
                               product.available
-                                ? 'text-gray-400 hover:text-red-600 hover:bg-red-50'
-                                : 'text-amber-500 hover:text-emerald-600 hover:bg-emerald-50'
+                                ? 'text-red-600 hover:text-red-700 hover:bg-red-50'
+                                : 'text-green-600 hover:text-green-700 hover:bg-green-50'
                             "
                           >
                             <app-mi-icon
-                              [name]="product.available ? 'check_circle' : 'block'"
+                              [name]="product.available ? 'block' : 'check_circle'"
                               [ariaLabel]="product.available ? 'Marcar agotado' : 'Marcar disponible'"
                               [size]="18"
                             />
@@ -382,9 +382,9 @@ const AVAILABILITY_FILTER_OPTIONS: SelectOption[] = [
                               "
                             >
                               <app-mi-icon
-                                name="circle"
+                                name="power_settings_new"
                                 [ariaLabel]="product.active ? 'Desactivar' : 'Activar'"
-                                [size]="14"
+                                [size]="18"
                               />
                             </button>
                           } @else {

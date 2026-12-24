@@ -91,6 +91,10 @@ export const ICON_CATALOG: Record<string, string> = {
   arrow_back: 'arrow_back',
   logout: 'logout',
   block: 'block',
+  // Activar/desactivar un producto (products-page.component.ts, product-list-card.component.ts):
+  // mismo glifo en los dos estados -- rojo al apagar, verde al encender -- para no competir
+  // visualmente con el ícono de "Agotado"/"Disponible" (block/check_circle) de al lado.
+  power_settings_new: 'power_settings_new',
   category: 'category',
   point_of_sale: 'point_of_sale',
 
