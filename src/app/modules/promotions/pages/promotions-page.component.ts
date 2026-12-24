@@ -23,7 +23,10 @@ import { PresentationService } from '../../presentations/services/presentation.s
 import { TenantInfoService } from '../../../core/tenant/tenant-info.service';
 import { ConfirmService } from '../../../shared/molecules/feedback/confirm.service';
 import { ToastService } from '../../../shared/molecules/feedback/toast.service';
-import { PaginationBarComponent } from '../../../shared/molecules/pagination/pagination-bar.component';
+import {
+  DataTableComponent,
+  DataTablePageEvent,
+} from '../../../shared/organisms/data-table/data-table.component';
 import { MoneyInputComponent } from '../../../shared/atoms/money-input/money-input.component';
 import { formatMoney } from '../../../shared/money';
 import { businessToday } from '../../../shared/date-format.util';
@@ -152,7 +155,7 @@ const NAME_TAKEN_MESSAGE = 'Ya existe una promoción con ese nombre';
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     FormsModule,
-    PaginationBarComponent,
+    DataTableComponent,
     MoneyInputComponent,
     CdkConnectedOverlay,
     CdkOverlayOrigin,
@@ -259,26 +262,32 @@ const NAME_TAKEN_MESSAGE = 'Ya existe una promoción con ese nombre';
               </app-button>
             </div>
           } @else {
-            <div class="bg-white rounded-xl border border-gray-100 shadow-sm overflow-visible mb-4">
-              <div class="overflow-x-auto">
-                <table class="w-full min-w-[860px] text-left border-collapse">
-                  <thead>
-                    <tr
-                      class="border-b border-gray-100 bg-gray-50 text-[11px] font-bold text-gray-400 uppercase tracking-wider"
-                    >
-                      <th class="py-3 px-5 w-[22%]">Promoción</th>
-                      <th class="py-3 px-5 w-[33%]">Reglas</th>
-                      <th class="py-3 px-5 w-[25%]">Vigencia</th>
-                      <th class="py-3 px-5 w-[10%]">Estado</th>
-                      <th class="py-3 px-5 w-[10%]">Visible en QR</th>
-                      <th class="py-3 px-5 text-right w-[10%]">
-                        <span class="sr-only">Acciones</span>
-                      </th>
-                    </tr>
-                  </thead>
-                  <tbody class="divide-y divide-gray-50 text-xs">
-                    @for (p of svc.promotions(); track p.id) {
-                      <tr class="hover:bg-gray-50/50 transition align-top">
+            <app-data-table
+              [value]="svc.promotions()"
+              [tableStyle]="{ 'min-width': '860px' }"
+              [lazy]="true"
+              [totalRecords]="svc.total()"
+              [rows]="svc.size()"
+              [first]="(svc.page() - 1) * svc.size()"
+              [rowsPerPageOptions]="[20, 50, 100]"
+              (load)="onPageEvent($event)"
+            >
+              <ng-template #header>
+                <tr
+                  class="border-b border-gray-100 bg-gray-50 text-[11px] font-bold text-gray-400 uppercase tracking-wider"
+                >
+                  <th class="py-3 px-5 w-[22%]">Promoción</th>
+                  <th class="py-3 px-5 w-[33%]">Reglas</th>
+                  <th class="py-3 px-5 w-[25%]">Vigencia</th>
+                  <th class="py-3 px-5 w-[10%]">Estado</th>
+                  <th class="py-3 px-5 w-[10%]">Visible en QR</th>
+                  <th class="py-3 px-5 text-right w-[10%]">
+                    <span class="sr-only">Acciones</span>
+                  </th>
+                </tr>
+              </ng-template>
+              <ng-template #body let-p>
+                <tr class="hover:bg-gray-50/50 transition align-top">
                         <td class="py-4 px-5 font-bold text-gray-900">{{ p.name }}</td>
                         <td class="py-4 px-5 text-gray-600">
                           <span
@@ -406,21 +415,8 @@ const NAME_TAKEN_MESSAGE = 'Ya existe una promoción con ese nombre';
                           </div>
                         </td>
                       </tr>
-                    }
-                  </tbody>
-                </table>
-              </div>
-              <app-pagination-bar
-                [page]="svc.page()"
-                [size]="svc.size()"
-                [pageSizes]="[20, 50, 100]"
-                [totalPages]="svc.totalPages()"
-                [total]="svc.total()"
-                [loading]="svc.loading()"
-                (pageChange)="svc.load($event)"
-                (sizeChange)="svc.load(1, $event)"
-              />
-            </div>
+              </ng-template>
+            </app-data-table>
           }
         }
 
@@ -1045,11 +1041,15 @@ const NAME_TAKEN_MESSAGE = 'Ya existe una promoción con ese nombre';
                   </span>
                 </div>
                 <div class="overflow-hidden border border-gray-200 rounded-xl">
-                  <table class="w-full text-left text-xs">
-                    <thead
-                      class="bg-gray-50 border-b border-gray-200 text-[11px] font-semibold text-gray-500 uppercase tracking-wider"
-                    >
-                      <tr>
+                  <app-data-table
+                    [card]="false"
+                    [value]="presentationRules()"
+                    emptyTitle="Sin reglas configuradas todavía."
+                  >
+                    <ng-template #header>
+                      <tr
+                        class="bg-gray-50 border-b border-gray-200 text-[11px] font-semibold text-gray-500 uppercase tracking-wider"
+                      >
                         <th class="p-3">Presentación</th>
                         <th class="p-3">Unidades mínimas</th>
                         <th class="p-3">Precio regular est.</th>
@@ -1057,9 +1057,8 @@ const NAME_TAKEN_MESSAGE = 'Ya existe una promoción con ese nombre';
                         <th class="p-3">Ahorro en caja</th>
                         <th class="p-3 text-right">Acciones</th>
                       </tr>
-                    </thead>
-                    <tbody class="divide-y divide-gray-100 bg-white">
-                      @for (rule of presentationRules(); track rule.presentationId) {
+                    </ng-template>
+                    <ng-template #body let-rule let-i="rowIndex">
                         <tr class="hover:bg-gray-50/50 transition-colors">
                           <td class="p-3 font-bold text-gray-800">
                             <span
@@ -1098,18 +1097,11 @@ const NAME_TAKEN_MESSAGE = 'Ya existe una promoción con ese nombre';
                             <td class="p-3 text-gray-400">—</td>
                           }
                           <td class="p-3 text-right">
-                            <app-button variant="ghost" size="sm" icon="delete" ariaLabel="Eliminar regla" (clicked)="removeRuleRow($index)" />
+                            <app-button variant="ghost" size="sm" icon="delete" ariaLabel="Eliminar regla" (clicked)="removeRuleRow(i)" />
                           </td>
                         </tr>
-                      } @empty {
-                        <tr>
-                          <td colspan="6" class="p-4 text-center text-gray-400">
-                            Sin reglas configuradas todavía.
-                          </td>
-                        </tr>
-                      }
-                    </tbody>
-                  </table>
+                    </ng-template>
+                  </app-data-table>
                 </div>
                 @if (unresolvedRuleCount() > 0) {
                   <p class="text-xs text-amber-700">
@@ -1128,34 +1120,32 @@ const NAME_TAKEN_MESSAGE = 'Ya existe una promoción con ese nombre';
                 Reglas configuradas
               </h3>
               <div class="overflow-hidden border border-gray-200 rounded-xl">
-                <table class="w-full text-left text-xs">
-                  <thead
-                    class="bg-gray-50 border-b border-gray-200 text-[11px] font-semibold text-gray-500 uppercase tracking-wider"
-                  >
-                    <tr>
+                <app-data-table
+                  [card]="false"
+                  [value]="presentationRules()"
+                  emptyTitle="Sin reglas."
+                >
+                  <ng-template #header>
+                    <tr
+                      class="bg-gray-50 border-b border-gray-200 text-[11px] font-semibold text-gray-500 uppercase tracking-wider"
+                    >
                       <th class="p-3">Presentación</th>
                       <th class="p-3">Unidades mínimas</th>
                       <th class="p-3">Precio / descuento</th>
                     </tr>
-                  </thead>
-                  <tbody class="divide-y divide-gray-100 bg-white">
-                    @for (rule of presentationRules(); track rule.presentationId) {
-                      <tr>
-                        <td class="p-3 font-bold text-gray-800">{{ ruleProductsLabel(rule) }}</td>
-                        <td class="p-3 text-gray-600 font-medium">
-                          {{ rule.min_qty }} unidad{{ rule.min_qty === 1 ? '' : 'es' }}
-                        </td>
-                        <td class="p-3 font-bold text-indigo-700">
-                          {{ form.type === 'percent' ? rule.value + '% dto.' : money(rule.value) }}
-                        </td>
-                      </tr>
-                    } @empty {
-                      <tr>
-                        <td colspan="3" class="p-4 text-center text-gray-400">Sin reglas.</td>
-                      </tr>
-                    }
-                  </tbody>
-                </table>
+                  </ng-template>
+                  <ng-template #body let-rule>
+                    <tr>
+                      <td class="p-3 font-bold text-gray-800">{{ ruleProductsLabel(rule) }}</td>
+                      <td class="p-3 text-gray-600 font-medium">
+                        {{ rule.min_qty }} unidad{{ rule.min_qty === 1 ? '' : 'es' }}
+                      </td>
+                      <td class="p-3 font-bold text-indigo-700">
+                        {{ form.type === 'percent' ? rule.value + '% dto.' : money(rule.value) }}
+                      </td>
+                    </tr>
+                  </ng-template>
+                </app-data-table>
               </div>
             </div>
           }
@@ -1546,6 +1536,10 @@ export class PromotionsPageComponent implements OnInit {
     // spec 084 (FR-021, A-78): promociones `active` para resolver
     // `blockedByPromotion()` en el Paso 1 -- mismo dato que ya consume el POS.
     this.svc.loadActive();
+  }
+
+  onPageEvent(event: DataTablePageEvent): void {
+    this.svc.load(event.page, event.size);
   }
 
   @HostListener('document:click')
