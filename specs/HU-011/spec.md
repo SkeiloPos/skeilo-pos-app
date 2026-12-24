@@ -110,6 +110,22 @@ deuda/decisión consciente, no como olvido.
     migración perdería ese atributo en el elemento que de verdad recibe el foco, empeorando la
     accesibilidad en vez de mejorarla (ej. el botón "Filtros" colapsable de `products-page`, móvil).
     Quedan nativos hasta que `app-button` soporte ese passthrough (fuera de alcance aquí).
+  - **Trigger de un menú de acciones (overlay/dropdown)** con `cdkOverlayOrigin`/`aria-haspopup`
+    (ej. "Exportar Inventario" y el botón "⚙" de fila en `inventory-page`, el trigger de acciones
+    por fila en `promotions-page`): igual que el caso anterior, el atributo ARIA que señala el
+    popup no se reenvía al `<button>` real. Quedan nativos.
+  - **Ítems de un menú desplegable** (ej. Editar/Ajustar/Kardex/Proveedores/Activar-Desactivar en
+    `inventory-page`, Configurar/Duplicar/cambio de estado/Eliminar en `promotions-page`): su
+    layout es de ítem de lista — alineado a la izquierda, a todo el ancho, a veces con ícono +
+    texto en una fila y detalle en otra — mientras que `app-button` solo soporta contenido
+    centrado en una fila. Migrarlos rompería el layout visualmente. Quedan nativos.
+  - **Controles con layout propio que no son un simple botón de texto**: un `role="switch"` (toggle
+    "visible en QR" de `promotions-page`, consultado por su spec como `button[role="switch"]`) y
+    una tarjeta-estadística con etiqueta + contador apilados en dos líneas usada como filtro
+    ("Bajo mínimo" en `inventory-page` y el disclosure `toggleExpanded` de la fila de compra, cuyo
+    contenido también se apila en vez de ir en una sola fila). El `<ng-content>` de `app-button`
+    asume una fila flex centrada; forzar contenido apilado o un rol de switch rompería el control.
+    Quedan nativos.
 
 ## 5. Fuera de alcance
 
