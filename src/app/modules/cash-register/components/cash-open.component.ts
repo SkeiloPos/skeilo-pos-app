@@ -2,13 +2,14 @@ import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/cor
 import { FormsModule } from '@angular/forms';
 import { CashSessionStore } from '../services/cash-session.store';
 import { MoneyInputComponent } from '../../../shared/atoms/money-input/money-input.component';
+import { ButtonComponent } from '../../../shared/atoms/button/button.component';
 
 /** Pantalla de apertura de turno: selección de caja + fondo inicial. */
 @Component({
   selector: 'app-cash-open',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [FormsModule, MoneyInputComponent],
+  imports: [FormsModule, MoneyInputComponent, ButtonComponent],
   template: `
     <div class="flex-1 flex items-center justify-center p-6">
       <div class="w-[420px] max-w-full bg-white rounded-2xl shadow-md border border-gray-100 p-6 space-y-4">
@@ -37,13 +38,9 @@ import { MoneyInputComponent } from '../../../shared/atoms/money-input/money-inp
                   placeholder="Nombre de la caja (ej: Caja 1)"
                   class="flex-1 px-3 py-2 border border-gray-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-400"
                 />
-                <button
-                  (click)="store.createRegister()"
-                  [disabled]="store.isSubmitting() || !store.newRegisterName().trim()"
-                  class="px-4 py-2 bg-indigo-600 text-white text-sm font-medium rounded-lg hover:bg-indigo-700 disabled:opacity-50 transition-colors"
-                >
+                <app-button variant="primary" [disabled]="!store.newRegisterName().trim()" [loading]="store.isSubmitting()" (clicked)="store.createRegister()">
                   Crear caja
-                </button>
+                </app-button>
               </div>
             </div>
           } @else {
@@ -90,13 +87,9 @@ import { MoneyInputComponent } from '../../../shared/atoms/money-input/money-inp
             }
           </div>
 
-          <button
-            (click)="store.abrirCaja()"
-            [disabled]="store.aperturaDisabled()"
-            class="w-full py-2.5 bg-indigo-600 text-white text-sm font-semibold rounded-xl hover:bg-indigo-700 disabled:opacity-50 transition-colors"
-          >
+          <app-button variant="primary" class="block" [fullWidth]="true" [disabled]="store.aperturaDisabled()" [loading]="store.isSubmitting()" (clicked)="store.abrirCaja()">
             {{ store.isSubmitting() ? 'Abriendo…' : 'Abrir caja y comenzar turno' }}
-          </button>
+          </app-button>
         }
       </div>
     </div>
