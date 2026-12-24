@@ -12,6 +12,7 @@ import {
 } from '../../../shared/organisms/charts/share-bar-chart.component';
 import { StatTileComponent } from '../../../shared/molecules/stat-tile/stat-tile.component';
 import { IconMiComponent } from '../../../shared/atoms/icon-mi/icon-mi.component';
+import { DataTableComponent } from '../../../shared/organisms/data-table/data-table.component';
 
 const MESES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
 const DIAS = ['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb'];
@@ -28,6 +29,7 @@ const DIAS = ['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb'];
     RankedBarsChartComponent,
     ShareBarChartComponent,
     IconMiComponent,
+    DataTableComponent,
   ],
   template: `
     <div class="space-y-6">
@@ -226,41 +228,37 @@ const DIAS = ['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb'];
               </span>
             }
           </div>
-          <div class="overflow-x-auto">
-            <table class="w-full min-w-[420px]">
-              <thead>
-                <tr class="border-b border-gray-100">
-                  <th
-                    class="text-left text-xs font-semibold text-gray-500 uppercase tracking-wide py-2"
-                  >
-                    Insumo
-                  </th>
-                  <th
-                    class="text-right text-xs font-semibold text-gray-500 uppercase tracking-wide py-2"
-                  >
-                    Stock actual
-                  </th>
-                  <th
-                    class="text-right text-xs font-semibold text-gray-500 uppercase tracking-wide py-2"
-                  >
-                    Mínimo
-                  </th>
-                </tr>
-              </thead>
-              <tbody class="divide-y divide-gray-50">
-                @for (i of svc.lowStockIngredients(); track i.id) {
-                  <tr>
-                    <td class="py-2.5 text-sm font-medium text-gray-800">{{ i.name }}</td>
-                    <td class="py-2.5 text-sm font-bold text-right"
-                        [class]="i.current_stock <= 0 ? 'text-red-600' : 'text-amber-600'">
-                      {{ i.current_stock }}
-                    </td>
-                    <td class="py-2.5 text-sm text-gray-500 text-right">{{ i.min_stock }}</td>
-                  </tr>
-                }
-              </tbody>
-            </table>
-          </div>
+          <app-data-table [card]="false" [value]="svc.lowStockIngredients()" [tableStyle]="{ 'min-width': '420px' }">
+            <ng-template #header>
+              <tr class="border-b border-gray-100">
+                <th
+                  class="text-left text-xs font-semibold text-gray-500 uppercase tracking-wide py-2"
+                >
+                  Insumo
+                </th>
+                <th
+                  class="text-right text-xs font-semibold text-gray-500 uppercase tracking-wide py-2"
+                >
+                  Stock actual
+                </th>
+                <th
+                  class="text-right text-xs font-semibold text-gray-500 uppercase tracking-wide py-2"
+                >
+                  Mínimo
+                </th>
+              </tr>
+            </ng-template>
+            <ng-template #body let-i>
+              <tr>
+                <td class="py-2.5 text-sm font-medium text-gray-800">{{ i.name }}</td>
+                <td class="py-2.5 text-sm font-bold text-right"
+                    [class]="i.current_stock <= 0 ? 'text-red-600' : 'text-amber-600'">
+                  {{ i.current_stock }}
+                </td>
+                <td class="py-2.5 text-sm text-gray-500 text-right">{{ i.min_stock }}</td>
+              </tr>
+            </ng-template>
+          </app-data-table>
         }
       </app-chart-card>
       }
