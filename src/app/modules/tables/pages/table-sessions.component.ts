@@ -13,6 +13,7 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { PosTerminalStore } from '../services/pos-terminal.store';
 import { PosTablesPanelComponent } from '../components/pos-tables-panel.component';
 import { IconLucideComponent } from '../../../shared/atoms/icon-lucide/icon-lucide.component';
+import { ButtonComponent } from '../../../shared/atoms/button/button.component';
 
 /**
  * Terminal POS de mesas (staff) -- diseño alineado al mockup de referencia
@@ -37,6 +38,7 @@ import { IconLucideComponent } from '../../../shared/atoms/icon-lucide/icon-luci
   imports: [
     PosTablesPanelComponent,
     IconLucideComponent,
+    ButtonComponent,
   ],
   template: `
     <div class="terminal-theme flex flex-col -m-4 md:-m-6 bg-[var(--terminal-color-canvas)] ">
@@ -183,19 +185,13 @@ import { IconLucideComponent } from '../../../shared/atoms/icon-lucide/icon-luci
                       <app-lucide-icon name="list-filter" [size]="20" />
                     </button>
                   }
-                  <button
-                    type="button"
-                    (click)="goToNewOrder()"
-                    class="flex-1 sm:flex-none h-9 sm:h-11 px-3 sm:px-4 rounded-[8px] text-[13px] font-semibold flex items-center justify-center gap-2 whitespace-nowrap transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
-                    style="background:var(--terminal-color-primary);color:var(--terminal-color-on-primary)"
-                  >
-                    <app-lucide-icon name="circle-plus" [size]="16" class="shrink-0" />
+                  <app-button variant="primary" icon="add" class="flex-1 sm:flex-none" (clicked)="goToNewOrder()">
                     <span>Crear pedido nuevo</span>
                     <span
                       class="hidden md:inline px-1.5 py-0.5 bg-white/20 rounded-[6px] text-[10px] font-semibold uppercase tracking-wider"
                       >[F3]</span
                     >
-                  </button>
+                  </app-button>
                 </div>
             </div>
 
