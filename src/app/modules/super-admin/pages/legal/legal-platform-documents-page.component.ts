@@ -7,6 +7,7 @@ import {
 } from '../../interfaces/legal-document.interface';
 import { TenantDatePipe } from '../../../../shared/pipes/tenant-date.pipe';
 import { FALLBACK_TIMEZONE } from '../../../../shared/date-format.util';
+import { ButtonComponent } from '../../../../shared/atoms/button/button.component';
 
 const TIPO_LABEL: Record<PlatformLegalDocumentType, string> = {
   privacidad: 'Política de privacidad',
@@ -27,7 +28,7 @@ const ESTADO_BADGE: Record<string, string> = {
 @Component({
   selector: 'app-legal-platform-documents-page',
   standalone: true,
-  imports: [FormsModule, TenantDatePipe],
+  imports: [FormsModule, TenantDatePipe, ButtonComponent],
   template: `
     <div class="space-y-6">
       <div>
@@ -82,25 +83,25 @@ const ESTADO_BADGE: Record<string, string> = {
               placeholder="Contenido en Markdown..."
             ></textarea>
             <div class="flex items-center gap-3">
-              <button
-                (click)="saveDraft(d)"
+              <app-button
+                variant="secondary"
                 [disabled]="service.isSubmitting() || !editorText.trim()"
-                class="px-4 py-2 bg-gray-100 text-gray-700 text-sm font-medium rounded-xl hover:bg-gray-200 disabled:opacity-50"
+                (clicked)="saveDraft(d)"
               >
                 Guardar borrador
-              </button>
+              </app-button>
               <input
                 type="datetime-local"
                 [(ngModel)]="fechaVigencia"
                 class="rounded-xl border border-gray-200 px-3 py-2 text-sm"
               />
-              <button
-                (click)="publish(d)"
+              <app-button
+                variant="primary"
                 [disabled]="service.isSubmitting() || !fechaVigencia || !editorText.trim()"
-                class="px-4 py-2 bg-indigo-600 text-white text-sm font-medium rounded-xl hover:bg-indigo-700 disabled:opacity-50"
+                (clicked)="publish(d)"
               >
                 Publicar
-              </button>
+              </app-button>
             </div>
           </div>
         } @else {
@@ -111,13 +112,9 @@ const ESTADO_BADGE: Record<string, string> = {
               actual.
             </p>
           }
-          <button
-            (click)="createDraft()"
-            [disabled]="service.isSubmitting()"
-            class="px-4 py-2 bg-indigo-600 text-white text-sm font-medium rounded-xl hover:bg-indigo-700 disabled:opacity-50"
-          >
-            + Crear nuevo borrador de "{{ tipoLabel[tipo()] }}"
-          </button>
+          <app-button variant="primary" icon="add" [disabled]="service.isSubmitting()" (clicked)="createDraft()">
+            Crear nuevo borrador de "{{ tipoLabel[tipo()] }}"
+          </app-button>
         }
 
         <div class="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
@@ -155,20 +152,16 @@ const ESTADO_BADGE: Record<string, string> = {
                       {{ doc.published_at ? (doc.published_at | tenantDate: 'dd/MM/yyyy HH:mm' : fallbackTimezone) : '—' }}
                     </td>
                     <td class="px-5 py-2 text-right whitespace-nowrap">
-                      <button
-                        (click)="openPreview(doc)"
-                        class="text-xs font-medium text-indigo-600 hover:text-indigo-800 mr-3"
-                      >
-                        Vista previa
-                      </button>
+                      <app-button variant="ghost" size="sm" class="mr-3" (clicked)="openPreview(doc)">Vista previa</app-button>
                       @if (doc.estado === 'borrador') {
-                        <button
-                          (click)="deleteDraft(doc.id)"
+                        <app-button
+                          variant="danger"
+                          size="sm"
                           [disabled]="service.isSubmitting()"
-                          class="text-xs font-medium text-red-600 hover:text-red-800 disabled:opacity-50"
+                          (clicked)="deleteDraft(doc.id)"
                         >
                           Eliminar borrador
-                        </button>
+                        </app-button>
                       }
                     </td>
                   </tr>
@@ -189,9 +182,7 @@ const ESTADO_BADGE: Record<string, string> = {
               <h2 class="font-semibold text-gray-900">
                 Vista previa — versión {{ previewVersion() }}
               </h2>
-              <button (click)="closePreview()" class="text-gray-400 hover:text-gray-600 text-xl leading-none">
-                &times;
-              </button>
+              <app-button variant="ghost" size="sm" icon="close" ariaLabel="Cerrar" (clicked)="closePreview()"></app-button>
             </div>
             @if (previewLoading()) {
               <div class="flex justify-center py-10">
