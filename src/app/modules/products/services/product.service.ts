@@ -545,11 +545,6 @@ export class ProductService {
     }));
   }
 
-  /** Devuelve una presentación desactivada a la carta. */
-  async restoreVariant(variantId: string): Promise<boolean> {
-    return this.updateVariant(variantId, { active: true });
-  }
-
   async createVariant(productId: string, form: VariantForm): Promise<boolean> {
     const payload: VariantCreatePayload = {
       presentation_id: form.presentation_id,
@@ -608,7 +603,7 @@ export class ProductService {
    * Misma razón de ser que `fetchVariantRecipeRaw`: 404 es vacío válido, lo demás se propaga.
    * El GET de los links y el catálogo de grupos se piden EN PARALELO (como ya hacía el código
    * original) — no uno tras otro — para no introducir latencia nueva en las llamadas de una
-   * sola variante (`restoreVariant()`, `retryVariant()`).
+   * sola variante (p. ej. `ProductFormComponent.restoreVariant()`).
    */
   private async fetchVariantOptionGroupsRaw(variantId: string): Promise<VariantOptionGroupDraft[]> {
     try {

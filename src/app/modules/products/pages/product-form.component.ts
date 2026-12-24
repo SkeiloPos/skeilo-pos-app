@@ -1464,15 +1464,18 @@ export class ProductFormComponent implements OnInit, OnDestroy {
   }
 
   /** Propaga insumos y grupos del tamaño activo al resto (los precios no se tocan). */
-  copyConfigToOthers(localId: string): void {
+  async copyConfigToOthers(localId: string): Promise<void> {
     const source = this.draft().variants.find((v) => v.localId === localId);
     if (!source) return;
     const otros = this.draft().variants.filter((v) => v.localId !== localId);
     if (otros.length === 0) return;
-    const ok = confirm(
-      `Se reemplazarán los insumos y los sabores de ${otros.map((v) => this.variantLabel(v)).join(', ')} ` +
-        `por los de «${this.variantLabel(source)}». Los precios no cambian. ¿Continuar?`,
-    );
+    const ok = await this.confirm.ask({
+      title: 'Copiar insumos y sabores',
+      message:
+        `Se reemplazarán los insumos y los sabores de ${otros.map((v) => this.variantLabel(v)).join(', ')} ` +
+        `por los de «${this.variantLabel(source)}». Los precios no cambian.`,
+      confirmText: 'Copiar',
+    });
     if (!ok) return;
     this.draft.update((d) => ({
       ...d,
@@ -1547,7 +1550,26 @@ export class ProductFormComponent implements OnInit, OnDestroy {
     });
   }
 
-  removeVariant(localId: string): void {
+  /**
+   * Quita una fila de tamaño. Si ya tenía insumos fijos o sabores a elegir configurados
+   * (en memoria, aún sin guardar), pide confirmación primero -- a diferencia de una fila
+   * recién agregada sin nada que perder, esto descarta configuración real sin forma de
+   * deshacerlo salvo cancelando el formulario entero.
+   */
+  async removeVariant(localId: string): Promise<void> {
+    const target = this.draft().variants.find((v) => v.localId === localId);
+    if (!target) return;
+    if (target.recipe.length > 0 || target.optionGroups.length > 0) {
+      const ok = await this.confirm.ask({
+        title: 'Eliminar tamaño',
+        message:
+          `Se perderán los insumos y sabores configurados para «${this.variantLabel(target)}». ` +
+          'Esto no se puede deshacer una vez guardes el producto.',
+        confirmText: 'Eliminar',
+        tone: 'danger',
+      });
+      if (!ok) return;
+    }
     this.draft.update((d) => {
       if (d.variants.length <= 1) return d;
       const variants = d.variants.filter((v) => v.localId !== localId);
