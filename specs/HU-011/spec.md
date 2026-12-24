@@ -95,6 +95,21 @@ deuda/decisión consciente, no como olvido.
   `.auth-theme`/`.ajustes-theme`/`.terminal-theme`/`.diner-theme` existentes.
 - **R7.** Por cada módulo migrado se corren sus tests (`npm test` acotado a ese módulo) antes de
   pasar al siguiente; un commit `feat:` por módulo (o por página si el módulo es grande).
+- **R8 (excepciones descubiertas en ejecución).** Dos clases de `<button>` se dejan sin migrar,
+  aunque estén dentro de una página incluida en §2, porque `app-button` no las representa bien
+  hoy:
+  - **Controles segmentados/toggle** (grupos de pestañas tipo `[attr.aria-pressed]` o
+    `role="radio"` dentro de `role="radiogroup"`, ej. los filtros de período de `reports-page`,
+    el selector "Ver por" de `admin-dashboard`, los chips de tamaño de `product-form`): el modelo
+    de variantes de `app-button` (primary/secondary/ghost/danger) no representa un estado
+    "seleccionado" de grupo — forzarlo sería inventar un quinto estado fuera del contrato de
+    HU-006a. Quedan con sus clases Tailwind actuales.
+  - **Botones que depende de un atributo ARIA que `app-button` no reenvía al `<button>` nativo**
+    (`aria-expanded`, `aria-controls`, `aria-pressed` sueltos) — hoy el único atributo que
+    `app-button` expone al elemento real es `ariaLabel` (ver nota de HU-006a §7). Forzar la
+    migración perdería ese atributo en el elemento que de verdad recibe el foco, empeorando la
+    accesibilidad en vez de mejorarla (ej. el botón "Filtros" colapsable de `products-page`, móvil).
+    Quedan nativos hasta que `app-button` soporte ese passthrough (fuera de alcance aquí).
 
 ## 5. Fuera de alcance
 
