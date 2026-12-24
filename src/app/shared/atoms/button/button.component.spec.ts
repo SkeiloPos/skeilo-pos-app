@@ -46,6 +46,13 @@ describe('ButtonComponent (HU-006a)', () => {
     expect(boton(fixture).disabled).toBe(true);
   });
 
+  it('ariaLabel pone aria-label en el <button> nativo (HU-011 R3, ícono-solo)', () => {
+    const fixture = crear();
+    fixture.componentRef.setInput('ariaLabel', 'Eliminar producto');
+    fixture.detectChanges();
+    expect(boton(fixture).getAttribute('aria-label')).toBe('Eliminar producto');
+  });
+
   it('emite (clicked) al hacer clic', () => {
     const fixture = crear();
     fixture.detectChanges();

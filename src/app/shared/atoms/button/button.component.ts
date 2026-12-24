@@ -57,6 +57,7 @@ const VARIANT_SEVERITY: Record<ButtonVariant, ButtonSeverity> = {
       [text]="variant === 'ghost'"
       [size]="primeSize()"
       [disabled]="disabled || loading"
+      [attr.aria-label]="ariaLabel"
       (click)="onClick($event)"
       [class]="hostClass()"
       [style.border-radius]="'var(--radius-md)'"
@@ -83,6 +84,8 @@ export class ButtonComponent {
   @Input() loading = false;
   @Input() disabled = false;
   @Input() fullWidth = false;
+  /** HU-011 (R3): nombre accesible para botones sin texto visible (ícono-solo). */
+  @Input() ariaLabel?: string;
 
   /** Además del `(click)` nativo del host, para que un consumidor no deba
    *  hacer `#btn` + `(click)="$event stopPropagation()"` para distinguir un

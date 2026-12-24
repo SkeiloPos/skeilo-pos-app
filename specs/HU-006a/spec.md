@@ -148,6 +148,7 @@ Ninguna.
 `app-button` (`shared/atoms/button/`) ahora usa por dentro la directiva `pButton` de PrimeNG
 (preset Lara + color de marca, `core/primeng/app-theme-preset.ts` — ADR 0002) para pintar
 variantes/tamaños/estados, en vez de las clases Tailwind hardcodeadas de R3 (`VARIANT_CLASS`
-/`SIZE_CLASS` originales). La API pública del contrato de §4 no cambió. **R9 queda derogada**: la
-adopción en pantallas existentes sí se hizo, pero como historia aparte (`specs/HU-011/spec.md`),
-no dentro de esta.
+/`SIZE_CLASS` originales). La API pública del contrato de §4 no cambió salvo un agregado:
+`@Input() ariaLabel?: string`, para que los botones ícono-solo de HU-011 tengan nombre accesible
+en el `<button>` nativo (R3 de esa historia). **R9 queda derogada**: la adopción en pantallas
+existentes sí se hizo, pero como historia aparte (`specs/HU-011/spec.md`), no dentro de esta.
