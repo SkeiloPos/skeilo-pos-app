@@ -5,7 +5,10 @@ import { SalesService } from '../services/sales.service';
 import { Sale, SaleStatus } from '../interfaces/sales.interface';
 import { TenantInfoService } from '../../../core/tenant/tenant-info.service';
 import { PrinterSettingsStore } from '../../../core/printing/printer-settings.store';
-import { PaginationBarComponent } from '../../../shared/molecules/pagination/pagination-bar.component';
+import {
+  DataTableComponent,
+  DataTablePageEvent,
+} from '../../../shared/organisms/data-table/data-table.component';
 import { TenantDatePipe } from '../../../shared/pipes/tenant-date.pipe';
 import { ButtonComponent } from '../../../shared/atoms/button/button.component';
 import {
@@ -31,7 +34,7 @@ const STATUS_CHIP_CLASSES: Record<SaleStatus, string> = {
 @Component({
   selector: 'app-sales-page',
   standalone: true,
-  imports: [DecimalPipe, FormsModule, PaginationBarComponent, TenantDatePipe, ButtonComponent],
+  imports: [DecimalPipe, FormsModule, DataTableComponent, TenantDatePipe, ButtonComponent],
   template: `
     <div class="space-y-6">
       <div class="flex items-center justify-between">
@@ -78,53 +81,45 @@ const STATUS_CHIP_CLASSES: Record<SaleStatus, string> = {
 
       <!-- Tabla -->
       <div class="bg-white rounded-xl border border-gray-100 overflow-hidden">
-        @if (svc.loading() && svc.sales().length === 0) {
-          <div class="flex items-center justify-center py-12"><p class="text-sm text-gray-400">Cargando ventas...</p></div>
-        } @else if (svc.sales().length === 0) {
-          <div class="flex flex-col items-center justify-center py-16 text-gray-400">
-            <p class="text-4xl mb-3">🧾</p>
-            <p class="font-medium">No se encontraron ventas</p>
-          </div>
-        } @else {
-          <div class="overflow-x-auto">
-            <table class="w-full text-sm">
-              <thead>
-                <tr class="border-b border-gray-100 bg-gray-50">
-                  <th class="text-left px-4 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wide">Fecha</th>
-                  <th class="text-left px-4 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wide">Documento</th>
-                  <th class="text-left px-4 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wide">Cliente</th>
-                  <th class="text-left px-4 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wide">Estado</th>
-                  <th class="text-right px-4 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wide">Total</th>
-                  <th class="text-right px-4 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wide">Acciones</th>
-                </tr>
-              </thead>
-              <tbody class="divide-y divide-gray-50">
-                @for (s of svc.sales(); track s.id) {
-                  <tr class="hover:bg-gray-50 transition-colors">
-                    <td class="px-4 py-3 text-gray-600">{{ s.sold_at | tenantDate: 'dd/MM/yyyy HH:mm' }}</td>
-                    <td class="px-4 py-3 font-medium text-gray-900">{{ docLabel(s) }}</td>
-                    <td class="px-4 py-3 text-gray-600">{{ s.customer_name || '—' }}</td>
-                    <td class="px-4 py-3">
-                      <span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium" [class]="statusChipClass(s.status)">
-                        {{ statusLabel(s.status) }}
-                      </span>
-                    </td>
-                    <td class="px-4 py-3 text-right font-semibold text-gray-900">$ {{ +s.total | number: '1.2-2' }}</td>
-                    <td class="px-4 py-3 text-right">
-                      <app-button variant="ghost" size="sm" (clicked)="selected.set(s)">Ver</app-button>
-                    </td>
-                  </tr>
-                }
-              </tbody>
-            </table>
-          </div>
-          <app-pagination-bar
-            [page]="svc.page()" [size]="svc.size()"
-            [total]="svc.total()" [totalPages]="svc.totalPages()"
-            [loading]="svc.loading()"
-            (pageChange)="svc.list($event, svc.size())"
-            (sizeChange)="svc.list(1, $event)" />
-        }
+        <app-data-table
+          [card]="false"
+          [value]="svc.sales()"
+          [loading]="svc.loading()"
+          [lazy]="true"
+          [totalRecords]="svc.total()"
+          [rows]="svc.size()"
+          [first]="(svc.page() - 1) * svc.size()"
+          (load)="onPageEvent($event)"
+          emptyIcon="receipt"
+          emptyTitle="No se encontraron ventas"
+        >
+          <ng-template #header>
+            <tr class="border-b border-gray-100 bg-gray-50">
+              <th class="text-left px-4 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wide">Fecha</th>
+              <th class="text-left px-4 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wide">Documento</th>
+              <th class="text-left px-4 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wide">Cliente</th>
+              <th class="text-left px-4 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wide">Estado</th>
+              <th class="text-right px-4 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wide">Total</th>
+              <th class="text-right px-4 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wide">Acciones</th>
+            </tr>
+          </ng-template>
+          <ng-template #body let-s>
+            <tr class="hover:bg-gray-50 transition-colors">
+              <td class="px-4 py-3 text-gray-600">{{ s.sold_at | tenantDate: 'dd/MM/yyyy HH:mm' }}</td>
+              <td class="px-4 py-3 font-medium text-gray-900">{{ docLabel(s) }}</td>
+              <td class="px-4 py-3 text-gray-600">{{ s.customer_name || '—' }}</td>
+              <td class="px-4 py-3">
+                <span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium" [class]="statusChipClass(s.status)">
+                  {{ statusLabel(s.status) }}
+                </span>
+              </td>
+              <td class="px-4 py-3 text-right font-semibold text-gray-900">$ {{ +s.total | number: '1.2-2' }}</td>
+              <td class="px-4 py-3 text-right">
+                <app-button variant="ghost" size="sm" (clicked)="selected.set(s)">Ver</app-button>
+              </td>
+            </tr>
+          </ng-template>
+        </app-data-table>
       </div>
     </div>
 
@@ -214,6 +209,10 @@ export class SalesPageComponent implements OnInit, OnDestroy {
 
   onDateToChange(value: string): void {
     this.svc.setDateTo(value);
+  }
+
+  onPageEvent(event: DataTablePageEvent): void {
+    this.svc.list(event.page, event.size);
   }
 
   onInvoiceSearchInput(value: string): void {
