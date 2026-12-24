@@ -13,6 +13,7 @@ import { SuppliersService } from '../../suppliers/services/suppliers.service';
 import { UnitMeasureService } from '../../../core/services/unit-measure.service';
 import { MoneyInputComponent } from '../../../shared/atoms/money-input/money-input.component';
 import { IconMiComponent } from '../../../shared/atoms/icon-mi/icon-mi.component';
+import { ButtonComponent } from '../../../shared/atoms/button/button.component';
 import { Purchase, PurchaseForm, PurchaseLineForm } from '../interfaces/inventory.interface';
 import { InventoryService } from '../services/inventory.service';
 import { SupplierItemsService } from '../../supplier-items/services/supplier-items.service';
@@ -52,15 +53,13 @@ interface SearchableProduct {
 @Component({
   selector: 'app-purchase-view',
   standalone: true,
-  imports: [FormsModule, DecimalPipe, MoneyInputComponent, IconMiComponent],
+  imports: [FormsModule, DecimalPipe, MoneyInputComponent, IconMiComponent, ButtonComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="flex flex-col gap-5">
-      <button type="button" (click)="cancel()"
-        class="self-start flex items-center gap-2 text-sm font-semibold text-gray-500 hover:text-gray-900 transition-colors">
-        <app-mi-icon name="arrow_back" [size]="16" />
+      <app-button variant="ghost" size="sm" icon="arrow_back" class="self-start" (clicked)="cancel()">
         Volver al inventario
-      </button>
+      </app-button>
 
       <div>
         <p class="text-xs font-bold tracking-widest text-indigo-600 uppercase">Compras</p>
@@ -189,27 +188,18 @@ interface SearchableProduct {
                   </td>
                   <td class="px-4 py-3 w-48">
                     <div class="flex items-center gap-1.5">
-                      <button type="button" (click)="decrementQty($index)" [attr.aria-label]="'Disminuir cantidad de ' + row.name"
-                        class="w-11 h-11 shrink-0 border border-gray-300 rounded-lg grid place-items-center hover:bg-gray-50">
-                        <app-mi-icon name="remove" [size]="16" />
-                      </button>
+                      <app-button variant="secondary" size="sm" icon="remove" [ariaLabel]="'Disminuir cantidad de ' + row.name" (clicked)="decrementQty($index)" />
                       <input type="number" min="0" step="0.001" [attr.aria-label]="'Cantidad de ' + row.name"
                         [ngModel]="row.quantity" (ngModelChange)="updateRow($index, 'quantity', $event)"
                         class="h-11 w-16 px-1.5 border border-gray-300 rounded-lg text-sm text-center font-semibold focus:outline-none focus:ring-1 focus:ring-indigo-500" />
-                      <button type="button" (click)="incrementQty($index)" [attr.aria-label]="'Aumentar cantidad de ' + row.name"
-                        class="w-11 h-11 shrink-0 border border-gray-300 rounded-lg grid place-items-center hover:bg-gray-50">
-                        <app-mi-icon name="add" [size]="16" />
-                      </button>
+                      <app-button variant="secondary" size="sm" icon="add" [ariaLabel]="'Aumentar cantidad de ' + row.name" (clicked)="incrementQty($index)" />
                     </div>
                   </td>
                   <td class="px-4 py-3.5 text-right font-bold tabular-nums whitespace-nowrap">
                     {{ (row.quantity * row.unit_cost) | number:'1.2-2' }}
                   </td>
                   <td class="px-2 py-2 text-right">
-                    <button type="button" (click)="removeRow($index)" [attr.aria-label]="'Quitar ' + row.name" title="Quitar"
-                      class="w-11 h-11 rounded-lg text-gray-400 hover:text-red-600 hover:bg-red-50 inline-grid place-items-center">
-                      <app-mi-icon name="delete" [size]="18" />
-                    </button>
+                    <app-button variant="ghost" size="sm" icon="delete" [ariaLabel]="'Quitar ' + row.name" (clicked)="removeRow($index)" />
                   </td>
                 </tr>
               }
@@ -235,22 +225,18 @@ interface SearchableProduct {
             </div>
           </div>
           <div class="flex gap-2.5 flex-wrap justify-end">
-            <button type="button" (click)="cancel()"
-              class="h-12 px-5 rounded-lg border border-gray-300 text-sm font-semibold text-gray-700 hover:bg-gray-50">
+            <app-button variant="secondary" (clicked)="cancel()">
               Cancelar
-            </button>
-            <button type="button" (click)="saveDraft()" [disabled]="service.isSubmitting()"
-              class="h-12 px-5 rounded-lg border border-gray-300 text-sm font-semibold text-gray-700 hover:bg-gray-50 disabled:opacity-50">
+            </app-button>
+            <app-button variant="secondary" [loading]="service.isSubmitting()" (clicked)="saveDraft()">
               {{ service.isSubmitting() ? 'Guardando…' : 'Guardar borrador' }}
-            </button>
-            <button type="button" (click)="createOrder()" [disabled]="service.isSubmitting()"
-              class="h-12 px-5 rounded-lg border border-gray-300 text-sm font-semibold text-gray-700 hover:bg-gray-50 disabled:opacity-50">
+            </app-button>
+            <app-button variant="secondary" [loading]="service.isSubmitting()" (clicked)="createOrder()">
               {{ service.isSubmitting() ? 'Guardando…' : 'Crear orden de compra' }}
-            </button>
-            <button type="button" (click)="registerPurchase()" [disabled]="service.isSubmitting()"
-              class="h-12 px-6 rounded-lg bg-indigo-600 text-white text-sm font-semibold hover:bg-indigo-700 disabled:opacity-50">
+            </app-button>
+            <app-button variant="primary" [loading]="service.isSubmitting()" (clicked)="registerPurchase()">
               {{ service.isSubmitting() ? 'Registrando…' : 'Registrar compra' }}
-            </button>
+            </app-button>
           </div>
         </div>
       </div>
