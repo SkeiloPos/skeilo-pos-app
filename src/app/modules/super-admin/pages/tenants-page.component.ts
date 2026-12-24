@@ -4,11 +4,12 @@ import { Tenant } from '../interfaces/tenant.interface';
 import { TenantService } from '../services/tenant.service';
 import { TenantFormComponent } from '../components/tenant-form.component';
 import { TenantPlanFormComponent } from '../components/tenant-plan-form.component';
+import { ButtonComponent } from '../../../shared/atoms/button/button.component';
 
 @Component({
   selector: 'app-tenants-page',
   standalone: true,
-  imports: [TenantFormComponent, TenantPlanFormComponent, TenantDatePipe],
+  imports: [TenantFormComponent, TenantPlanFormComponent, TenantDatePipe, ButtonComponent],
   template: `
     <div class="space-y-6">
       <!-- Header -->
@@ -17,12 +18,7 @@ import { TenantPlanFormComponent } from '../components/tenant-plan-form.componen
           <h1 class="text-2xl font-bold text-gray-900">Tenants</h1>
           <p class="text-gray-500 text-sm mt-1">Gestiona los negocios de la plataforma</p>
         </div>
-        <button
-          (click)="openCreate()"
-          class="flex items-center gap-2 px-4 py-2 bg-indigo-600 text-white text-sm font-medium rounded-xl hover:bg-indigo-700 transition-colors"
-        >
-          <span>+</span> Nuevo Tenant
-        </button>
+        <app-button variant="primary" icon="add" (clicked)="openCreate()">Nuevo Tenant</app-button>
       </div>
 
       <!-- Error banner -->
@@ -46,12 +42,7 @@ import { TenantPlanFormComponent } from '../components/tenant-plan-form.componen
               <div class="text-5xl mb-4">🏢</div>
               <p class="text-gray-600 font-medium">Aún no hay tenants</p>
               <p class="text-gray-400 text-sm mt-1">Crea el primer tenant para comenzar</p>
-              <button
-                (click)="openCreate()"
-                class="mt-4 px-4 py-2 bg-indigo-600 text-white text-sm font-medium rounded-xl hover:bg-indigo-700 transition-colors"
-              >
-                Crear tenant
-              </button>
+              <app-button variant="primary" class="mt-4 block" (clicked)="openCreate()">Crear tenant</app-button>
             </div>
           } @else {
             <table class="w-full">
@@ -113,12 +104,9 @@ import { TenantPlanFormComponent } from '../components/tenant-plan-form.componen
                       </span>
                     </td>
                     <td class="px-5 py-4 text-right">
-                      <button
-                        (click)="openChangePlan(t)"
-                        class="text-sm text-indigo-600 hover:text-indigo-700 font-medium"
-                      >
+                      <app-button variant="ghost" size="sm" (clicked)="openChangePlan(t)">
                         Cambiar / renovar plan
-                      </button>
+                      </app-button>
                     </td>
                   </tr>
                 }

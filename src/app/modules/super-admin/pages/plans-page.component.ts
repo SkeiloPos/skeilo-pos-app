@@ -2,6 +2,7 @@ import { Component, OnInit, inject, signal } from '@angular/core';
 import { Plan } from '../interfaces/plan.interface';
 import { PlanService } from '../services/plan.service';
 import { PlanFormComponent } from '../components/plan-form.component';
+import { ButtonComponent } from '../../../shared/atoms/button/button.component';
 
 function limitLabel(value: number | null): string {
   return value === null ? 'Ilimitado' : String(value);
@@ -13,7 +14,7 @@ function limitLabel(value: number | null): string {
 @Component({
   selector: 'app-plans-page',
   standalone: true,
-  imports: [PlanFormComponent],
+  imports: [PlanFormComponent, ButtonComponent],
   template: `
     <div class="space-y-6">
       <div class="flex items-center justify-between">
@@ -23,12 +24,7 @@ function limitLabel(value: number | null): string {
             Límites, accesos de módulo y precios — se asignan a cada tenant desde su ficha
           </p>
         </div>
-        <button
-          (click)="openCreate()"
-          class="flex items-center gap-2 px-4 py-2 bg-indigo-600 text-white text-sm font-medium rounded-xl hover:bg-indigo-700 transition-colors"
-        >
-          <span>+</span> Nuevo plan
-        </button>
+        <app-button variant="primary" icon="add" (clicked)="openCreate()">Nuevo plan</app-button>
       </div>
 
       @if (planService.error() && !showForm()) {
@@ -47,12 +43,7 @@ function limitLabel(value: number | null): string {
             <div class="flex flex-col items-center justify-center py-16 text-center px-4">
               <div class="text-5xl mb-4">📦</div>
               <p class="text-gray-600 font-medium">Aún no hay planes creados</p>
-              <button
-                (click)="openCreate()"
-                class="mt-4 px-4 py-2 bg-indigo-600 text-white text-sm font-medium rounded-xl hover:bg-indigo-700 transition-colors"
-              >
-                Crear el primero
-              </button>
+              <app-button variant="primary" class="mt-4 block" (clicked)="openCreate()">Crear el primero</app-button>
             </div>
           } @else {
             <table class="w-full">
@@ -85,9 +76,7 @@ function limitLabel(value: number | null): string {
                       <span class="text-sm text-gray-500">{{ p.precio_mensual ?? '—' }}</span>
                     </td>
                     <td class="px-5 py-4 text-right">
-                      <button (click)="openEdit(p)" class="text-sm text-indigo-600 hover:text-indigo-700 font-medium">
-                        Editar
-                      </button>
+                      <app-button variant="ghost" size="sm" (clicked)="openEdit(p)">Editar</app-button>
                     </td>
                   </tr>
                 }
