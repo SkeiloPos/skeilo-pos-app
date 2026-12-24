@@ -61,4 +61,11 @@ describe('ButtonComponent (HU-006a)', () => {
     fixture.detectChanges();
     expect(boton(fixture).className).toContain('bg-[var(--color-error)]');
   });
+
+  it('variant="success" se ve en verde (acciones positivas, p. ej. "Marcar disponible"/"Activar")', () => {
+    const fixture = crear();
+    fixture.componentRef.setInput('variant', 'success');
+    fixture.detectChanges();
+    expect(boton(fixture).className).toContain('bg-green-600');
+  });
 });
