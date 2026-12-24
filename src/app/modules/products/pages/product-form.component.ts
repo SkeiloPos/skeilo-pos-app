@@ -140,7 +140,7 @@ interface SlotBreakdown {
               @if (pendingImage()) {
                 <div class="flex items-center gap-2">
                   <p class="text-[11px] text-gray-400">Se subirá al guardar</p>
-                  <button type="button" (click)="clearPendingImage()" class="text-[11px] text-red-600 hover:text-red-700">Cancelar imagen</button>
+                  <app-button variant="ghost" size="sm" (clicked)="clearPendingImage()">Cancelar imagen</app-button>
                 </div>
               }
             </div>
@@ -345,8 +345,8 @@ interface SlotBreakdown {
                           <app-input type="number" size="sm" class="w-24 text-right" [ngModel]="line.quantity.toString()"
                             (ngModelChange)="setRecipeField(av.localId, $index, 'quantity', +$event)" placeholder="Cant." />
                           <span class="w-12 text-xs text-gray-400">{{ unitAbbr(line.inventory_item_id) }}</span>
-                          <button type="button" (click)="removeRecipeLine(av.localId, $index)"
-                            class="px-2 py-1.5 text-xs font-medium text-gray-500 bg-gray-100 hover:bg-gray-200 rounded-lg"><app-mi-icon name="close" ariaLabel="Quitar" [size]="14" /></button>
+                          <app-button variant="ghost" size="sm" icon="close" ariaLabel="Quitar"
+                            (clicked)="removeRecipeLine(av.localId, $index)"></app-button>
                         </div>
                       }
                       <app-button variant="ghost" size="sm" (clicked)="addRecipeLine(av.localId)">+ Agregar insumo</app-button>
@@ -403,8 +403,8 @@ interface SlotBreakdown {
                     <app-searchable-select [ngModel]="g.option_group_id"
                       (ngModelChange)="setGroupField(av.localId, $index, 'option_group_id', $event)"
                       [options]="groupOptionsFor(av.localId, $index)" placeholder="Grupo…" class="flex-1 min-w-40" />
-                    <button type="button" (click)="removeGroup(av.localId, $index)"
-                      class="px-2 py-1.5 text-xs font-medium text-gray-500 bg-gray-100 hover:bg-gray-200 rounded-lg"><app-mi-icon name="close" ariaLabel="Quitar" [size]="14" /></button>
+                    <app-button variant="ghost" size="sm" icon="close" ariaLabel="Quitar"
+                      (clicked)="removeGroup(av.localId, $index)"></app-button>
                   </div>
 
                   <div class="flex flex-wrap items-center gap-x-3 gap-y-2 mt-2 text-sm">
@@ -452,10 +452,9 @@ interface SlotBreakdown {
                       </div>
 
                       @if (bd.rows.length > 0) {
-                        <button type="button" (click)="toggleGroupDetail(av.localId, $index)"
-                          class="mt-1 text-xs font-medium text-gray-500 hover:text-gray-700">
+                        <app-button variant="ghost" size="sm" class="mt-1" (clicked)="toggleGroupDetail(av.localId, $index)">
                           {{ isGroupOpen(av.localId, $index) ? 'Ocultar detalle ▴' : 'Ver detalle (' + bd.rows.length + ') ▾' }}
-                        </button>
+                        </app-button>
 
                         @if (isGroupOpen(av.localId, $index)) {
                           <div class="mt-2 rounded-lg bg-white border border-gray-100 overflow-hidden">
@@ -520,10 +519,8 @@ interface SlotBreakdown {
               @for (toppingId of draft().topping_ids; track toppingId) {
                 <div class="flex items-center gap-2">
                   <span class="flex-1 px-3 py-2.5 border border-gray-200 rounded-xl text-sm bg-gray-50 text-gray-700">{{ toppingLabel(toppingId) }}</span>
-                  <button type="button" (click)="removeTopping(toppingId)" aria-label="Quitar adición"
-                    class="w-10 h-10 rounded-xl text-gray-500 hover:bg-red-50 hover:text-red-600 flex items-center justify-center">
-                    <app-mi-icon name="delete" [size]="18" />
-                  </button>
+                  <app-button variant="ghost" icon="delete" ariaLabel="Quitar adición"
+                    (clicked)="removeTopping(toppingId)"></app-button>
                 </div>
               }
               <app-searchable-select [ngModel]="toppingPickerValue()"

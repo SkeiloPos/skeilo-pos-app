@@ -340,61 +340,31 @@ const AVAILABILITY_FILTER_OPTIONS: SelectOption[] = [
                       </td>
                       <td class="px-5 py-4" (click)="$event.stopPropagation()">
                         <div class="flex items-center justify-end gap-2">
-                          <button
-                            (click)="onToggleAvailable(product)"
+                          <app-button
+                            [variant]="product.available ? 'danger' : 'secondary'"
+                            size="sm"
                             [disabled]="!product.active"
-                            [title]="
+                            [icon]="product.available ? 'check_circle' : 'block'"
+                            [ariaLabel]="
                               !product.active
                                 ? 'Un producto inactivo no se puede marcar como agotado'
                                 : product.available
                                   ? 'Marcar agotado'
                                   : 'Marcar disponible'
                             "
-                            class="p-2 rounded-lg transition-colors disabled:opacity-30 disabled:cursor-not-allowed"
-                            [class]="
-                              product.available
-                                ? 'text-gray-400 hover:text-red-600 hover:bg-red-50'
-                                : 'text-amber-500 hover:text-emerald-600 hover:bg-emerald-50'
-                            "
-                          >
-                            <app-mi-icon
-                              [name]="product.available ? 'check_circle' : 'block'"
-                              [ariaLabel]="product.available ? 'Marcar agotado' : 'Marcar disponible'"
-                              [size]="18"
-                            />
-                          </button>
+                            (clicked)="onToggleAvailable(product)"
+                          ></app-button>
                           @if (isAdmin()) {
-                            <button
-                              (click)="openEdit(product)"
-                              title="Editar"
-                              class="p-2 text-gray-400 hover:text-indigo-600 hover:bg-indigo-50 rounded-lg transition-colors"
-                            >
-                              <app-mi-icon name="edit" ariaLabel="Editar" [size]="18" />
-                            </button>
-                            <button
-                              (click)="onToggle(product)"
-                              [title]="product.active ? 'Desactivar' : 'Activar'"
-                              class="p-2 rounded-lg transition-colors"
-                              [class]="
-                                product.active
-                                  ? 'text-red-600 hover:text-red-700 hover:bg-red-50'
-                                  : 'text-green-600 hover:text-green-700 hover:bg-green-50'
-                              "
-                            >
-                              <app-mi-icon
-                                name="circle"
-                                [ariaLabel]="product.active ? 'Desactivar' : 'Activar'"
-                                [size]="14"
-                              />
-                            </button>
+                            <app-button variant="ghost" size="sm" icon="edit" ariaLabel="Editar" (clicked)="openEdit(product)"></app-button>
+                            <app-button
+                              [variant]="product.active ? 'danger' : 'secondary'"
+                              size="sm"
+                              icon="circle"
+                              [ariaLabel]="product.active ? 'Desactivar' : 'Activar'"
+                              (clicked)="onToggle(product)"
+                            ></app-button>
                           } @else {
-                            <button
-                              (click)="onRowClick(product)"
-                              title="Ver detalle"
-                              class="p-2 text-gray-400 hover:text-indigo-600 hover:bg-indigo-50 rounded-lg transition-colors"
-                            >
-                              <app-mi-icon name="eye" ariaLabel="Ver detalle" [size]="18" />
-                            </button>
+                            <app-button variant="ghost" size="sm" icon="eye" ariaLabel="Ver detalle" (clicked)="onRowClick(product)"></app-button>
                           }
                         </div>
                       </td>
