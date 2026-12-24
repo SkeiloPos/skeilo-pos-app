@@ -6,6 +6,7 @@ import { effectivePrice } from '../../promotions/services/promotion-pricing.util
 import { IconLucideComponent } from '../../../shared/atoms/icon-lucide/icon-lucide.component';
 import { isProductSoldOut } from '../../../core/availability/availability.util';
 import { LiveStatusIndicatorComponent } from '../../../core/availability/live-status-indicator.component';
+import { ButtonComponent } from '../../../shared/atoms/button/button.component';
 
 /**
  * Catálogo del "+ Agregar producto": buscador por nombre + categorías + grid de
@@ -22,7 +23,7 @@ import { LiveStatusIndicatorComponent } from '../../../core/availability/live-st
 @Component({
   selector: 'app-pos-catalog-drawer',
   standalone: true,
-  imports: [DecimalPipe, ProductSelectComponent, IconLucideComponent, LiveStatusIndicatorComponent],
+  imports: [DecimalPipe, ProductSelectComponent, IconLucideComponent, LiveStatusIndicatorComponent, ButtonComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="flex-1 flex flex-col min-h-0">
@@ -31,14 +32,9 @@ import { LiveStatusIndicatorComponent } from '../../../core/availability/live-st
           <h3 style="font-family:Sora,ui-sans-serif,system-ui,sans-serif;font-size:16px;font-weight:700;color:var(--terminal-color-text-primary)">Catálogo de productos</h3>
           <app-live-status-indicator />
         </div>
-        <button
-          (click)="store.closeCatalog()"
-          class="h-9 px-3 text-[13px] font-semibold border rounded-[8px] flex items-center gap-1.5 transition-colors"
-          style="border-color:var(--terminal-color-border-strong);color:var(--terminal-color-text-secondary);background:var(--terminal-color-surface)"
-        >
-          <app-lucide-icon name="arrow-left" [size]="14" />
+        <app-button variant="secondary" size="sm" icon="arrow_back" (clicked)="store.closeCatalog()">
           Volver a la lista
-        </button>
+        </app-button>
       </div>
 
       <div class="px-4 py-3 border-b shrink-0 space-y-2" style="border-color:var(--terminal-color-border)">
