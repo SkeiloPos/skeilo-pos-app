@@ -20,11 +20,12 @@ import { OptionGroupService } from '../services/option-group.service';
 import { OptionGroupFormComponent } from '../components/option-group-form.component';
 import { OptionFormComponent } from '../components/option-form.component';
 import { IconMiComponent } from '../../../shared/atoms/icon-mi/icon-mi.component';
+import { DataTableComponent } from '../../../shared/organisms/data-table/data-table.component';
 
 @Component({
   selector: 'app-option-groups-page',
   standalone: true,
-  imports: [DecimalPipe, OptionGroupFormComponent, OptionFormComponent, IconMiComponent],
+  imports: [DecimalPipe, OptionGroupFormComponent, OptionFormComponent, IconMiComponent, DataTableComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="ajustes-theme flex flex-col gap-5 pt-1">
@@ -124,44 +125,39 @@ import { IconMiComponent } from '../../../shared/atoms/icon-mi/icon-mi.component
               @if (gm.options.length === 0) {
                 <p class="aj-muted text-center py-8">Este grupo aún no tiene opciones.</p>
               } @else {
-                <div class="overflow-x-auto">
-                  <table class="w-full" style="min-width: 520px; border-collapse: collapse">
-                    <caption class="sr-only">Opciones de {{ gm.name }}</caption>
-                    <thead>
-                      <tr>
-                        <th scope="col" class="aj-th">OPCIÓN</th>
-                        <th scope="col" class="aj-th">INSUMO</th>
-                        <th scope="col" class="aj-th" style="text-align: right">PRECIO EXTRA</th>
-                        <th scope="col" class="aj-th" style="text-align: right">ACCIONES</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      @for (o of gm.options; track o.id) {
-                        <tr [class.opacity-50]="!o.active">
-                          <th scope="row" class="aj-td text-left font-semibold">{{ o.name }}</th>
-                          <td class="aj-td">
-                            @if (consumeLabel(o); as label) {
-                              <span class="text-sm" style="color: var(--aj-color-text-secondary)">{{ label }}</span>
-                            } @else {
-                              <span class="text-sm" style="color: var(--aj-color-warning)">Sin insumo</span>
-                            }
-                          </td>
-                          <td class="aj-td text-right" style="color: var(--aj-color-text-secondary)">
-                            @if (o.extra_price > 0) { {{ o.extra_price | number:'1.2-2' }} } @else { — }
-                          </td>
-                          <td class="aj-td text-right whitespace-nowrap">
-                            <button (click)="openEditOption(gm, o)" class="aj-icon-btn" title="Editar opción {{ o.name }}" [attr.aria-label]="'Editar opción ' + o.name">
-                              <app-mi-icon name="pencil" [size]="18" />
-                            </button>
-                            <button (click)="toggleOption(o)" class="aj-icon-btn" [title]="o.active ? 'Desactivar opción ' + o.name : 'Reactivar opción ' + o.name">
-                              <app-mi-icon [name]="o.active ? 'block' : 'autorenew'" [size]="18" />
-                            </button>
-                          </td>
-                        </tr>
-                      }
-                    </tbody>
-                  </table>
-                </div>
+                <app-data-table [card]="false" [value]="gm.options" [tableStyle]="{ 'min-width': '520px' }">
+                  <ng-template #header>
+                    <tr>
+                      <th scope="col" class="aj-th">OPCIÓN</th>
+                      <th scope="col" class="aj-th">INSUMO</th>
+                      <th scope="col" class="aj-th" style="text-align: right">PRECIO EXTRA</th>
+                      <th scope="col" class="aj-th" style="text-align: right">ACCIONES</th>
+                    </tr>
+                  </ng-template>
+                  <ng-template #body let-o>
+                    <tr [class.opacity-50]="!o.active">
+                      <th scope="row" class="aj-td text-left font-semibold">{{ o.name }}</th>
+                      <td class="aj-td">
+                        @if (consumeLabel(o); as label) {
+                          <span class="text-sm" style="color: var(--aj-color-text-secondary)">{{ label }}</span>
+                        } @else {
+                          <span class="text-sm" style="color: var(--aj-color-warning)">Sin insumo</span>
+                        }
+                      </td>
+                      <td class="aj-td text-right" style="color: var(--aj-color-text-secondary)">
+                        @if (o.extra_price > 0) { {{ o.extra_price | number:'1.2-2' }} } @else { — }
+                      </td>
+                      <td class="aj-td text-right whitespace-nowrap">
+                        <button (click)="openEditOption(gm, o)" class="aj-icon-btn" title="Editar opción {{ o.name }}" [attr.aria-label]="'Editar opción ' + o.name">
+                          <app-mi-icon name="pencil" [size]="18" />
+                        </button>
+                        <button (click)="toggleOption(o)" class="aj-icon-btn" [title]="o.active ? 'Desactivar opción ' + o.name : 'Reactivar opción ' + o.name">
+                          <app-mi-icon [name]="o.active ? 'block' : 'autorenew'" [size]="18" />
+                        </button>
+                      </td>
+                    </tr>
+                  </ng-template>
+                </app-data-table>
               }
             </section>
           }
