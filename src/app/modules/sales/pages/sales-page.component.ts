@@ -7,6 +7,7 @@ import { TenantInfoService } from '../../../core/tenant/tenant-info.service';
 import { PrinterSettingsStore } from '../../../core/printing/printer-settings.store';
 import { PaginationBarComponent } from '../../../shared/molecules/pagination/pagination-bar.component';
 import { TenantDatePipe } from '../../../shared/pipes/tenant-date.pipe';
+import { ButtonComponent } from '../../../shared/atoms/button/button.component';
 import {
   buildReceiptHtml,
   formatInvoice,
@@ -30,7 +31,7 @@ const STATUS_CHIP_CLASSES: Record<SaleStatus, string> = {
 @Component({
   selector: 'app-sales-page',
   standalone: true,
-  imports: [DecimalPipe, FormsModule, PaginationBarComponent, TenantDatePipe],
+  imports: [DecimalPipe, FormsModule, PaginationBarComponent, TenantDatePipe, ButtonComponent],
   template: `
     <div class="space-y-6">
       <div class="flex items-center justify-between">
@@ -38,12 +39,7 @@ const STATUS_CHIP_CLASSES: Record<SaleStatus, string> = {
           <h1 class="text-2xl font-bold text-gray-900">Ventas</h1>
           <p class="text-gray-500 text-sm mt-1">Historial de ventas emitidas</p>
         </div>
-        <button
-          (click)="svc.list()"
-          class="px-4 py-2 border border-gray-200 text-gray-600 text-sm font-medium rounded-xl hover:bg-gray-50 transition-colors"
-        >
-          ↻ Actualizar
-        </button>
+        <app-button variant="secondary" icon="autorenew" (clicked)="svc.list()">Actualizar</app-button>
       </div>
 
       <!-- Filtros -->
@@ -115,10 +111,7 @@ const STATUS_CHIP_CLASSES: Record<SaleStatus, string> = {
                     </td>
                     <td class="px-4 py-3 text-right font-semibold text-gray-900">$ {{ +s.total | number: '1.2-2' }}</td>
                     <td class="px-4 py-3 text-right">
-                      <button (click)="selected.set(s)"
-                        class="px-2 py-1 text-xs font-medium text-indigo-700 bg-indigo-50 hover:bg-indigo-100 rounded-lg transition-colors">
-                        Ver
-                      </button>
+                      <app-button variant="ghost" size="sm" (clicked)="selected.set(s)">Ver</app-button>
                     </td>
                   </tr>
                 }
@@ -142,13 +135,8 @@ const STATUS_CHIP_CLASSES: Record<SaleStatus, string> = {
           <div class="flex items-center justify-between gap-3 px-6 py-4 border-b border-gray-100">
             <h2 class="text-lg font-semibold text-gray-900">{{ docLabel(r) }}</h2>
             <div class="flex items-center gap-2 shrink-0">
-              <button
-                (click)="print(r)"
-                class="px-3 py-1.5 border border-gray-200 rounded-lg text-sm font-medium text-gray-700 hover:bg-gray-50"
-              >
-                🧾 Imprimir
-              </button>
-              <button (click)="selected.set(null)" class="text-gray-400 hover:text-gray-600">✕</button>
+              <app-button variant="secondary" size="sm" icon="print" (clicked)="print(r)">Imprimir</app-button>
+              <app-button variant="ghost" size="sm" icon="close" ariaLabel="Cerrar" (clicked)="selected.set(null)"></app-button>
             </div>
           </div>
           <div class="px-6 py-4 space-y-3 text-sm">

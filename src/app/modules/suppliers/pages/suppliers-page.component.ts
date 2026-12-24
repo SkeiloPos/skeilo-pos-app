@@ -11,14 +11,14 @@ import { Router } from '@angular/router';
 import { Supplier } from '../interfaces/supplier.interface';
 import { SuppliersService } from '../services/suppliers.service';
 import { SupplierFormComponent } from '../components/supplier-form.component';
-import { IconMiComponent } from '../../../shared/atoms/icon-mi/icon-mi.component';
+import { ButtonComponent } from '../../../shared/atoms/button/button.component';
 
 type ActiveFilter = '' | 'active' | 'inactive';
 
 @Component({
   selector: 'app-suppliers-page',
   standalone: true,
-  imports: [FormsModule, SupplierFormComponent, IconMiComponent],
+  imports: [FormsModule, SupplierFormComponent, ButtonComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="space-y-6">
@@ -28,11 +28,7 @@ type ActiveFilter = '' | 'active' | 'inactive';
           <h1 class="text-xl font-bold text-gray-900">Proveedores</h1>
           <p class="text-sm text-gray-500 mt-0.5">Directorio de proveedores para compras de insumos</p>
         </div>
-        <button (click)="openCreate()"
-          class="flex items-center gap-2 px-4 py-2 bg-indigo-600 text-white text-sm font-semibold rounded-xl hover:bg-indigo-700 transition-colors">
-          <app-mi-icon name="add" [size]="16" />
-          Nuevo proveedor
-        </button>
+        <app-button variant="primary" icon="add" (clicked)="openCreate()">Nuevo proveedor</app-button>
       </div>
 
       <!-- Filters -->
@@ -94,22 +90,16 @@ type ActiveFilter = '' | 'active' | 'inactive';
                     <td class="px-4 py-3">
                       <div class="flex items-center justify-end gap-1">
                         @if (!s.is_system) {
-                          <button (click)="openItems(s)" title="Insumos que vende"
-                            class="px-2 py-1 text-xs font-medium text-purple-700 bg-purple-50 hover:bg-purple-100 rounded-lg transition-colors">
-                            Insumos
-                          </button>
+                          <app-button variant="ghost" size="sm" (clicked)="openItems(s)">Insumos</app-button>
                         }
-                        <button (click)="openEdit(s)"
-                          class="px-2 py-1 text-xs font-medium text-indigo-700 bg-indigo-50 hover:bg-indigo-100 rounded-lg transition-colors">
-                          Editar
-                        </button>
-                        <button (click)="service.toggleActive(s.id, s.active)"
-                          class="px-2 py-1 text-xs font-medium rounded-lg transition-colors"
-                          [class]="s.active
-                            ? 'text-gray-600 bg-gray-100 hover:bg-gray-200'
-                            : 'text-green-700 bg-green-50 hover:bg-green-100'">
+                        <app-button variant="ghost" size="sm" (clicked)="openEdit(s)">Editar</app-button>
+                        <app-button
+                          [variant]="s.active ? 'danger' : 'secondary'"
+                          size="sm"
+                          (clicked)="service.toggleActive(s.id, s.active)"
+                        >
                           {{ s.active ? 'Desactivar' : 'Activar' }}
-                        </button>
+                        </app-button>
                       </div>
                     </td>
                   </tr>

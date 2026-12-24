@@ -6,6 +6,7 @@ import { UserListFilters, UserListItem, UserStatus } from '../interfaces/admin-u
 import { SuperAdminUsersService } from '../services/super-admin-users.service';
 import { PlanService } from '../services/plan.service';
 import { displayName, initialOf } from '../../../shared/person-display';
+import { ButtonComponent } from '../../../shared/atoms/button/button.component';
 
 const STATUS_LABELS: Record<UserStatus, string> = {
   active: 'Activo',
@@ -51,7 +52,7 @@ const EMPTY_FILTER_FORM: FilterFormState = {
 @Component({
   selector: 'app-super-admin-users-page',
   standalone: true,
-  imports: [FormsModule, DatePipe],
+  imports: [FormsModule, DatePipe, ButtonComponent],
   template: `
     <div class="space-y-6">
       <div class="flex items-center justify-between">
@@ -137,24 +138,14 @@ const EMPTY_FILTER_FORM: FilterFormState = {
           class="px-4 py-2 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-400"
         />
         @if (hasActiveFilters()) {
-          <button
-            (click)="onClearFilters()"
-            class="px-4 py-2 text-sm font-medium text-indigo-600 hover:text-indigo-700"
-          >
-            Limpiar filtros
-          </button>
+          <app-button variant="ghost" (clicked)="onClearFilters()">Limpiar filtros</app-button>
         }
       </div>
 
       @if (usersService.listHasError()) {
         <div class="bg-red-50 border border-red-200 rounded-xl px-4 py-3 text-sm text-red-700 flex items-center justify-between">
           <span>No se pudo cargar el listado de usuarios.</span>
-          <button
-            (click)="usersService.retryList()"
-            class="px-3 py-1.5 bg-red-600 text-white text-xs font-medium rounded-lg hover:bg-red-700"
-          >
-            Reintentar
-          </button>
+          <app-button variant="danger" size="sm" (clicked)="usersService.retryList()">Reintentar</app-button>
         </div>
       } @else if (usersService.isListInitialLoading()) {
         <div class="flex justify-center py-12">
@@ -277,22 +268,24 @@ const EMPTY_FILTER_FORM: FilterFormState = {
                 Página {{ usersService.page() }} de {{ usersService.listTotalPages() }} ({{ usersService.listTotal() }} usuarios)
               </span>
               <div class="flex gap-2">
-                <button
+                <app-button
                   data-testid="prev-page"
+                  variant="secondary"
+                  size="sm"
                   [disabled]="usersService.page() <= 1"
-                  (click)="usersService.setPage(usersService.page() - 1)"
-                  class="px-3 py-1.5 text-sm border border-gray-200 rounded-lg disabled:opacity-40"
+                  (clicked)="usersService.setPage(usersService.page() - 1)"
                 >
                   Anterior
-                </button>
-                <button
+                </app-button>
+                <app-button
                   data-testid="next-page"
+                  variant="secondary"
+                  size="sm"
                   [disabled]="usersService.page() >= usersService.listTotalPages()"
-                  (click)="usersService.setPage(usersService.page() + 1)"
-                  class="px-3 py-1.5 text-sm border border-gray-200 rounded-lg disabled:opacity-40"
+                  (clicked)="usersService.setPage(usersService.page() + 1)"
                 >
                   Siguiente
-                </button>
+                </app-button>
               </div>
             </div>
           }

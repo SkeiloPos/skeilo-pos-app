@@ -2,6 +2,7 @@ import { Component, OnInit, inject, signal } from '@angular/core';
 import { PaymentMethodCatalogEntry } from '../interfaces/payment-method-catalog.interface';
 import { PaymentMethodCatalogService } from '../services/payment-method-catalog.service';
 import { PaymentMethodCatalogFormComponent } from '../components/payment-method-catalog-form.component';
+import { ButtonComponent } from '../../../shared/atoms/button/button.component';
 
 const TYPE_LABEL: Record<string, string> = {
   cash: 'Efectivo',
@@ -15,7 +16,7 @@ const TYPE_LABEL: Record<string, string> = {
 @Component({
   selector: 'app-payment-method-catalog-page',
   standalone: true,
-  imports: [PaymentMethodCatalogFormComponent],
+  imports: [PaymentMethodCatalogFormComponent, ButtonComponent],
   template: `
     <div class="space-y-6">
       <div class="flex items-center justify-between">
@@ -25,12 +26,7 @@ const TYPE_LABEL: Record<string, string> = {
             Catálogo de la plataforma — los tenants solo pueden activar métodos de esta lista
           </p>
         </div>
-        <button
-          (click)="openCreate()"
-          class="flex items-center gap-2 px-4 py-2 bg-indigo-600 text-white text-sm font-medium rounded-xl hover:bg-indigo-700 transition-colors"
-        >
-          <span>+</span> Nuevo método
-        </button>
+        <app-button variant="primary" icon="add" (clicked)="openCreate()">Nuevo método</app-button>
       </div>
 
       @if (catalogService.error() && !showForm()) {
@@ -51,12 +47,7 @@ const TYPE_LABEL: Record<string, string> = {
             <div class="flex flex-col items-center justify-center py-16 text-center px-4">
               <div class="text-5xl mb-4">💳</div>
               <p class="text-gray-600 font-medium">Aún no hay métodos de pago en el catálogo</p>
-              <button
-                (click)="openCreate()"
-                class="mt-4 px-4 py-2 bg-indigo-600 text-white text-sm font-medium rounded-xl hover:bg-indigo-700 transition-colors"
-              >
-                Crear el primero
-              </button>
+              <app-button variant="primary" class="mt-4 block" (clicked)="openCreate()">Crear el primero</app-button>
             </div>
           } @else {
             <table class="w-full">
@@ -103,22 +94,14 @@ const TYPE_LABEL: Record<string, string> = {
                       </span>
                     </td>
                     <td class="px-5 py-4 text-right space-x-3">
-                      <button
-                        (click)="openEdit(e)"
-                        class="text-sm text-indigo-600 hover:text-indigo-700 font-medium"
-                      >
-                        Editar
-                      </button>
-                      <button
-                        (click)="toggleActive(e)"
-                        class="text-sm font-medium"
-                        [class.text-red-600]="e.active"
-                        [class.hover:text-red-700]="e.active"
-                        [class.text-green-600]="!e.active"
-                        [class.hover:text-green-700]="!e.active"
+                      <app-button variant="ghost" size="sm" (clicked)="openEdit(e)">Editar</app-button>
+                      <app-button
+                        [variant]="e.active ? 'danger' : 'secondary'"
+                        size="sm"
+                        (clicked)="toggleActive(e)"
                       >
                         {{ e.active ? 'Desactivar' : 'Activar' }}
-                      </button>
+                      </app-button>
                     </td>
                   </tr>
                 }
