@@ -37,6 +37,7 @@ import { PaginationBarComponent } from '../../../shared/molecules/pagination/pag
 import { TenantDatePipe } from '../../../shared/pipes/tenant-date.pipe';
 import { PlanSummaryService } from '../../plan/services/plan-summary.service';
 import { IconMiComponent } from '../../../shared/atoms/icon-mi/icon-mi.component';
+import { ButtonComponent } from '../../../shared/atoms/button/button.component';
 import { formatMoney } from '../../../shared/money';
 import { TenantInfoService } from '../../../core/tenant/tenant-info.service';
 import { businessToday } from '../../../shared/date-format.util';
@@ -58,6 +59,7 @@ type ActiveFilter = '' | 'active' | 'inactive';
     SearchableSelectComponent,
     PaginationBarComponent,
     IconMiComponent,
+    ButtonComponent,
     CdkConnectedOverlay,
     CdkOverlayOrigin,
   ],
@@ -72,22 +74,14 @@ type ActiveFilter = '' | 'active' | 'inactive';
         </div>
         <div class="flex gap-2">
           @if (tab() === 'items') {
-            <button
-              (click)="openCreate()"
-              class="flex items-center gap-2 px-4 py-2 bg-indigo-600 text-white text-sm font-semibold rounded-xl hover:bg-indigo-700 transition-colors"
-            >
-              <app-mi-icon name="add" [size]="16" />
+            <app-button variant="primary" icon="add" (clicked)="openCreate()">
               Nuevo insumo
-            </button>
+            </app-button>
           }
           @if (tab() === 'purchases') {
-            <button
-              (click)="goToNewPurchase()"
-              class="flex items-center gap-2 px-4 py-2 bg-indigo-600 text-white text-sm font-semibold rounded-xl hover:bg-indigo-700 transition-colors"
-            >
-              <app-mi-icon name="add" [size]="16" />
+            <app-button variant="primary" icon="add" (clicked)="goToNewPurchase()">
               Nueva compra
-            </button>
+            </app-button>
           }
         </div>
       </div>
@@ -156,14 +150,9 @@ type ActiveFilter = '' | 'active' | 'inactive';
                la tarjeta de bajo mínimo que ya resume lo mismo -- oculto cuando no hay ningún
                insumo bajo mínimo (nada que comprar). -->
           @if (service.lowStockItems().length > 0) {
-            <button
-              type="button"
-              (click)="goToSuggestedPurchase()"
-              class="h-[72px] px-4 rounded-xl border border-indigo-200 bg-indigo-50 text-indigo-700 font-semibold text-sm hover:bg-indigo-100 transition-colors flex items-center gap-2"
-            >
-              <app-mi-icon name="shopping_cart" [size]="18" />
+            <app-button variant="secondary" icon="shopping_cart" class="h-[72px]" (clicked)="goToSuggestedPurchase()">
               Compra sugerida
-            </button>
+            </app-button>
           }
         </div>
 
@@ -227,16 +216,16 @@ type ActiveFilter = '' | 'active' | 'inactive';
                 class="w-48"
               />
               <div class="relative">
-                <button
+                <app-button
                   #exportButtonOrigin="cdkOverlayOrigin"
                   cdkOverlayOrigin
-                  type="button"
-                  (click)="toggleExportFilters($event)"
-                  class="flex items-center gap-2 px-3 py-2 border border-gray-300 bg-white hover:bg-slate-50 text-slate-700 font-medium rounded-lg text-sm transition-colors"
+                  variant="secondary"
+                  size="sm"
+                  icon="download"
+                  (clicked)="toggleExportFilters($event)"
                 >
-                  <app-mi-icon name="download" [size]="16" />
                   Exportar Inventario
-                </button>
+                </app-button>
                 <ng-template
                   cdkConnectedOverlay
                   [cdkConnectedOverlayOrigin]="exportButtonOrigin"
@@ -266,24 +255,15 @@ type ActiveFilter = '' | 'active' | 'inactive';
                       <option value="raw_material">Materia prima</option>
                       <option value="packaged">Empacado</option>
                     </select>
-                    <button
-                      type="button"
-                      (click)="exportInventory()"
-                      class="w-full flex items-center justify-center gap-2 px-3 py-2 bg-[#4a3aff] hover:bg-[#3c2fe0] text-white font-medium rounded-lg text-sm transition-colors"
-                    >
+                    <app-button variant="primary" size="sm" class="block" [fullWidth]="true" (clicked)="exportInventory()">
                       Exportar
-                    </button>
+                    </app-button>
                   </div>
                 </ng-template>
               </div>
-              <button
-                type="button"
-                (click)="showImportModal.set(true)"
-                class="flex items-center gap-2 px-3 py-2 border border-gray-300 bg-white hover:bg-slate-50 text-slate-700 font-medium rounded-lg text-sm transition-colors"
-              >
-                <app-mi-icon name="upload" [size]="16" />
+              <app-button variant="secondary" size="sm" icon="upload" (clicked)="showImportModal.set(true)">
                 Importar Excel
-              </button>
+              </app-button>
             </div>
           </div>
 
@@ -553,34 +533,22 @@ type ActiveFilter = '' | 'active' | 'inactive';
                       {{ purchaseLabel(p) }}
                     </span>
                     @if (p.status === 'draft' && p.isIncomplete) {
-                      <button
-                        type="button"
-                        (click)="reopenDraft(p)"
-                        class="px-2.5 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold"
-                      >
+                      <app-button variant="primary" size="sm" (clicked)="reopenDraft(p)">
                         Continuar
-                      </button>
+                      </app-button>
                     } @else if (p.status !== 'received') {
-                      <button
-                        type="button"
-                        (click)="openReceive(p)"
-                        class="px-2.5 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold"
-                      >
+                      <app-button variant="primary" size="sm" (clicked)="openReceive(p)">
                         Recibir
-                      </button>
+                      </app-button>
                     }
                     @if (p.status === 'draft') {
-                      <button
-                        type="button"
-                        (click)="deleteDraft(p); $event.stopPropagation()"
-                        [attr.aria-label]="
-                          'Eliminar ' + (p.isIncomplete ? 'borrador' : 'orden de compra')
-                        "
-                        title="Eliminar"
-                        class="p-1.5 rounded-lg text-gray-400 hover:text-red-600 hover:bg-red-50"
-                      >
-                        <app-mi-icon name="delete" [size]="18" />
-                      </button>
+                      <app-button
+                        variant="ghost"
+                        size="sm"
+                        icon="delete"
+                        [ariaLabel]="'Eliminar ' + (p.isIncomplete ? 'borrador' : 'orden de compra')"
+                        (clicked)="deleteDraft(p); $event.stopPropagation()"
+                      />
                     }
                     <span class="text-sm font-bold text-gray-900 w-20 text-right">{{
                       p.total | number: '1.2-2'
@@ -633,25 +601,25 @@ type ActiveFilter = '' | 'active' | 'inactive';
                   >Página {{ service.purchasesPage() }} de {{ service.purchasesTotalPages() }}</span
                 >
                 <div class="flex gap-2">
-                  <button
-                    type="button"
-                    (click)="goToPurchasesPage(service.purchasesPage() - 1)"
+                  <app-button
+                    variant="secondary"
+                    size="sm"
                     [disabled]="service.purchasesPage() <= 1 || service.isLoading()"
-                    class="px-3 py-1.5 rounded-lg border border-gray-200 disabled:opacity-40 hover:bg-gray-50 text-xs font-medium"
+                    (clicked)="goToPurchasesPage(service.purchasesPage() - 1)"
                   >
                     Anterior
-                  </button>
-                  <button
-                    type="button"
-                    (click)="goToPurchasesPage(service.purchasesPage() + 1)"
+                  </app-button>
+                  <app-button
+                    variant="secondary"
+                    size="sm"
                     [disabled]="
                       service.purchasesPage() >= service.purchasesTotalPages() ||
                       service.isLoading()
                     "
-                    class="px-3 py-1.5 rounded-lg border border-gray-200 disabled:opacity-40 hover:bg-gray-50 text-xs font-medium"
+                    (clicked)="goToPurchasesPage(service.purchasesPage() + 1)"
                   >
                     Siguiente
-                  </button>
+                  </app-button>
                 </div>
               </div>
             }
@@ -749,22 +717,22 @@ type ActiveFilter = '' | 'active' | 'inactive';
                   >Página {{ movementsPage() }} de {{ movementsTotalPages() }}</span
                 >
                 <div class="flex gap-2">
-                  <button
-                    type="button"
-                    (click)="goToMovementsPage(movementsPage() - 1)"
+                  <app-button
+                    variant="secondary"
+                    size="sm"
                     [disabled]="movementsPage() <= 1 || movementsLoading()"
-                    class="px-3 py-1.5 rounded-lg border border-gray-200 disabled:opacity-40 hover:bg-gray-50 text-xs font-medium"
+                    (clicked)="goToMovementsPage(movementsPage() - 1)"
                   >
                     Anterior
-                  </button>
-                  <button
-                    type="button"
-                    (click)="goToMovementsPage(movementsPage() + 1)"
+                  </app-button>
+                  <app-button
+                    variant="secondary"
+                    size="sm"
                     [disabled]="movementsPage() >= movementsTotalPages() || movementsLoading()"
-                    class="px-3 py-1.5 rounded-lg border border-gray-200 disabled:opacity-40 hover:bg-gray-50 text-xs font-medium"
+                    (clicked)="goToMovementsPage(movementsPage() + 1)"
                   >
                     Siguiente
-                  </button>
+                  </app-button>
                 </div>
               </div>
             }
@@ -794,13 +762,7 @@ type ActiveFilter = '' | 'active' | 'inactive';
         <div class="bg-white rounded-2xl shadow-xl w-full max-w-lg flex flex-col max-h-[90vh]">
           <div class="px-6 py-4 border-b border-gray-100 flex items-center justify-between">
             <h2 class="text-base font-bold text-gray-900">Recibir compra</h2>
-            <button
-              type="button"
-              (click)="receivePurchase.set(null)"
-              class="text-gray-400 hover:text-gray-600"
-            >
-              <app-mi-icon name="close" ariaLabel="Cerrar" [size]="20" />
-            </button>
+            <app-button variant="ghost" size="sm" icon="close" ariaLabel="Cerrar" (clicked)="receivePurchase.set(null)" />
           </div>
           <div class="p-6 space-y-3 overflow-y-auto">
             <p class="text-sm text-gray-500">
@@ -849,21 +811,12 @@ type ActiveFilter = '' | 'active' | 'inactive';
             }
           </div>
           <div class="px-6 py-4 border-t border-gray-100 flex justify-end gap-2">
-            <button
-              type="button"
-              (click)="receivePurchase.set(null)"
-              class="px-4 py-2 rounded-lg text-sm font-medium text-gray-700 hover:bg-gray-100"
-            >
+            <app-button variant="secondary" (clicked)="receivePurchase.set(null)">
               Cancelar
-            </button>
-            <button
-              type="button"
-              (click)="submitReceive(rp.id)"
-              [disabled]="service.isSubmitting()"
-              class="px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white text-sm font-semibold"
-            >
+            </app-button>
+            <app-button variant="primary" [loading]="service.isSubmitting()" (clicked)="submitReceive(rp.id)">
               {{ service.isSubmitting() ? 'Recibiendo…' : 'Confirmar recepción' }}
-            </button>
+            </app-button>
           </div>
         </div>
       </div>
