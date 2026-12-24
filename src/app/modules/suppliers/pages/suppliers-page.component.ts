@@ -12,13 +12,14 @@ import { Supplier } from '../interfaces/supplier.interface';
 import { SuppliersService } from '../services/suppliers.service';
 import { SupplierFormComponent } from '../components/supplier-form.component';
 import { ButtonComponent } from '../../../shared/atoms/button/button.component';
+import { DataTableComponent } from '../../../shared/organisms/data-table/data-table.component';
 
 type ActiveFilter = '' | 'active' | 'inactive';
 
 @Component({
   selector: 'app-suppliers-page',
   standalone: true,
-  imports: [FormsModule, SupplierFormComponent, ButtonComponent],
+  imports: [FormsModule, SupplierFormComponent, ButtonComponent, DataTableComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="space-y-6">
@@ -50,64 +51,55 @@ type ActiveFilter = '' | 'active' | 'inactive';
 
       <!-- Table -->
       <div class="bg-white rounded-xl border border-gray-100 overflow-hidden">
-        @if (service.isLoading()) {
-          <div class="flex items-center justify-center py-12">
-            <p class="text-sm text-gray-400">Cargando proveedores...</p>
-          </div>
-        } @else if (filtered().length === 0) {
-          <div class="flex flex-col items-center justify-center py-12">
-            <p class="text-sm text-gray-400">No se encontraron proveedores</p>
-          </div>
-        } @else {
-          <div class="overflow-x-auto">
-            <table class="w-full text-sm">
-              <thead>
-                <tr class="border-b border-gray-100 bg-gray-50">
-                  <th class="text-left px-4 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wide">Nombre</th>
-                  <th class="text-left px-4 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wide">NIT</th>
-                  <th class="text-left px-4 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wide">Teléfono</th>
-                  <th class="text-left px-4 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wide">Email</th>
-                  <th class="text-left px-4 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wide">Estado</th>
-                  <th class="text-right px-4 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wide">Acciones</th>
-                </tr>
-              </thead>
-              <tbody class="divide-y divide-gray-50">
-                @for (s of filtered(); track s.id) {
-                  <tr class="hover:bg-gray-50 transition-colors" [class.opacity-50]="!s.active">
-                    <td class="px-4 py-3">
-                      <p class="font-medium text-gray-900">{{ s.name }}</p>
-                    </td>
-                    <td class="px-4 py-3 text-gray-600">{{ s.tax_id || '—' }}</td>
-                    <td class="px-4 py-3 text-gray-600">{{ s.phone || '—' }}</td>
-                    <td class="px-4 py-3 text-gray-600">{{ s.email || '—' }}</td>
-                    <td class="px-4 py-3">
-                      @if (s.active) {
-                        <span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-700">Activo</span>
-                      } @else {
-                        <span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-gray-100 text-gray-500">Inactivo</span>
-                      }
-                    </td>
-                    <td class="px-4 py-3">
-                      <div class="flex items-center justify-end gap-1">
-                        @if (!s.is_system) {
-                          <app-button variant="ghost" size="sm" (clicked)="openItems(s)">Insumos</app-button>
-                        }
-                        <app-button variant="ghost" size="sm" (clicked)="openEdit(s)">Editar</app-button>
-                        <app-button
-                          [variant]="s.active ? 'danger' : 'secondary'"
-                          size="sm"
-                          (clicked)="service.toggleActive(s.id, s.active)"
-                        >
-                          {{ s.active ? 'Desactivar' : 'Activar' }}
-                        </app-button>
-                      </div>
-                    </td>
-                  </tr>
+        <app-data-table
+          [card]="false"
+          [value]="filtered()"
+          [loading]="service.isLoading()"
+          emptyTitle="No se encontraron proveedores"
+        >
+          <ng-template #header>
+            <tr class="border-b border-gray-100 bg-gray-50">
+              <th class="text-left px-4 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wide">Nombre</th>
+              <th class="text-left px-4 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wide">NIT</th>
+              <th class="text-left px-4 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wide">Teléfono</th>
+              <th class="text-left px-4 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wide">Email</th>
+              <th class="text-left px-4 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wide">Estado</th>
+              <th class="text-right px-4 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wide">Acciones</th>
+            </tr>
+          </ng-template>
+          <ng-template #body let-s>
+            <tr class="hover:bg-gray-50 transition-colors" [class.opacity-50]="!s.active">
+              <td class="px-4 py-3">
+                <p class="font-medium text-gray-900">{{ s.name }}</p>
+              </td>
+              <td class="px-4 py-3 text-gray-600">{{ s.tax_id || '—' }}</td>
+              <td class="px-4 py-3 text-gray-600">{{ s.phone || '—' }}</td>
+              <td class="px-4 py-3 text-gray-600">{{ s.email || '—' }}</td>
+              <td class="px-4 py-3">
+                @if (s.active) {
+                  <span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-700">Activo</span>
+                } @else {
+                  <span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-gray-100 text-gray-500">Inactivo</span>
                 }
-              </tbody>
-            </table>
-          </div>
-        }
+              </td>
+              <td class="px-4 py-3">
+                <div class="flex items-center justify-end gap-1">
+                  @if (!s.is_system) {
+                    <app-button variant="ghost" size="sm" (clicked)="openItems(s)">Insumos</app-button>
+                  }
+                  <app-button variant="ghost" size="sm" (clicked)="openEdit(s)">Editar</app-button>
+                  <app-button
+                    [variant]="s.active ? 'danger' : 'secondary'"
+                    size="sm"
+                    (clicked)="service.toggleActive(s.id, s.active)"
+                  >
+                    {{ s.active ? 'Desactivar' : 'Activar' }}
+                  </app-button>
+                </div>
+              </td>
+            </tr>
+          </ng-template>
+        </app-data-table>
       </div>
     </div>
 
