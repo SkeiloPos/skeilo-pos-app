@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { CashSessionStore } from '../services/cash-session.store';
-import { IconMiComponent } from '../../../shared/atoms/icon-mi/icon-mi.component';
+import { ButtonComponent } from '../../../shared/atoms/button/button.component';
 
 /**
  * Dashboard del turno en curso: acciones, banner de efectivo esperado, KPIs y la
@@ -14,7 +14,7 @@ import { IconMiComponent } from '../../../shared/atoms/icon-mi/icon-mi.component
   selector: 'app-cash-dashboard',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [IconMiComponent],
+  imports: [ButtonComponent],
   template: `
     <div class="flex-1 w-full max-w-[1240px] mx-auto p-6">
       @if (store.error() && !store.modal()) {
@@ -28,28 +28,20 @@ import { IconMiComponent } from '../../../shared/atoms/icon-mi/icon-mi.component
         </div>
         <div class="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-2.5">
           <div class="grid grid-cols-3 sm:flex sm:items-center gap-2">
-            <button (click)="store.openMovimiento('ingreso')"
-              class="flex items-center justify-center gap-1.5 px-3 py-2 border border-gray-200 rounded-lg text-sm font-medium text-gray-700 hover:bg-gray-50 hover:border-gray-300 transition-colors">
-              <app-mi-icon name="add_circle" [size]="16" class="text-gray-400" />
-              <span>Ingreso</span>
-            </button>
-            <button (click)="store.openMovimiento('egreso')"
-              class="flex items-center justify-center gap-1.5 px-3 py-2 border border-gray-200 rounded-lg text-sm font-medium text-gray-700 hover:bg-gray-50 hover:border-gray-300 transition-colors">
-              <app-mi-icon name="remove" [size]="16" class="text-gray-400" />
-              <span>Egreso</span>
-            </button>
-            <button (click)="store.openMovimiento('retiro')"
-              class="flex items-center justify-center gap-1.5 px-3 py-2 border border-gray-200 rounded-lg text-sm font-medium text-gray-700 hover:bg-gray-50 hover:border-gray-300 transition-colors">
-              <app-mi-icon name="download" [size]="16" class="text-gray-400" />
-              <span>Retiro</span>
-            </button>
+            <app-button variant="secondary" icon="add_circle" (clicked)="store.openMovimiento('ingreso')">
+              Ingreso
+            </app-button>
+            <app-button variant="secondary" icon="remove" (clicked)="store.openMovimiento('egreso')">
+              Egreso
+            </app-button>
+            <app-button variant="secondary" icon="download" (clicked)="store.openMovimiento('retiro')">
+              Retiro
+            </app-button>
           </div>
           <div class="hidden sm:block w-px h-6 bg-gray-200"></div>
-          <button (click)="store.openArqueo()"
-            class="flex items-center justify-center gap-1.5 px-4 py-2.5 sm:py-2 bg-indigo-600 text-white rounded-lg text-sm font-semibold hover:bg-indigo-700 transition-colors shadow-sm">
-            <app-mi-icon name="lock" [size]="16" />
+          <app-button variant="primary" icon="lock" (clicked)="store.openArqueo()">
             Cerrar turno
-          </button>
+          </app-button>
         </div>
       </div>
 

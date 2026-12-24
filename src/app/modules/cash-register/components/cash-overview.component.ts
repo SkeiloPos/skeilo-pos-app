@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { CashSessionStore } from '../services/cash-session.store';
+import { ButtonComponent } from '../../../shared/atoms/button/button.component';
 
 /**
  * Gestión de cajas (solo admin): listado de todas las cajas con su estado en vivo
@@ -9,6 +10,7 @@ import { CashSessionStore } from '../services/cash-session.store';
 @Component({
   selector: 'app-cash-overview',
   standalone: true,
+  imports: [ButtonComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="flex-1 w-full max-w-[1100px] mx-auto p-6">
@@ -19,12 +21,9 @@ import { CashSessionStore } from '../services/cash-session.store';
           <p class="text-sm text-gray-500 mt-1">Estado de cada caja y operaciones del turno.</p>
         </div>
         <div class="flex flex-col sm:flex-row sm:items-end gap-2">
-          <button
-            (click)="store.openHistory()"
-            class="w-full sm:w-auto px-4 py-2 border border-gray-200 text-gray-700 text-sm font-medium rounded-lg hover:bg-gray-50 transition-colors"
-          >
+          <app-button variant="secondary" (clicked)="store.openHistory()">
             Historial de cierres
-          </button>
+          </app-button>
           <div class="flex gap-2">
             <div class="flex-1 sm:flex-none">
               <label class="block text-[11px] text-gray-500 mb-1">Nueva caja</label>
@@ -36,13 +35,9 @@ import { CashSessionStore } from '../services/cash-session.store';
                 class="w-full sm:w-auto px-3 py-2 border border-gray-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-400"
               />
             </div>
-            <button
-              (click)="store.createRegister()"
-              [disabled]="store.isSubmitting() || !store.newRegisterName().trim()"
-              class="self-end px-4 py-2 bg-indigo-600 text-white text-sm font-semibold rounded-lg hover:bg-indigo-700 disabled:opacity-50 transition-colors whitespace-nowrap"
-            >
-              + Crear caja
-            </button>
+            <app-button variant="primary" icon="add" class="self-end" [disabled]="!store.newRegisterName().trim()" [loading]="store.isSubmitting()" (clicked)="store.createRegister()">
+              Crear caja
+            </app-button>
           </div>
         </div>
       </div>
@@ -90,15 +85,13 @@ import { CashSessionStore } from '../services/cash-session.store';
                   <td class="px-4 py-3">
                     <div class="flex items-center justify-end gap-2">
                       @if (row.shift) {
-                        <button (click)="store.operateRegister(row.register.id)"
-                          class="px-3 py-1.5 text-xs font-semibold text-white bg-indigo-600 hover:bg-indigo-700 rounded-lg transition-colors">
+                        <app-button variant="primary" size="sm" (clicked)="store.operateRegister(row.register.id)">
                           Operar
-                        </button>
+                        </app-button>
                       } @else {
-                        <button (click)="store.abrirCajaDesdeOverview(row.register.id)"
-                          class="px-3 py-1.5 text-xs font-semibold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 rounded-lg transition-colors">
+                        <app-button variant="secondary" size="sm" (clicked)="store.abrirCajaDesdeOverview(row.register.id)">
                           Abrir turno
-                        </button>
+                        </app-button>
                       }
                     </div>
                   </td>
@@ -129,15 +122,13 @@ import { CashSessionStore } from '../services/cash-session.store';
                 <dd class="text-right font-semibold text-gray-900">{{ row.expected != null ? store.fmt(row.expected) : '—' }}</dd>
               </dl>
               @if (row.shift) {
-                <button (click)="store.operateRegister(row.register.id)"
-                  class="w-full px-3 py-2 text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700 rounded-lg transition-colors">
+                <app-button variant="primary" class="block" [fullWidth]="true" (clicked)="store.operateRegister(row.register.id)">
                   Operar
-                </button>
+                </app-button>
               } @else {
-                <button (click)="store.abrirCajaDesdeOverview(row.register.id)"
-                  class="w-full px-3 py-2 text-sm font-semibold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 rounded-lg transition-colors">
+                <app-button variant="secondary" class="block" [fullWidth]="true" (clicked)="store.abrirCajaDesdeOverview(row.register.id)">
                   Abrir turno
-                </button>
+                </app-button>
               }
             </div>
           }

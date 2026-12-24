@@ -1,13 +1,14 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { CashSessionStore } from '../services/cash-session.store';
 import { IconMiComponent } from '../../../shared/atoms/icon-mi/icon-mi.component';
+import { ButtonComponent } from '../../../shared/atoms/button/button.component';
 
 /** Reporte de cierre del turno: resumen financiero, arqueo, desglose del conteo y movimientos. */
 @Component({
   selector: 'app-cash-report',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [IconMiComponent],
+  imports: [IconMiComponent, ButtonComponent],
   template: `
     <div class="force-light-surface flex-1 w-full max-w-[900px] mx-auto p-6">
       <div class="flex items-center gap-2 mb-2 text-gray-500">
@@ -137,17 +138,17 @@ import { IconMiComponent } from '../../../shared/atoms/icon-mi/icon-mi.component
       }
 
       <div class="flex gap-2 print:hidden">
-        <button (click)="store.imprimirReporte()" class="px-4 py-2 bg-indigo-600 text-white rounded-xl text-sm font-semibold hover:bg-indigo-700 transition-colors">
+        <app-button variant="primary" (clicked)="store.imprimirReporte()">
           Imprimir / Exportar reporte
-        </button>
+        </app-button>
         @if (store.reportContext() === 'history') {
-          <button (click)="store.backToHistory()" class="px-4 py-2 border border-gray-200 rounded-xl text-sm font-medium text-gray-700 hover:bg-gray-50 transition-colors">
-            ← Volver al historial
-          </button>
+          <app-button variant="secondary" icon="arrow_back" (clicked)="store.backToHistory()">
+            Volver al historial
+          </app-button>
         } @else {
-          <button (click)="store.nuevoTurno()" class="px-4 py-2 border border-gray-200 rounded-xl text-sm font-medium text-gray-700 hover:bg-gray-50 transition-colors">
+          <app-button variant="secondary" (clicked)="store.nuevoTurno()">
             Iniciar nuevo turno
-          </button>
+          </app-button>
         }
       </div>
     </div>

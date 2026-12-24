@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { CashSessionStore } from '../services/cash-session.store';
+import { ButtonComponent } from '../../../shared/atoms/button/button.component';
 
 /**
  * Histórico de cierres (solo admin): tabla paginada de turnos cerrados con su
@@ -8,6 +9,7 @@ import { CashSessionStore } from '../services/cash-session.store';
 @Component({
   selector: 'app-cash-history',
   standalone: true,
+  imports: [ButtonComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="flex-1 w-full max-w-[1100px] mx-auto p-6">
@@ -66,10 +68,9 @@ import { CashSessionStore } from '../services/cash-session.store';
                   </td>
                   <td class="px-4 py-3">
                     <div class="flex items-center justify-end">
-                      <button (click)="store.viewShiftReport(s.id)"
-                        class="px-3 py-1.5 text-xs font-semibold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 rounded-lg transition-colors">
+                      <app-button variant="secondary" size="sm" (clicked)="store.viewShiftReport(s.id)">
                         Ver reporte
-                      </button>
+                      </app-button>
                     </div>
                   </td>
                 </tr>
@@ -98,10 +99,9 @@ import { CashSessionStore } from '../services/cash-session.store';
                   <span class="block text-[10px] font-normal opacity-80">{{ store.diffLabel(store.num(s.difference)) }}</span>
                 </dd>
               </dl>
-              <button (click)="store.viewShiftReport(s.id)"
-                class="w-full px-3 py-2 text-sm font-semibold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 rounded-lg transition-colors">
+              <app-button variant="secondary" class="block" [fullWidth]="true" (clicked)="store.viewShiftReport(s.id)">
                 Ver reporte
-              </button>
+              </app-button>
             </div>
           }
         </div>
@@ -112,10 +112,8 @@ import { CashSessionStore } from '../services/cash-session.store';
           <div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between mt-3 text-sm">
             <span class="text-gray-400">{{ p.total }} cierre(s) · página {{ p.page }} de {{ p.pages }}</span>
             <div class="flex gap-2">
-              <button (click)="store.loadHistory(p.page - 1)" [disabled]="p.page <= 1"
-                class="flex-1 sm:flex-none px-3 py-1.5 border border-gray-200 rounded-lg text-gray-600 hover:bg-gray-50 disabled:opacity-40">Anterior</button>
-              <button (click)="store.loadHistory(p.page + 1)" [disabled]="p.page >= p.pages"
-                class="flex-1 sm:flex-none px-3 py-1.5 border border-gray-200 rounded-lg text-gray-600 hover:bg-gray-50 disabled:opacity-40">Siguiente</button>
+              <app-button variant="secondary" size="sm" [disabled]="p.page <= 1" (clicked)="store.loadHistory(p.page - 1)">Anterior</app-button>
+              <app-button variant="secondary" size="sm" [disabled]="p.page >= p.pages" (clicked)="store.loadHistory(p.page + 1)">Siguiente</app-button>
             </div>
           </div>
         }
