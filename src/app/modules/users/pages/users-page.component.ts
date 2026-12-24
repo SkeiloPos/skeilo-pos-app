@@ -8,6 +8,7 @@ import { TenantUser } from '../interfaces/user-profile.interface';
 import { InvitationsService } from '../services/invitations.service';
 import { UsersService } from '../services/users.service';
 import { IconMiComponent } from '../../../shared/atoms/icon-mi/icon-mi.component';
+import { ButtonComponent } from '../../../shared/atoms/button/button.component';
 import { displayName, initialOf } from '../../../shared/person-display';
 
 const ROLE_LABELS: Record<string, string> = {
@@ -35,6 +36,7 @@ const PAGE_SIZES = [10, 20, 50, 100];
     PendingInvitationsListComponent,
     UserRoleModalComponent,
     IconMiComponent,
+    ButtonComponent,
   ],
   template: `
     <div class="space-y-6">
@@ -45,12 +47,7 @@ const PAGE_SIZES = [10, 20, 50, 100];
           <p class="text-gray-500 text-sm mt-1">Gestión del personal del tenant</p>
         </div>
         @if (!showForm()) {
-          <button
-            (click)="openForm()"
-            class="flex items-center gap-2 px-4 py-2 bg-indigo-600 text-white text-sm font-semibold rounded-xl hover:bg-indigo-700 transition-colors shadow-sm"
-          >
-            <span>+</span> Agregar usuario
-          </button>
+          <app-button variant="primary" (clicked)="openForm()">Agregar usuario</app-button>
         }
       </div>
 
@@ -142,29 +139,15 @@ const PAGE_SIZES = [10, 20, 50, 100];
                   </span>
 
                   @if (user.id !== currentUserId()) {
-                    <button
-                      (click)="openRoleModal(user)"
-                      class="text-xs px-3 py-1.5 rounded-xl bg-indigo-50 text-indigo-600 font-semibold hover:bg-indigo-100 transition-colors"
+                    <app-button variant="ghost" size="sm" (clicked)="openRoleModal(user)">Cambiar rol</app-button>
+                    <app-button
+                      [variant]="user.active ? 'danger' : 'secondary'"
+                      size="sm"
+                      [disabled]="usersService.isSubmitting()"
+                      (clicked)="onToggleActive(user)"
                     >
-                      Cambiar rol
-                    </button>
-                    @if (user.active) {
-                      <button
-                        (click)="onToggleActive(user)"
-                        [disabled]="usersService.isSubmitting()"
-                        class="text-xs px-3 py-1.5 rounded-xl bg-red-50 text-red-600 font-semibold hover:bg-red-100 disabled:opacity-50 transition-colors"
-                      >
-                        Desactivar
-                      </button>
-                    } @else {
-                      <button
-                        (click)="onToggleActive(user)"
-                        [disabled]="usersService.isSubmitting()"
-                        class="text-xs px-3 py-1.5 rounded-xl bg-green-50 text-green-700 font-semibold hover:bg-green-100 disabled:opacity-50 transition-colors"
-                      >
-                        Activar
-                      </button>
-                    }
+                      {{ user.active ? 'Desactivar' : 'Activar' }}
+                    </app-button>
                   }
                 </div>
               </div>
@@ -194,22 +177,24 @@ const PAGE_SIZES = [10, 20, 50, 100];
                 Página {{ usersService.page() }} de {{ usersService.totalPages() || 1 }}
               </span>
               <div class="flex items-center gap-1">
-                <button
-                  (click)="goToPage(usersService.page() - 1)"
+                <app-button
+                  variant="secondary"
+                  size="sm"
                   [disabled]="usersService.page() <= 1 || usersService.loading()"
-                  class="px-3 py-1.5 rounded-lg border border-gray-200 text-xs font-medium text-gray-600 hover:bg-gray-50 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+                  (clicked)="goToPage(usersService.page() - 1)"
                 >
                   Anterior
-                </button>
-                <button
-                  (click)="goToPage(usersService.page() + 1)"
+                </app-button>
+                <app-button
+                  variant="secondary"
+                  size="sm"
                   [disabled]="
                     usersService.page() >= usersService.totalPages() || usersService.loading()
                   "
-                  class="px-3 py-1.5 rounded-lg border border-gray-200 text-xs font-medium text-gray-600 hover:bg-gray-50 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+                  (clicked)="goToPage(usersService.page() + 1)"
                 >
                   Siguiente
-                </button>
+                </app-button>
               </div>
             </div>
           </div>

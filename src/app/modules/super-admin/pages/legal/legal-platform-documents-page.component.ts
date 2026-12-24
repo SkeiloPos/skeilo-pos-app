@@ -7,6 +7,8 @@ import {
 } from '../../interfaces/legal-document.interface';
 import { TenantDatePipe } from '../../../../shared/pipes/tenant-date.pipe';
 import { FALLBACK_TIMEZONE } from '../../../../shared/date-format.util';
+import { ButtonComponent } from '../../../../shared/atoms/button/button.component';
+import { DataTableComponent } from '../../../../shared/organisms/data-table/data-table.component';
 
 const TIPO_LABEL: Record<PlatformLegalDocumentType, string> = {
   privacidad: 'Política de privacidad',
@@ -27,7 +29,7 @@ const ESTADO_BADGE: Record<string, string> = {
 @Component({
   selector: 'app-legal-platform-documents-page',
   standalone: true,
-  imports: [FormsModule, TenantDatePipe],
+  imports: [FormsModule, TenantDatePipe, ButtonComponent, DataTableComponent],
   template: `
     <div class="space-y-6">
       <div>
@@ -82,25 +84,25 @@ const ESTADO_BADGE: Record<string, string> = {
               placeholder="Contenido en Markdown..."
             ></textarea>
             <div class="flex items-center gap-3">
-              <button
-                (click)="saveDraft(d)"
+              <app-button
+                variant="secondary"
                 [disabled]="service.isSubmitting() || !editorText.trim()"
-                class="px-4 py-2 bg-gray-100 text-gray-700 text-sm font-medium rounded-xl hover:bg-gray-200 disabled:opacity-50"
+                (clicked)="saveDraft(d)"
               >
                 Guardar borrador
-              </button>
+              </app-button>
               <input
                 type="datetime-local"
                 [(ngModel)]="fechaVigencia"
                 class="rounded-xl border border-gray-200 px-3 py-2 text-sm"
               />
-              <button
-                (click)="publish(d)"
+              <app-button
+                variant="primary"
                 [disabled]="service.isSubmitting() || !fechaVigencia || !editorText.trim()"
-                class="px-4 py-2 bg-indigo-600 text-white text-sm font-medium rounded-xl hover:bg-indigo-700 disabled:opacity-50"
+                (clicked)="publish(d)"
               >
                 Publicar
-              </button>
+              </app-button>
             </div>
           </div>
         } @else {
@@ -111,71 +113,55 @@ const ESTADO_BADGE: Record<string, string> = {
               actual.
             </p>
           }
-          <button
-            (click)="createDraft()"
-            [disabled]="service.isSubmitting()"
-            class="px-4 py-2 bg-indigo-600 text-white text-sm font-medium rounded-xl hover:bg-indigo-700 disabled:opacity-50"
-          >
-            + Crear nuevo borrador de "{{ tipoLabel[tipo()] }}"
-          </button>
+          <app-button variant="primary" icon="add" [disabled]="service.isSubmitting()" (clicked)="createDraft()">
+            Crear nuevo borrador de "{{ tipoLabel[tipo()] }}"
+          </app-button>
         }
 
         <div class="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
           <div class="px-5 py-3 border-b border-gray-100 font-medium text-gray-900 text-sm">
             Historial de versiones
           </div>
-          @if (history().length === 0) {
-            <p class="px-5 py-8 text-center text-sm text-gray-500">
-              Todavía no hay ninguna versión de este documento.
-            </p>
-          } @else {
-            <table class="w-full text-sm">
-              <thead class="bg-gray-50 text-gray-500 text-xs uppercase">
-                <tr>
-                  <th class="text-left px-5 py-2">Versión</th>
-                  <th class="text-left px-5 py-2">Estado</th>
-                  <th class="text-left px-5 py-2">Vigencia</th>
-                  <th class="text-left px-5 py-2">Publicado</th>
-                  <th class="text-left px-5 py-2"></th>
-                </tr>
-              </thead>
-              <tbody class="divide-y divide-gray-100">
-                @for (doc of history(); track doc.id) {
-                  <tr>
-                    <td class="px-5 py-2">{{ doc.version }}</td>
-                    <td class="px-5 py-2">
-                      <span class="text-xs px-2 py-1 rounded-full border {{ ESTADO_BADGE[doc.estado] }}">{{
-                        doc.estado
-                      }}</span>
-                    </td>
-                    <td class="px-5 py-2">
-                      {{ doc.fecha_vigencia ? (doc.fecha_vigencia | tenantDate: 'dd/MM/yyyy HH:mm' : fallbackTimezone) : '—' }}
-                    </td>
-                    <td class="px-5 py-2">
-                      {{ doc.published_at ? (doc.published_at | tenantDate: 'dd/MM/yyyy HH:mm' : fallbackTimezone) : '—' }}
-                    </td>
-                    <td class="px-5 py-2 text-right whitespace-nowrap">
-                      <button
-                        (click)="openPreview(doc)"
-                        class="text-xs font-medium text-indigo-600 hover:text-indigo-800 mr-3"
-                      >
-                        Vista previa
-                      </button>
-                      @if (doc.estado === 'borrador') {
-                        <button
-                          (click)="deleteDraft(doc.id)"
-                          [disabled]="service.isSubmitting()"
-                          class="text-xs font-medium text-red-600 hover:text-red-800 disabled:opacity-50"
-                        >
-                          Eliminar borrador
-                        </button>
-                      }
-                    </td>
-                  </tr>
-                }
-              </tbody>
-            </table>
-          }
+          <app-data-table [card]="false" [value]="history()" emptyTitle="Todavía no hay ninguna versión de este documento.">
+            <ng-template #header>
+              <tr class="bg-gray-50 text-gray-500 text-xs uppercase">
+                <th class="text-left px-5 py-2">Versión</th>
+                <th class="text-left px-5 py-2">Estado</th>
+                <th class="text-left px-5 py-2">Vigencia</th>
+                <th class="text-left px-5 py-2">Publicado</th>
+                <th class="text-left px-5 py-2"></th>
+              </tr>
+            </ng-template>
+            <ng-template #body let-doc>
+              <tr>
+                <td class="px-5 py-2">{{ doc.version }}</td>
+                <td class="px-5 py-2">
+                  <span class="text-xs px-2 py-1 rounded-full border {{ ESTADO_BADGE[doc.estado] }}">{{
+                    doc.estado
+                  }}</span>
+                </td>
+                <td class="px-5 py-2">
+                  {{ doc.fecha_vigencia ? (doc.fecha_vigencia | tenantDate: 'dd/MM/yyyy HH:mm' : fallbackTimezone) : '—' }}
+                </td>
+                <td class="px-5 py-2">
+                  {{ doc.published_at ? (doc.published_at | tenantDate: 'dd/MM/yyyy HH:mm' : fallbackTimezone) : '—' }}
+                </td>
+                <td class="px-5 py-2 text-right whitespace-nowrap">
+                  <app-button variant="ghost" size="sm" class="mr-3" (clicked)="openPreview(doc)">Vista previa</app-button>
+                  @if (doc.estado === 'borrador') {
+                    <app-button
+                      variant="danger"
+                      size="sm"
+                      [disabled]="service.isSubmitting()"
+                      (clicked)="deleteDraft(doc.id)"
+                    >
+                      Eliminar borrador
+                    </app-button>
+                  }
+                </td>
+              </tr>
+            </ng-template>
+          </app-data-table>
         </div>
       }
 
@@ -189,9 +175,7 @@ const ESTADO_BADGE: Record<string, string> = {
               <h2 class="font-semibold text-gray-900">
                 Vista previa — versión {{ previewVersion() }}
               </h2>
-              <button (click)="closePreview()" class="text-gray-400 hover:text-gray-600 text-xl leading-none">
-                &times;
-              </button>
+              <app-button variant="ghost" size="sm" icon="close" ariaLabel="Cerrar" (clicked)="closePreview()"></app-button>
             </div>
             @if (previewLoading()) {
               <div class="flex justify-center py-10">

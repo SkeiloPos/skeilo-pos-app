@@ -25,6 +25,7 @@ import { DiscountInfo, discountInfo, effectivePrice, packagePrice } from '../../
 import { IconMiComponent } from '../../../shared/atoms/icon-mi/icon-mi.component';
 import { IconLucideComponent } from '../../../shared/atoms/icon-lucide/icon-lucide.component';
 import { AdditionRowComponent } from './addition-row.component';
+import { ButtonComponent } from '../../../shared/atoms/button/button.component';
 import { QuantityStepperComponent } from './quantity-stepper.component';
 import { isProductSoldOut } from '../../../core/availability/availability.util';
 
@@ -70,7 +71,7 @@ export interface ProductSelection {
 @Component({
   selector: 'app-product-select-pos',
   standalone: true,
-  imports: [MoneyPipe, IconMiComponent, IconLucideComponent, AdditionRowComponent, QuantityStepperComponent],
+  imports: [MoneyPipe, IconMiComponent, IconLucideComponent, AdditionRowComponent, QuantityStepperComponent, ButtonComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="fixed inset-0 bg-black/40 flex items-end sm:items-center justify-center z-50 sm:p-4">
@@ -102,10 +103,7 @@ export interface ProductSelection {
               </span>
             }
           </span>
-          <button type="button" (click)="cancelled.emit()" aria-label="Cerrar ventana"
-            class="absolute top-2 right-2 w-10 h-10 shrink-0 flex items-center justify-center rounded-lg text-gray-400 hover:text-gray-600 hover:bg-gray-100 transition-colors">
-            <app-mi-icon name="close" [size]="18" />
-          </button>
+          <app-button variant="ghost" size="sm" icon="close" ariaLabel="Cerrar ventana" class="absolute top-2 right-2" (clicked)="cancelled.emit()" />
         </header>
 
         <main class="flex-1 overflow-y-auto px-5 py-1 space-y-5">
@@ -116,9 +114,7 @@ export interface ProductSelection {
                   <span class="text-sm text-red-700 min-w-0">
                     <span class="line-through">{{ c.option.name }}</span> · No disponible
                   </span>
-                  <button type="button" (click)="removeChosen(c.option)"
-                    class="shrink-0 min-h-11 px-3 text-xs font-semibold text-red-700 underline"
-                  >Quitar</button>
+                  <app-button variant="danger" size="sm" (clicked)="removeChosen(c.option)">Quitar</app-button>
                 </div>
               }
             </div>
@@ -330,12 +326,7 @@ export interface ProductSelection {
           @if (externalError) {
             <p data-testid="error-externo" role="alert" class="text-red-600 text-xs">{{ externalError }}</p>
           }
-          <button
-            type="button"
-            (click)="confirm()"
-            [disabled]="!canConfirm()"
-            class="w-full h-14 bg-[var(--terminal-color-primary,#7c3aed)] hover:bg-[var(--terminal-color-primary-active,#6d28d9)] active:scale-[0.99] text-white font-bold rounded-2xl flex items-center justify-center gap-2 shadow-lg shadow-violet-500/25 disabled:opacity-40 disabled:cursor-not-allowed transition-all text-sm sm:text-base"
-          >
+          <app-button variant="primary" [fullWidth]="true" class="h-14" [disabled]="!canConfirm()" (clicked)="confirm()">
             <!-- Spec 134 (FR-021, nivel B): [textContent] reemplaza todos los hijos del <span> en
                  cada cambio, así la etiqueta y el total siguen al estado real aunque un traductor
                  haya envuelto su texto. -->
@@ -346,7 +337,7 @@ export interface ProductSelection {
               <span class="w-1.5 h-1.5 rounded-full bg-white/40"></span>
               <span [textContent]="lineTotal() | money"></span>
             }
-          </button>
+          </app-button>
         </footer>
       </div>
     </div>

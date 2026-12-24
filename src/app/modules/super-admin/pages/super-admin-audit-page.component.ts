@@ -7,6 +7,8 @@ import { AdminAuditLogItem, AuditLogFilters } from '../interfaces/admin-user.int
 import { Tenant } from '../interfaces/tenant.interface';
 import { SuperAdminAuditService } from '../services/super-admin-audit.service';
 import { TenantService } from '../services/tenant.service';
+import { ButtonComponent } from '../../../shared/atoms/button/button.component';
+import { DataTableComponent } from '../../../shared/organisms/data-table/data-table.component';
 
 const ACTION_LABELS: Record<string, string> = {
   profile_updated: 'Datos actualizados',
@@ -44,7 +46,7 @@ const EMPTY_FILTER_FORM: FilterFormState = {
 @Component({
   selector: 'app-super-admin-audit-page',
   standalone: true,
-  imports: [FormsModule, DatePipe],
+  imports: [FormsModule, DatePipe, ButtonComponent, DataTableComponent],
   template: `
     <div class="space-y-6">
       <div>
@@ -103,25 +105,14 @@ const EMPTY_FILTER_FORM: FilterFormState = {
           class="px-4 py-2 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-400"
         />
         @if (hasActiveFilters()) {
-          <button
-            data-testid="clear-filters"
-            (click)="onClearFilters()"
-            class="px-4 py-2 text-sm font-medium text-indigo-600 hover:text-indigo-700"
-          >
-            Limpiar filtros
-          </button>
+          <app-button data-testid="clear-filters" variant="ghost" (clicked)="onClearFilters()">Limpiar filtros</app-button>
         }
       </div>
 
       @if (auditService.hasError()) {
         <div class="bg-red-50 border border-red-200 rounded-xl px-4 py-3 text-sm text-red-700 flex items-center justify-between">
           <span>No se pudo cargar la auditoría.</span>
-          <button
-            (click)="auditService.retry()"
-            class="px-3 py-1.5 bg-red-600 text-white text-xs font-medium rounded-lg hover:bg-red-700"
-          >
-            Reintentar
-          </button>
+          <app-button variant="danger" size="sm" (clicked)="auditService.retry()">Reintentar</app-button>
         </div>
       } @else if (auditService.isInitialLoading()) {
         <div class="flex justify-center py-12">
@@ -129,93 +120,94 @@ const EMPTY_FILTER_FORM: FilterFormState = {
         </div>
       } @else {
         <div class="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
-          @if (auditService.items().length === 0) {
-            <div data-testid="empty-state" class="flex flex-col items-center justify-center py-16 text-center px-4">
-              <div class="text-5xl mb-4">🗒️</div>
-              @if (auditService.emptyReason() === 'no_results') {
-                <p class="text-gray-600 font-medium">Sin registros que coincidan</p>
-                <p class="text-gray-400 text-sm mt-1">Intenta cambiar los filtros</p>
-              } @else {
-                <p class="text-gray-600 font-medium">Todavía no hay actividad registrada</p>
-              }
-            </div>
-          } @else {
-            <table class="w-full">
-              <thead>
-                <tr class="border-b border-gray-100 bg-gray-50">
-                  <th class="text-left text-xs font-semibold text-gray-500 uppercase tracking-wide px-5 py-3">Origen</th>
-                  <th class="text-left text-xs font-semibold text-gray-500 uppercase tracking-wide px-5 py-3">Usuario afectado</th>
-                  <th class="text-left text-xs font-semibold text-gray-500 uppercase tracking-wide px-5 py-3 hidden md:table-cell">Negocio</th>
-                  <th class="text-left text-xs font-semibold text-gray-500 uppercase tracking-wide px-5 py-3">Tipo de operación</th>
-                  <th class="text-left text-xs font-semibold text-gray-500 uppercase tracking-wide px-5 py-3">Fecha/hora</th>
-                  <th class="text-left text-xs font-semibold text-gray-500 uppercase tracking-wide px-5 py-3 hidden md:table-cell">IP</th>
-                </tr>
-              </thead>
-              <tbody class="divide-y divide-gray-50">
-                @for (log of auditService.items(); track log.id) {
-                  <tr data-testid="audit-row" class="hover:bg-gray-50 transition-colors">
-                    <td class="px-5 py-4">
-                      @if (log.actor_type === 'system') {
-                        <span data-testid="actor-system" class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium bg-gray-100 text-gray-600">
-                          ⚙️ Sistema
-                        </span>
-                      } @else {
-                        <span data-testid="actor-admin" class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium bg-indigo-100 text-indigo-700">
-                          👤 {{ log.actor_name_snapshot ?? 'Administrador' }}
-                        </span>
-                      }
-                    </td>
-                    <td class="px-5 py-4">
-                      @if (log.affected_user_id) {
-                        <button
-                          data-testid="affected-user-link"
-                          (click)="onAffectedUserClick(log)"
-                          class="text-sm text-indigo-600 hover:underline"
-                        >
-                          {{ log.affected_user_email_snapshot ?? '—' }}
-                        </button>
-                      } @else {
-                        <span class="text-sm text-gray-400 italic">{{ log.affected_user_email_snapshot ?? 'Usuario eliminado' }}</span>
-                      }
-                    </td>
-                    <td class="px-5 py-4 hidden md:table-cell">
-                      <span class="text-sm text-gray-600">{{ log.tenant_name ?? '—' }}</span>
-                    </td>
-                    <td class="px-5 py-4">
-                      <span class="text-sm text-gray-600">{{ actionLabel(log.action) }}</span>
-                    </td>
-                    <td class="px-5 py-4">
-                      <span class="text-sm text-gray-600">{{ log.created_at | date: 'short' }}</span>
-                    </td>
-                    <td class="px-5 py-4 hidden md:table-cell">
-                      <span class="text-sm text-gray-600">{{ log.ip_address ?? '—' }}</span>
-                    </td>
-                  </tr>
-                }
-              </tbody>
-            </table>
+          <app-data-table [card]="false" [value]="auditService.items()">
+            <ng-template #header>
+              <tr class="border-b border-gray-100 bg-gray-50">
+                <th class="text-left text-xs font-semibold text-gray-500 uppercase tracking-wide px-5 py-3">Origen</th>
+                <th class="text-left text-xs font-semibold text-gray-500 uppercase tracking-wide px-5 py-3">Usuario afectado</th>
+                <th class="text-left text-xs font-semibold text-gray-500 uppercase tracking-wide px-5 py-3 hidden md:table-cell">Negocio</th>
+                <th class="text-left text-xs font-semibold text-gray-500 uppercase tracking-wide px-5 py-3">Tipo de operación</th>
+                <th class="text-left text-xs font-semibold text-gray-500 uppercase tracking-wide px-5 py-3">Fecha/hora</th>
+                <th class="text-left text-xs font-semibold text-gray-500 uppercase tracking-wide px-5 py-3 hidden md:table-cell">IP</th>
+              </tr>
+            </ng-template>
+            <ng-template #body let-log>
+              <tr data-testid="audit-row" class="hover:bg-gray-50 transition-colors">
+                <td class="px-5 py-4">
+                  @if (log.actor_type === 'system') {
+                    <span data-testid="actor-system" class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium bg-gray-100 text-gray-600">
+                      ⚙️ Sistema
+                    </span>
+                  } @else {
+                    <span data-testid="actor-admin" class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium bg-indigo-100 text-indigo-700">
+                      👤 {{ log.actor_name_snapshot ?? 'Administrador' }}
+                    </span>
+                  }
+                </td>
+                <td class="px-5 py-4">
+                  @if (log.affected_user_id) {
+                    <app-button data-testid="affected-user-link" variant="ghost" size="sm" (clicked)="onAffectedUserClick(log)">
+                      {{ log.affected_user_email_snapshot ?? '—' }}
+                    </app-button>
+                  } @else {
+                    <span class="text-sm text-gray-400 italic">{{ log.affected_user_email_snapshot ?? 'Usuario eliminado' }}</span>
+                  }
+                </td>
+                <td class="px-5 py-4 hidden md:table-cell">
+                  <span class="text-sm text-gray-600">{{ log.tenant_name ?? '—' }}</span>
+                </td>
+                <td class="px-5 py-4">
+                  <span class="text-sm text-gray-600">{{ actionLabel(log.action) }}</span>
+                </td>
+                <td class="px-5 py-4">
+                  <span class="text-sm text-gray-600">{{ log.created_at | date: 'short' }}</span>
+                </td>
+                <td class="px-5 py-4 hidden md:table-cell">
+                  <span class="text-sm text-gray-600">{{ log.ip_address ?? '—' }}</span>
+                </td>
+              </tr>
+            </ng-template>
+            <ng-template #emptymessage>
+              <tr>
+                <td [attr.colspan]="6">
+                  <div data-testid="empty-state" class="flex flex-col items-center justify-center py-16 text-center px-4">
+                    <div class="text-5xl mb-4">🗒️</div>
+                    @if (auditService.emptyReason() === 'no_results') {
+                      <p class="text-gray-600 font-medium">Sin registros que coincidan</p>
+                      <p class="text-gray-400 text-sm mt-1">Intenta cambiar los filtros</p>
+                    } @else {
+                      <p class="text-gray-600 font-medium">Todavía no hay actividad registrada</p>
+                    }
+                  </div>
+                </td>
+              </tr>
+            </ng-template>
+          </app-data-table>
 
+          @if (auditService.items().length > 0) {
             <div class="flex items-center justify-between px-5 py-3 border-t border-gray-100">
               <span class="text-xs text-gray-500">
                 Página {{ auditService.page() }} de {{ auditService.totalPages() }} ({{ auditService.total() }} registros)
               </span>
               <div class="flex gap-2">
-                <button
+                <app-button
                   data-testid="prev-page"
+                  variant="secondary"
+                  size="sm"
                   [disabled]="auditService.page() <= 1"
-                  (click)="auditService.setPage(auditService.page() - 1)"
-                  class="px-3 py-1.5 text-sm border border-gray-200 rounded-lg disabled:opacity-40"
+                  (clicked)="auditService.setPage(auditService.page() - 1)"
                 >
                   Anterior
-                </button>
-                <button
+                </app-button>
+                <app-button
                   data-testid="next-page"
+                  variant="secondary"
+                  size="sm"
                   [disabled]="auditService.page() >= auditService.totalPages()"
-                  (click)="auditService.setPage(auditService.page() + 1)"
-                  class="px-3 py-1.5 text-sm border border-gray-200 rounded-lg disabled:opacity-40"
+                  (clicked)="auditService.setPage(auditService.page() + 1)"
                 >
                   Siguiente
-                </button>
+                </app-button>
               </div>
             </div>
           }

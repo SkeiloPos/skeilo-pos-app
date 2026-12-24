@@ -4,6 +4,7 @@ import { Router } from '@angular/router';
 import { Product } from '../interfaces/product.interface';
 import { ProductService } from '../services/product.service';
 import { ToastService } from '../../../shared/molecules/feedback/toast.service';
+import { DataTableComponent } from '../../../shared/organisms/data-table/data-table.component';
 import { PaginationBarComponent } from '../../../shared/molecules/pagination/pagination-bar.component';
 import { IconMiComponent } from '../../../shared/atoms/icon-mi/icon-mi.component';
 import { RelativeTimePipe } from '../../../shared/relative-time.pipe';
@@ -41,6 +42,7 @@ const AVAILABILITY_FILTER_OPTIONS: SelectOption[] = [
   standalone: true,
   imports: [
     FormsModule,
+    DataTableComponent,
     PaginationBarComponent,
     IconMiComponent,
     RelativeTimePipe,
@@ -205,9 +207,9 @@ const AVAILABILITY_FILTER_OPTIONS: SelectOption[] = [
               }
             </div>
             <!-- Tabla: escritorio (>= 1024px) -->
-            <div class="hidden lg:block overflow-x-auto">
-              <table class="w-full">
-                <thead>
+            <div class="hidden lg:block">
+              <app-data-table [card]="false" [value]="productService.products()">
+                <ng-template #header>
                   <tr class="border-b border-gray-100 bg-gray-50">
                     <th
                       class="text-left text-xs font-semibold text-gray-500 uppercase tracking-wide px-5 py-3"
@@ -250,9 +252,8 @@ const AVAILABILITY_FILTER_OPTIONS: SelectOption[] = [
                       Acciones
                     </th>
                   </tr>
-                </thead>
-                <tbody class="divide-y divide-gray-50">
-                  @for (product of productService.products(); track product.id) {
+                </ng-template>
+                <ng-template #body let-product>
                     <tr
                       [class.opacity-50]="!product.active"
                       (click)="onRowClick(product)"
@@ -340,68 +341,37 @@ const AVAILABILITY_FILTER_OPTIONS: SelectOption[] = [
                       </td>
                       <td class="px-5 py-4" (click)="$event.stopPropagation()">
                         <div class="flex items-center justify-center gap-2">
-                          <button
-                            (click)="onToggleAvailable(product)"
+                          <app-button
+                            [variant]="product.available ? 'danger' : 'success'"
+                            size="sm"
                             [disabled]="!product.active"
-                            [title]="
+                            [icon]="product.available ? 'block' : 'check_circle'"
+                            [ariaLabel]="
                               !product.active
                                 ? 'Un producto inactivo no se puede marcar como agotado'
                                 : product.available
                                   ? 'Marcar agotado'
                                   : 'Marcar disponible'
                             "
-                            class="p-2 rounded-lg transition-colors disabled:opacity-30 disabled:cursor-not-allowed"
-                            [class]="
-                              product.available
-                                ? 'text-red-600 hover:text-red-700 hover:bg-red-50'
-                                : 'text-green-600 hover:text-green-700 hover:bg-green-50'
-                            "
-                          >
-                            <app-mi-icon
-                              [name]="product.available ? 'block' : 'check_circle'"
-                              [ariaLabel]="product.available ? 'Marcar agotado' : 'Marcar disponible'"
-                              [size]="18"
-                            />
-                          </button>
+                            (clicked)="onToggleAvailable(product)"
+                          ></app-button>
                           @if (isAdmin()) {
-                            <button
-                              (click)="openEdit(product)"
-                              title="Editar"
-                              class="p-2 text-gray-400 hover:text-indigo-600 hover:bg-indigo-50 rounded-lg transition-colors"
-                            >
-                              <app-mi-icon name="edit" ariaLabel="Editar" [size]="18" />
-                            </button>
-                            <button
-                              (click)="onToggle(product)"
-                              [title]="product.active ? 'Desactivar' : 'Activar'"
-                              class="p-2 rounded-lg transition-colors"
-                              [class]="
-                                product.active
-                                  ? 'text-red-600 hover:text-red-700 hover:bg-red-50'
-                                  : 'text-green-600 hover:text-green-700 hover:bg-green-50'
-                              "
-                            >
-                              <app-mi-icon
-                                name="power_settings_new"
-                                [ariaLabel]="product.active ? 'Desactivar' : 'Activar'"
-                                [size]="18"
-                              />
-                            </button>
+                            <app-button variant="ghost" size="sm" icon="edit" ariaLabel="Editar" (clicked)="openEdit(product)"></app-button>
+                            <app-button
+                              [variant]="product.active ? 'danger' : 'success'"
+                              size="sm"
+                              icon="power_settings_new"
+                              [ariaLabel]="product.active ? 'Desactivar' : 'Activar'"
+                              (clicked)="onToggle(product)"
+                            ></app-button>
                           } @else {
-                            <button
-                              (click)="onRowClick(product)"
-                              title="Ver detalle"
-                              class="p-2 text-gray-400 hover:text-indigo-600 hover:bg-indigo-50 rounded-lg transition-colors"
-                            >
-                              <app-mi-icon name="eye" ariaLabel="Ver detalle" [size]="18" />
-                            </button>
+                            <app-button variant="ghost" size="sm" icon="eye" ariaLabel="Ver detalle" (clicked)="onRowClick(product)"></app-button>
                           }
                         </div>
                       </td>
                     </tr>
-                  }
-                </tbody>
-              </table>
+                </ng-template>
+              </app-data-table>
             </div>
           }
           <app-pagination-bar

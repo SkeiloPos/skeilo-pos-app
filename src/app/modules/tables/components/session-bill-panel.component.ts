@@ -32,6 +32,7 @@ import { RealtimeService } from '../../../core/realtime/realtime.service';
 import { PlanSummaryService } from '../../plan/services/plan-summary.service';
 import { CheckboxComponent } from '../../../shared/atoms/checkbox/checkbox.component';
 import { FormsModule } from '@angular/forms';
+import { ButtonComponent } from '../../../shared/atoms/button/button.component';
 
 /**
  * Cuenta de la mesa y cobro.
@@ -43,7 +44,7 @@ import { FormsModule } from '@angular/forms';
 @Component({
   selector: 'app-session-bill-panel',
   standalone: true,
-  imports: [PaymentInputComponent, BillSummaryComponent, CheckboxComponent, FormsModule],
+  imports: [PaymentInputComponent, BillSummaryComponent, CheckboxComponent, FormsModule, ButtonComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="flex flex-col h-full">
@@ -255,13 +256,9 @@ import { FormsModule } from '@angular/forms';
             />
           }
 
-          <button
-            (click)="charge()"
-            [disabled]="submitting() || !ready()"
-            class="w-full min-h-11 py-2.5 bg-[#15803d] hover:bg-[#166534] text-white text-[14px] font-semibold rounded-[8px] disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
-          >
+          <app-button variant="primary" [fullWidth]="true" [disabled]="!ready()" [loading]="submitting()" (clicked)="charge()">
             {{ submitting() ? 'Cobrando...' : keepTableOpen ? 'Cobrar' : 'Cobrar y cerrar mesa' }}
-          </button>
+          </app-button>
         }
       }
     </div>

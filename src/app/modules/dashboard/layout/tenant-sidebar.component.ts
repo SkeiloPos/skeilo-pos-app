@@ -1,8 +1,13 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, computed, inject } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
+import { NgTemplateOutlet } from '@angular/common';
 import { RouterLink, RouterLinkActive } from '@angular/router';
 import { BreakpointObserver } from '@angular/cdk/layout';
 import { map } from 'rxjs/operators';
+import { MenuItem } from 'primeng/api';
+import { Menu } from 'primeng/menu';
+import { Drawer } from 'primeng/drawer';
+import { Tooltip } from 'primeng/tooltip';
 import { AuthService } from '../../../core/services/auth.service';
 import { NAV_ITEMS, SUPER_ADMIN_NAV_ITEMS } from '../../../core/config/navigation.config';
 import { NavItem, TENANT_FRAME_GROUP_ORDER } from '../../../core/interfaces/navigation.interface';
@@ -17,6 +22,13 @@ interface TenantNavGroup {
   items: NavItem[];
 }
 
+/** `MenuItem` (PrimeNG) de hoja, con el `NavItem` original adjunto -- el
+ *  template de ítem (`#item`) lo usa para resolver ícono/label/ruta sin
+ *  duplicar esa información en el modelo de PrimeNG (HU-012). */
+interface TenantMenuItem extends MenuItem {
+  navItem: NavItem;
+}
+
 const DESKTOP_BREAKPOINT_QUERY = '(min-width: 1024px)';
 const DRAWER_WIDTH_PX = 256;
 const DESKTOP_EXPANDED_WIDTH_PX = 248;
@@ -27,31 +39,19 @@ const DESKTOP_COLLAPSED_WIDTH_PX = 72;
  * 116. También lo usa Super Admin (sin tenant propio): muestra
  * `SUPER_ADMIN_NAV_ITEMS` en vez de `NAV_ITEMS`, sin filtro de plan/módulo.
  * `SidebarComponent` (legado) queda sin uso en `DashboardLayoutComponent`.
+ *
+ * HU-012: el overlay móvil/tablet y el tooltip del modo colapsado se apoyan
+ * en `p-drawer`/`pTooltip` de PrimeNG (ADR 0002); la navegación agrupada usa
+ * `p-menu` con los grupos siempre visibles (sin acordeón). El panel fijo de
+ * escritorio sigue siendo un `<aside>` propio -- `p-drawer` es para overlay,
+ * no para un panel fijo colapsable a 72px.
  */
 @Component({
   selector: 'app-tenant-sidebar',
   standalone: true,
-  imports: [RouterLink, RouterLinkActive, IconComponent],
+  imports: [RouterLink, RouterLinkActive, IconComponent, NgTemplateOutlet, Menu, Drawer, Tooltip],
   template: `
-    <!-- Scrim del drawer móvil/tablet (< 1024px) — mismo patrón que el
-         backdrop de dashboard-layout.component.ts, replicado aquí para que
-         este componente sea autosuficiente (contracts/tenant-layout-contract.md §2). -->
-    @if (viewMode() === 'drawer' && layoutService.sidebarOpen()) {
-      <div
-        class="fixed inset-0 bg-black/40 z-30 lg:hidden print:hidden"
-        (click)="layoutService.close()"
-      ></div>
-    }
-
-    <aside
-      class="fixed inset-y-0 left-0 z-40 flex flex-col shrink-0 h-full
-             bg-[var(--panel-color-surface)] text-[var(--panel-color-text-secondary)]
-             border-r border-[var(--panel-color-border)]
-             transition-[translate,width] duration-200 ease-in-out"
-      [class.-translate-x-full]="!isVisible()"
-      [class.translate-x-0]="isVisible()"
-      [style.width.px]="widthPx()"
-    >
+    <ng-template #sidebarBody>
       <!-- Encabezado: logo + nombre del negocio (research.md R9: una sola
            línea, sin "sede"). El botón de colapso ya NO vive aquí -- research.md
            R15 revierte el ajuste de R13: Layout base.dc.html vuelve a ser la
@@ -84,10 +84,16 @@ const DESKTOP_COLLAPSED_WIDTH_PX = 72;
         </div>
       </div>
 
-      <!-- Navegación: 6 grupos (contracts/navigation-grouping-contract.md) -->
+      <!-- Navegación: 6 grupos (contracts/navigation-grouping-contract.md), vía
+           p-menu -- grupos siempre visibles (submenuheader), nunca acordeón
+           (se descarta p-panelmenu a propósito, ver specs/HU-012/spec.md §2). -->
       <nav class="flex-1 min-h-0 overflow-y-auto px-2 py-3">
-        @for (group of groupedItems(); track group.title) {
-          <div class="mb-1">
+        <p-menu
+          [model]="menuModel()"
+          [style]="{ width: '100%', border: 'none', background: 'transparent', padding: '0' }"
+          styleClass="app-sidebar-menu"
+        >
+          <ng-template #submenuheader let-group>
             @if (!collapsed()) {
               <!-- text-secondary, no text-subtle (research.md R3 solo da los
                    valores de cada token, no garantiza su contraste en este
@@ -99,49 +105,49 @@ const DESKTOP_COLLAPSED_WIDTH_PX = 72;
               <p
                 class="px-3 pt-3 pb-1 text-[11px] font-semibold uppercase tracking-wider text-[var(--panel-color-text-secondary)]"
               >
-                {{ group.title }}
+                {{ group.label }}
               </p>
             }
+          </ng-template>
+          <ng-template #item let-item>
             <!-- exact: false (FR-004, spec.md Session 2026-10-14): el Router compara por
                  segmento de ruta, no por substring, así que una subvista sin ítem propio
                  (editar/crear/detalle) sigue resaltando a su módulo padre sin que rutas
                  distintas que comparten prefijo de texto (p. ej. /dashboard/mesas vs.
                  /dashboard/mesas-sesiones) se confundan entre sí. -->
-            <div class="space-y-0.5">
-              @for (item of group.items; track item.route) {
-                <a
-                  [routerLink]="item.route"
-                  routerLinkActive
-                  #rla="routerLinkActive"
-                  [routerLinkActiveOptions]="{ exact: false }"
-                  (click)="onItemSelected()"
-                  (mouseenter)="collapsed() && showTooltip($event, item.frame!.label)"
-                  (mouseleave)="hideTooltip()"
-                  (focus)="collapsed() && showTooltip($event, item.frame!.label)"
-                  (blur)="hideTooltip()"
-                  class="relative flex items-center gap-3 h-10 px-2.5 rounded-lg text-sm transition-colors"
-                  [class]="rla.isActive ? activeClass : inactiveClass"
-                  [attr.title]="collapsed() ? item.frame!.label : null"
-                  [attr.aria-label]="item.frame!.label"
-                >
-                  <!-- Barra de acento del ítem activo (SkeiloPOS App.dc.html) -->
-                  @if (rla.isActive) {
-                    <span
-                      class="absolute -left-2 top-2 bottom-2 w-[3px] rounded-r-[3px]"
-                      style="background: var(--panel-color-primary)"
-                    ></span>
-                  }
-                  <span class="w-[18px] h-[18px] flex items-center justify-center shrink-0">
-                    <app-icon [name]="item.frame!.icon" />
-                  </span>
-                  @if (!collapsed()) {
-                    <span class="truncate">{{ item.frame!.label }}</span>
-                  }
-                </a>
+            <a
+              [routerLink]="item.navItem.route"
+              routerLinkActive
+              #rla="routerLinkActive"
+              [routerLinkActiveOptions]="{ exact: false }"
+              (click)="onItemSelected()"
+              pTooltip
+              [pTooltip]="item.navItem.frame!.label"
+              appendTo="body"
+              tooltipPosition="right"
+              [tooltipDisabled]="!collapsed()"
+              [attr.data-tooltip-disabled]="!collapsed()"
+              class="relative flex items-center gap-3 h-10 px-2.5 rounded-lg text-sm transition-colors"
+              [class]="rla.isActive ? activeClass : inactiveClass"
+              [attr.title]="collapsed() ? item.navItem.frame!.label : null"
+              [attr.aria-label]="item.navItem.frame!.label"
+            >
+              <!-- Barra de acento del ítem activo (SkeiloPOS App.dc.html) -->
+              @if (rla.isActive) {
+                <span
+                  class="absolute -left-2 top-2 bottom-2 w-[3px] rounded-r-[3px]"
+                  style="background: var(--panel-color-primary)"
+                ></span>
               }
-            </div>
-          </div>
-        }
+              <span class="w-[18px] h-[18px] flex items-center justify-center shrink-0">
+                <app-icon [name]="item.navItem.frame!.icon" />
+              </span>
+              @if (!collapsed()) {
+                <span class="truncate">{{ item.navItem.frame!.label }}</span>
+              }
+            </a>
+          </ng-template>
+        </p-menu>
       </nav>
 
       <!-- Pie: wordmark oficial SkeiloPOS (SkeiloPOS App.dc.html) -- activos
@@ -170,31 +176,39 @@ const DESKTOP_COLLAPSED_WIDTH_PX = 72;
           />
         </div>
       </div>
-    </aside>
+    </ng-template>
 
-    <!--
-      Tooltip del ícono colapsado (FR-007, research.md R7) — position: fixed
-      en vez de position: absolute dentro del propio ítem: el nav necesita
-      overflow-y: auto para poder desplazarse (15 ítems en 6 grupos no
-      siempre caben), y la regla CSS de "contradictory overflow" (CSS2.1
-      §11.1.1) obliga al navegador a recortar también el eje horizontal en
-      cuanto un eje es distinto de visible -- un tooltip absolute dentro de
-      ese nav queda invisible aunque su opacity compute en 1 (verificado con
-      Chrome real). position: fixed, anclado a la posición del ítem
-      enfocado/con el mouse encima, escapa de ese recorte sin tocar la
-      estructura del nav ni añadir una dependencia nueva.
-    -->
-    @if (collapsed() && tooltip(); as t) {
-      <span
-        role="tooltip"
-        class="fixed z-50 px-2.5 py-1.5 rounded-md text-xs font-medium whitespace-nowrap pointer-events-none
-               bg-[var(--panel-color-text-primary)] text-[var(--panel-color-surface)]"
-        [style.top.px]="t.top"
-        [style.left.px]="t.left"
-        style="transform: translateY(-50%)"
+    @if (viewMode() === 'desktop') {
+      <aside
+        class="fixed inset-y-0 left-0 z-40 flex flex-col shrink-0 h-full
+               bg-[var(--panel-color-surface)] text-[var(--panel-color-text-secondary)]
+               border-r border-[var(--panel-color-border)]
+               transition-[width] duration-200 ease-in-out"
+        [style.width.px]="widthPx()"
       >
-        {{ t.label }}
-      </span>
+        <ng-container *ngTemplateOutlet="sidebarBody" />
+      </aside>
+    } @else {
+      <!-- Overlay móvil/tablet (< 1024px) vía p-drawer: reemplaza el backdrop
+           + traslación manual de antes -- gana de fábrica cierre con Esc y
+           trampa de foco (contracts/tenant-layout-contract.md §2, HU-012). -->
+      <p-drawer
+        [visible]="layoutService.sidebarOpen()"
+        (visibleChange)="onDrawerVisibleChange($event)"
+        position="left"
+        [modal]="true"
+        [dismissible]="true"
+        [closeOnEscape]="true"
+        [closable]="false"
+        [style]="{ width: drawerWidthPx + 'px' }"
+        styleClass="!p-0 !border-r !border-[var(--panel-color-border)] !bg-[var(--panel-color-surface)] !shadow-none"
+      >
+        <ng-template #headless>
+          <div class="flex flex-col h-full">
+            <ng-container *ngTemplateOutlet="sidebarBody" />
+          </div>
+        </ng-template>
+      </p-drawer>
     }
   `,
 })
@@ -205,6 +219,8 @@ export class TenantSidebarComponent {
   private readonly tenantInfo = inject(TenantInfoService);
   private readonly planSummaryService = inject(PlanSummaryService);
   private readonly breakpointObserver = inject(BreakpointObserver);
+
+  readonly drawerWidthPx = DRAWER_WIDTH_PX;
 
   readonly isSuperAdmin = computed(() => !!this.authService.currentUser()?.isSuperAdmin);
 
@@ -282,21 +298,33 @@ export class TenantSidebarComponent {
     })).filter((g) => g.items.length > 0);
   });
 
+  /** Modelo de `p-menu` (HU-012) — un grupo por `TenantNavGroup`, siempre con
+   *  `items` (nunca vacío, por el filtro de `groupedItems()`), así `p-menu`
+   *  siempre toma la rama "con submenús" (`hasSubMenu()`) y renderiza el
+   *  header de grupo vía `#submenuheader`, nunca como acordeón colapsable. */
+  readonly menuModel = computed<MenuItem[]>(() =>
+    this.groupedItems().map((group) => ({
+      label: group.title,
+      items: group.items.map(
+        (item): TenantMenuItem => ({
+          label: item.frame!.label,
+          routerLink: item.route,
+          navItem: item,
+        }),
+      ),
+    })),
+  );
+
   /** FR-008 (Historia 3, Escenario 2): seleccionar un ítem en modo drawer lo cierra. */
   onItemSelected(): void {
     if (this.viewMode() === 'drawer') this.layoutService.close();
   }
 
-  /** Tooltip del ítem colapsado (FR-007, research.md R7) — ver el comentario
-   *  HTML junto al `@if` en el template para la razón de `position: fixed`. */
-  readonly tooltip = signal<{ top: number; left: number; label: string } | null>(null);
-
-  showTooltip(event: FocusEvent | MouseEvent, label: string): void {
-    const rect = (event.currentTarget as HTMLElement).getBoundingClientRect();
-    this.tooltip.set({ top: rect.top + rect.height / 2, left: rect.right + 10, label });
-  }
-
-  hideTooltip(): void {
-    this.tooltip.set(null);
+  /** `p-drawer` emite `visibleChange(false)` al cerrarse por Esc, clic en el
+   *  mask o su propio botón de cierre -- nunca lo abre por sí mismo (eso lo
+   *  decide `LayoutService.open()` desde `app-tenant-header`), así que solo
+   *  reaccionamos al cierre. */
+  onDrawerVisibleChange(visible: boolean): void {
+    if (!visible) this.layoutService.close();
   }
 }

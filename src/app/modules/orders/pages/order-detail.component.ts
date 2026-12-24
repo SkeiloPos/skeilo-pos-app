@@ -20,9 +20,11 @@ import {
 } from '../order-status.util';
 import { TenantDatePipe } from '../../../shared/pipes/tenant-date.pipe';
 import { IconMiComponent } from '../../../shared/atoms/icon-mi/icon-mi.component';
+import { ButtonComponent } from '../../../shared/atoms/button/button.component';
 import { MoneyPipe } from '../../../shared/money.pipe';
 import { ToastService } from '../../../shared/molecules/feedback/toast.service';
 import { To12HourTimePipe } from '../pipes/to-12-hour-time.pipe';
+import { DataTableComponent } from '../../../shared/organisms/data-table/data-table.component';
 
 /**
  * spec 094 — los tres avisos de la pantalla, como constantes del archivo.
@@ -44,7 +46,7 @@ const TOAST_FALLO_AL_COPIAR = 'No se pudieron copiar los datos';
 @Component({
   selector: 'app-order-detail',
   standalone: true,
-  imports: [RouterLink, TenantDatePipe, IconMiComponent, MoneyPipe, To12HourTimePipe],
+  imports: [RouterLink, TenantDatePipe, IconMiComponent, MoneyPipe, To12HourTimePipe, ButtonComponent, DataTableComponent],
   template: `
     <div class="space-y-6">
       <div class="flex items-center gap-3">
@@ -186,63 +188,62 @@ const TOAST_FALLO_AL_COPIAR = 'No se pudieron copiar los datos';
                  Cantidad, Precio unit., Subtotal), fiel al diseño -- la
                  cantidad es su propia columna, no un sello junto al nombre. -->
             <div class="border border-gray-100 rounded-xl overflow-x-auto">
-              <table class="w-full border-collapse" style="min-width:480px">
-                <thead>
+              <app-data-table [card]="false" [value]="order()!.items ?? []" [tableStyle]="{ 'min-width': '480px' }">
+                <ng-template #header>
                   <tr>
                     <th scope="col" class="text-left px-4 py-3 text-[11px] font-semibold text-gray-400 uppercase tracking-wide bg-gray-50">Producto</th>
                     <th scope="col" class="text-right px-4 py-3 text-[11px] font-semibold text-gray-400 uppercase tracking-wide bg-gray-50">Cantidad</th>
                     <th scope="col" class="text-right px-4 py-3 text-[11px] font-semibold text-gray-400 uppercase tracking-wide bg-gray-50">Precio unit.</th>
                     <th scope="col" class="text-right px-4 py-3 text-[11px] font-semibold text-gray-400 uppercase tracking-wide bg-gray-50">Subtotal</th>
                   </tr>
-                </thead>
-                <tbody>
-                  @for (item of order()!.items ?? []; track item.id) {
-                    <tr data-testid="item-row" class="border-t border-gray-100">
-                      <td class="px-4 py-3">
-                        <div class="flex items-center gap-3">
-                          <span class="w-10 h-10 rounded-lg bg-gray-50 flex items-center justify-center text-gray-400 shrink-0">
-                            <app-mi-icon name="restaurant" [size]="18" />
-                          </span>
-                          <div class="min-w-0">
-                            <p class="text-sm font-semibold text-gray-900">{{ variantLabel(item.product_variant_id) }}</p>
-                            @if (optionLabels(item)) {
-                              <p class="text-xs text-gray-400">{{ optionLabels(item) }}</p>
-                            }
-                            @if (item.notes) {
-                              <p class="text-xs text-amber-600 italic">“{{ item.notes }}”</p>
-                            }
-                            <!-- FR-004: con adicionales por línea, el monto se muestra para que
-                                 "unitario × cantidad" no parezca contradecir el importe. -->
-                            @if (muestraImportes() && item.estado_cocina !== 'cancelado' && tieneAdicionales(item)) {
-                              <p class="text-xs text-gray-400">Adicionales: {{ item.addons_total | money }}</p>
-                            }
-                          </div>
+                </ng-template>
+                <ng-template #body let-item>
+                  <tr data-testid="item-row" class="border-t border-gray-100">
+                    <td class="px-4 py-3">
+                      <div class="flex items-center gap-3">
+                        <span class="w-10 h-10 rounded-lg bg-gray-50 flex items-center justify-center text-gray-400 shrink-0">
+                          <app-mi-icon name="restaurant" [size]="18" />
+                        </span>
+                        <div class="min-w-0">
+                          <p class="text-sm font-semibold text-gray-900">{{ variantLabel(item.product_variant_id) }}</p>
+                          @if (optionLabels(item)) {
+                            <p class="text-xs text-gray-400">{{ optionLabels(item) }}</p>
+                          }
+                          @if (item.notes) {
+                            <p class="text-xs text-amber-600 italic">“{{ item.notes }}”</p>
+                          }
+                          <!-- FR-004: con adicionales por línea, el monto se muestra para que
+                               "unitario × cantidad" no parezca contradecir el importe. -->
+                          @if (muestraImportes() && item.estado_cocina !== 'cancelado' && tieneAdicionales(item)) {
+                            <p class="text-xs text-gray-400">Adicionales: {{ item.addons_total | money }}</p>
+                          }
                         </div>
+                      </div>
+                    </td>
+                    <td class="px-4 py-3 text-right tabular-nums text-sm text-gray-700">{{ item.quantity }}</td>
+                    <!-- FR-019a (research.md D9): el ítem anulado conserva su línea visible y
+                         lleva el distintivo EN LUGAR del importe. No se pinta un importe
+                         tachado: un número tachado sigue leyéndose como dinero al ojear la
+                         columna, y ensucia la suma a mano que SC-007 pide verificar. -->
+                    @if (item.estado_cocina === 'cancelado') {
+                      <td class="px-4 py-3 text-right" colspan="2">
+                        <span
+                          class="text-[11px] px-2 py-0.5 rounded-full font-semibold"
+                          [class]="kitchenClass('cancelado')"
+                        >{{ kitchenLabel('cancelado') }}</span>
                       </td>
-                      <td class="px-4 py-3 text-right tabular-nums text-sm text-gray-700">{{ item.quantity }}</td>
-                      <!-- FR-019a (research.md D9): el ítem anulado conserva su línea visible y
-                           lleva el distintivo EN LUGAR del importe. No se pinta un importe
-                           tachado: un número tachado sigue leyéndose como dinero al ojear la
-                           columna, y ensucia la suma a mano que SC-007 pide verificar. -->
-                      @if (item.estado_cocina === 'cancelado') {
-                        <td class="px-4 py-3 text-right" colspan="2">
-                          <span
-                            class="text-[11px] px-2 py-0.5 rounded-full font-semibold"
-                            [class]="kitchenClass('cancelado')"
-                          >{{ kitchenLabel('cancelado') }}</span>
-                        </td>
-                      } @else if (muestraImportes()) {
-                        <td class="px-4 py-3 text-right tabular-nums text-sm text-gray-600">{{ item.unit_price | money }}</td>
-                        <td class="px-4 py-3 text-right tabular-nums text-sm font-semibold text-gray-900">{{ importeDeLinea(item) | money }}</td>
-                      } @else {
-                        <td class="px-4 py-3" colspan="2"></td>
-                      }
-                    </tr>
-                  } @empty {
-                    <tr><td colspan="4" class="px-4 py-6 text-sm text-gray-400 text-center">Sin ítems</td></tr>
-                  }
-                </tbody>
-              </table>
+                    } @else if (muestraImportes()) {
+                      <td class="px-4 py-3 text-right tabular-nums text-sm text-gray-600">{{ item.unit_price | money }}</td>
+                      <td class="px-4 py-3 text-right tabular-nums text-sm font-semibold text-gray-900">{{ importeDeLinea(item) | money }}</td>
+                    } @else {
+                      <td class="px-4 py-3" colspan="2"></td>
+                    }
+                  </tr>
+                </ng-template>
+                <ng-template #emptymessage>
+                  <tr><td colspan="4" class="px-4 py-6 text-sm text-gray-400 text-center">Sin ítems</td></tr>
+                </ng-template>
+              </app-data-table>
             </div>
           </div>
 
@@ -319,16 +320,16 @@ const TOAST_FALLO_AL_COPIAR = 'No se pudieron copiar los datos';
             >
               <div class="flex items-center justify-between gap-3 mb-3">
                 <p class="text-xs font-semibold text-gray-500 uppercase tracking-wide">Datos de entrega</p>
-                <button
-                  type="button"
+                <app-button
                   data-testid="copiar-datos"
+                  variant="ghost"
+                  size="sm"
+                  icon="content_copy"
                   [disabled]="camposDeEntrega().length === 0"
-                  (click)="copiarDatosDeEntrega()"
-                  class="flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-lg border border-gray-200 text-gray-600 hover:border-indigo-300 hover:text-indigo-700 disabled:opacity-40 disabled:cursor-not-allowed transition-all"
+                  (clicked)="copiarDatosDeEntrega()"
                 >
-                  <app-mi-icon name="content_copy" [size]="15" />
                   Copiar datos
-                </button>
+                </app-button>
               </div>
               <!-- Un campo omitido no deja etiqueta huérfana, línea en blanco, guion
                    de relleno ni la palabra "null" (FR-020, RN-003): el filtrado lo

@@ -180,7 +180,7 @@ describe('PosOrderPanelComponent — sin resumen de totales (spec 049)', () => {
     expect(texto).not.toContain('Total');
   });
 
-  it('conserva "Marcar pedido listo" fuera del contenedor de totales retirado', () => {
+  it('conserva "Entregar" fuera del contenedor de totales retirado (reemplaza a "Marcar pedido listo", retirado junto con la entrega por ítem; spec 147, FR-002)', () => {
     // orderConItemListo(false) ya tiene su único ítem 'listo': kitchenReady()
     // es true y el botón no se muestra (comportamiento ya existente, sin
     // relación con esta spec) — se necesita un ítem 'pendiente' para verlo.
@@ -190,7 +190,7 @@ describe('PosOrderPanelComponent — sin resumen de totales (spec 049)', () => {
     fixture.detectChanges();
 
     const texto = (fixture.nativeElement as HTMLElement).textContent ?? '';
-    expect(texto).toContain('Marcar pedido listo');
+    expect(texto).toContain('Entregar');
   });
 });
 
@@ -425,16 +425,16 @@ describe('PosOrderPanelComponent — reparto de alto: lista de productos sin scr
     expect(scrollRegions).toHaveLength(0);
   });
 
-  it('"Marcar pedido listo" (en la cabecera, a pedido del usuario) queda shrink-0, fuera de la lista scrolleable (FR-023)', () => {
+  it('"Entregar" (en la cabecera, a pedido del usuario; reemplaza a "Marcar pedido listo", retirado junto con la entrega por ítem, spec 147, FR-002) queda shrink-0, fuera de la lista scrolleable (FR-023)', () => {
     // Se subió de una fila propia a todo el ancho debajo de la lista, a la
     // cabecera (a la derecha de "Mesa N", junto a las pestañas/insignias) --
     // en ambos casos su contenedor es shrink-0 y ajeno al scroll de la lista.
     seleccionarPedido(6);
-    const marcar = (Array.from(fixture.nativeElement.querySelectorAll('button')) as HTMLButtonElement[]).find(
-      (b) => b.textContent?.includes('Marcar pedido listo'),
+    const entregar = (Array.from(fixture.nativeElement.querySelectorAll('button')) as HTMLButtonElement[]).find(
+      (b) => b.textContent?.includes('Entregar'),
     );
-    expect(marcar).toBeTruthy();
-    const bar = marcar!.parentElement as HTMLElement;
+    expect(entregar).toBeTruthy();
+    const bar = entregar!.parentElement as HTMLElement;
     expect(bar.className).toContain('shrink-0');
     expect(bar.className).not.toContain('overflow-y-auto');
   });
@@ -499,7 +499,9 @@ describe('PosOrderPanelComponent — catálogo embebido (spec 036, Historia 2)',
 
   const findButton = (text: string): HTMLButtonElement | undefined =>
     Array.from(fixture.nativeElement.querySelectorAll('button')).find((b) =>
-      (b as HTMLButtonElement).textContent?.trim() === text,
+      // .includes (no === ): un ícono (app-button) antepone el ligature de
+      // Material Icons al textContent, p. ej. "arrow_backVolver a la lista".
+      (b as HTMLButtonElement).textContent?.trim().includes(text),
     ) as HTMLButtonElement | undefined;
 
   it('pulsar "+ Agregar producto" embebe el catálogo en el mismo panel, sin overlay de pantalla completa', () => {
@@ -818,9 +820,10 @@ describe('PosOrderPanelComponent — cabecera y pestañas (spec 049)', () => {
     fixture.detectChanges();
 
     expect(store.selectedOrderId()).toBe('o2');
-    // Spec 156: elegir una pestaña también acota el cobro a ese pedido, lo
-    // que refresca `/bill` -- se responde para no dejar la petición abierta.
-    http.expectOne(`${API}/table-sessions`).flush([]);
+    // Spec 156 (refactor): loadSessionBill() ya no pide `/table-sessions`
+    // sin filtro para resolver la sesión -- lee `activeSessionId()`, que estos
+    // tests no pueblan (no pasan por reloadOrders()), así que no dispara ningún
+    // fetch; no hay nada que flushear.
   });
 
   it('con un único pedido activo no aparece ningún selector de pestañas', () => {
@@ -919,8 +922,10 @@ describe('PosOrderPanelComponent — selección de cobro por pedido (spec 156)',
       ) as HTMLButtonElement | undefined;
     findButton('Pedido 2')!.click();
     fixture.detectChanges();
-    // Elegir la pestaña refresca `/bill` con la nueva selección (D5 de research.md).
-    http.expectOne(`${API}/table-sessions`).flush([]);
+    // Spec 156 (refactor): loadSessionBill() ya no pide `/table-sessions`
+    // sin filtro para resolver la sesión -- lee `activeSessionId()`, que estos
+    // tests no pueblan (no pasan por reloadOrders()), así que no dispara ningún
+    // fetch; no hay nada que flushear.
 
     expect(store.chargeOrderIdsParam()).toEqual(['o2']);
   });
@@ -935,7 +940,10 @@ describe('PosOrderPanelComponent — selección de cobro por pedido (spec 156)',
     store.selectedOrderId.set('o1');
     fixture.detectChanges();
     store.selectChargeOrderOnly('o2');
-    http.expectOne(`${API}/table-sessions`).flush([]);
+    // Spec 156 (refactor): loadSessionBill() ya no pide `/table-sessions`
+    // sin filtro para resolver la sesión -- lee `activeSessionId()`, que estos
+    // tests no pueblan (no pasan por reloadOrders()), así que no dispara ningún
+    // fetch; no hay nada que flushear.
 
     // Misma mesa, mismos pedidos, pero un arreglo NUEVO (como lo entregaría
     // `reloadOrders()` tras un sondeo real).
@@ -954,7 +962,10 @@ describe('PosOrderPanelComponent — selección de cobro por pedido (spec 156)',
     store.selectedOrderId.set('o1');
     fixture.detectChanges();
     store.selectChargeOrderOnly('o2');
-    http.expectOne(`${API}/table-sessions`).flush([]);
+    // Spec 156 (refactor): loadSessionBill() ya no pide `/table-sessions`
+    // sin filtro para resolver la sesión -- lee `activeSessionId()`, que estos
+    // tests no pueblan (no pasan por reloadOrders()), así que no dispara ningún
+    // fetch; no hay nada que flushear.
     expect(store.chargeOrderIdsParam()).toEqual(['o2']);
 
     tableService.tables.set([table({ id: 't1', number: 2, status: 'ocupada' }), table({ id: 't2', number: 3, status: 'ocupada' })]);
@@ -979,7 +990,10 @@ describe('PosOrderPanelComponent — selección de cobro por pedido (spec 156)',
     fixture.detectChanges();
     store.selectOrder('o2');
     store.selectChargeOrderOnly('o2');
-    http.expectOne(`${API}/table-sessions`).flush([]);
+    // Spec 156 (refactor): loadSessionBill() ya no pide `/table-sessions`
+    // sin filtro para resolver la sesión -- lee `activeSessionId()`, que estos
+    // tests no pueblan (no pasan por reloadOrders()), así que no dispara ningún
+    // fetch; no hay nada que flushear.
     expect(store.chargeOrderIdsParam()).toEqual(['o2']);
 
     // Llega un tercer pedido cobrable a la misma mesa -- el conjunto de
@@ -1001,7 +1015,10 @@ describe('PosOrderPanelComponent — selección de cobro por pedido (spec 156)',
     expect(store.chargeOrderIdsParam()).toEqual(['o1']);
 
     store.chargeAllOrders();
-    http.expectOne(`${API}/table-sessions`).flush([]);
+    // Spec 156 (refactor): loadSessionBill() ya no pide `/table-sessions`
+    // sin filtro para resolver la sesión -- lee `activeSessionId()`, que estos
+    // tests no pueblan (no pasan por reloadOrders()), así que no dispara ningún
+    // fetch; no hay nada que flushear.
     expect(store.chargeOrderIdsParam()).toBeUndefined();
 
     // La elección explícita de "cobrar toda la mesa" sobrevive a un cambio

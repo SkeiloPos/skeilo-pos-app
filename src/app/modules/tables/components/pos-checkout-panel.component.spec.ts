@@ -166,7 +166,7 @@ describe('PosCheckoutPanelComponent — modo terminal-pos', () => {
 
   it('spec 058, FR-001/FR-002: el botón "editar" habilita el nombre de facturación, y vuelve a solo lectura al perder foco', async () => {
     const editButton = Array.from(fixture.nativeElement.querySelectorAll('button')).find((b) =>
-      (b as HTMLButtonElement).title === 'Editar nombre de facturación',
+      (b as HTMLButtonElement).getAttribute('aria-label') === 'Editar nombre de facturación',
     ) as HTMLButtonElement;
     expect(editButton).toBeDefined();
 
@@ -187,7 +187,7 @@ describe('PosCheckoutPanelComponent — modo terminal-pos', () => {
 
   it('spec 058, research.md Decisión 2: el modo edición del nombre de facturación se reinicia al cambiar de pedido seleccionado', async () => {
     const editButton = Array.from(fixture.nativeElement.querySelectorAll('button')).find((b) =>
-      (b as HTMLButtonElement).title === 'Editar nombre de facturación',
+      (b as HTMLButtonElement).getAttribute('aria-label') === 'Editar nombre de facturación',
     ) as HTMLButtonElement;
     editButton.click();
     fixture.detectChanges();

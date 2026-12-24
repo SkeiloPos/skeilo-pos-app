@@ -65,14 +65,14 @@ describe('TablesPageComponent', () => {
     expect(rows.length).toBe(2);
   });
 
-  it('(pageChange) de app-pagination-bar pide la página siguiente', () => {
+  it('(load) de app-data-table pide la página siguiente', () => {
     svc.pagedTables.set([table({})]);
     svc.tablesTotal.set(64);
     svc.tablesTotalPages.set(4);
     fixture.detectChanges();
 
-    const bar = fixture.debugElement.query(By.css('app-pagination-bar'));
-    bar.componentInstance.pageChange.emit(2);
+    const table_ = fixture.debugElement.query(By.css('app-data-table'));
+    table_.componentInstance.load.emit({ page: 2, size: 20 });
     expect(svc.loadTablesPage).toHaveBeenLastCalledWith(2, 20);
   });
 

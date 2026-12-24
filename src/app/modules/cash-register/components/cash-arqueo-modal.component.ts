@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { CashSessionStore } from '../services/cash-session.store';
-import { IconMiComponent } from '../../../shared/atoms/icon-mi/icon-mi.component';
+import { ButtonComponent } from '../../../shared/atoms/button/button.component';
 import { ActiveOrderSummary } from '../../dashboard/interfaces/shift-reports.interface';
 import { orderTypeLabel } from '../../orders/order-status.util';
 import { TenantDatePipe } from '../../../shared/pipes/tenant-date.pipe';
@@ -16,15 +16,13 @@ import { TenantDatePipe } from '../../../shared/pipes/tenant-date.pipe';
   selector: 'app-cash-arqueo-modal',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [IconMiComponent, RouterLink, TenantDatePipe],
+  imports: [RouterLink, TenantDatePipe, ButtonComponent],
   template: `
     <div class="fixed inset-0 bg-black/40 z-50 flex items-center justify-center p-4">
       <div class="bg-white rounded-2xl shadow-xl w-full max-w-md sm:max-w-xl lg:max-w-2xl flex flex-col max-h-[90vh]">
         <div class="px-6 py-4 border-b border-gray-100 flex items-center justify-between flex-none">
           <h2 class="text-base font-bold text-gray-900">Arqueo de caja</h2>
-          <button type="button" (click)="store.closeModal()" class="text-gray-400 hover:text-gray-600 transition-colors">
-            <app-mi-icon name="close" ariaLabel="Cerrar" [size]="20" />
-          </button>
+          <app-button variant="ghost" size="sm" icon="close" ariaLabel="Cerrar" (clicked)="store.closeModal()" />
         </div>
 
         <div class="p-6 space-y-3 overflow-y-auto">
@@ -73,10 +71,9 @@ import { TenantDatePipe } from '../../../shared/pipes/tenant-date.pipe';
                 No se pudieron cargar las denominaciones del negocio, así que por ahora no es posible
                 contar el efectivo.
               </p>
-              <button type="button" (click)="store.reintentarCatalogo()"
-                class="px-3 py-1.5 border border-red-300 rounded-lg text-sm font-medium text-red-700 hover:bg-red-100 transition-colors">
+              <app-button variant="danger" size="sm" (clicked)="store.reintentarCatalogo()">
                 Reintentar
-              </button>
+              </app-button>
             </div>
           } @else {
             <!-- Total contado (estimado) -->
@@ -95,8 +92,7 @@ import { TenantDatePipe } from '../../../shared/pipes/tenant-date.pipe';
                   </div>
                   <span class="text-[10px] uppercase tracking-wide text-gray-400">{{ d.kindLabel }}</span>
                   <div class="flex items-center gap-1.5">
-                    <button type="button" (click)="store.stepDenom(d.value, -1)"
-                      class="w-9 h-9 flex-none flex items-center justify-center border border-gray-200 rounded-lg text-base font-bold text-gray-700 hover:bg-gray-50">−</button>
+                    <app-button variant="secondary" size="sm" icon="remove" [ariaLabel]="'Disminuir cantidad de ' + d.label" (clicked)="store.stepDenom(d.value, -1)" />
                     <input
                       type="number" min="0" step="1"
                       [value]="d.cantidad || ''"
@@ -104,8 +100,7 @@ import { TenantDatePipe } from '../../../shared/pipes/tenant-date.pipe';
                       placeholder="0"
                       class="flex-1 w-full min-w-0 text-center h-9 px-1 border border-gray-200 rounded-lg text-base focus:outline-none focus:ring-2 focus:ring-indigo-400"
                     />
-                    <button type="button" (click)="store.stepDenom(d.value, 1)"
-                      class="w-9 h-9 flex-none flex items-center justify-center border border-gray-200 rounded-lg text-base font-bold text-gray-700 hover:bg-gray-50">+</button>
+                    <app-button variant="secondary" size="sm" icon="add" [ariaLabel]="'Aumentar cantidad de ' + d.label" (clicked)="store.stepDenom(d.value, 1)" />
                   </div>
                 </div>
               }
@@ -148,14 +143,12 @@ import { TenantDatePipe } from '../../../shared/pipes/tenant-date.pipe';
         </div>
 
         <div class="px-6 py-4 border-t border-gray-100 flex gap-3 flex-none">
-          <button type="button" (click)="store.closeModal()" [disabled]="store.isSubmitting()"
-            class="flex-1 py-2.5 border border-gray-200 rounded-xl text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-40 transition-colors">
+          <app-button variant="secondary" class="flex-1 block" [fullWidth]="true" [disabled]="store.isSubmitting()" (clicked)="store.closeModal()">
             Cancelar
-          </button>
-          <button type="button" (click)="store.confirmarArqueoYCerrar()" [disabled]="store.arqueoDisabled()"
-            class="flex-1 py-2.5 bg-indigo-600 text-white rounded-xl text-sm font-semibold hover:bg-indigo-700 disabled:opacity-40 transition-colors">
+          </app-button>
+          <app-button variant="primary" class="flex-1 block" [fullWidth]="true" [disabled]="store.arqueoDisabled()" [loading]="store.isSubmitting()" (clicked)="store.confirmarArqueoYCerrar()">
             {{ store.isSubmitting() ? 'Cerrando…' : 'Confirmar arqueo y cerrar caja' }}
-          </button>
+          </app-button>
         </div>
       </div>
     </div>

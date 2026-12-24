@@ -2,8 +2,8 @@ import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { CashSessionStore } from '../services/cash-session.store';
 import { MoneyInputComponent } from '../../../shared/atoms/money-input/money-input.component';
-import { IconMiComponent } from '../../../shared/atoms/icon-mi/icon-mi.component';
 import { SelectableButtonComponent } from '../../../shared/atoms/selectable-button/selectable-button.component';
+import { ButtonComponent } from '../../../shared/atoms/button/button.component';
 
 /**
  * Modal para registrar un movimiento manual (ingreso / egreso / retiro).
@@ -13,15 +13,13 @@ import { SelectableButtonComponent } from '../../../shared/atoms/selectable-butt
   selector: 'app-cash-movement-modal',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [FormsModule, MoneyInputComponent, IconMiComponent, SelectableButtonComponent],
+  imports: [FormsModule, MoneyInputComponent, SelectableButtonComponent, ButtonComponent],
   template: `
     <div class="fixed inset-0 bg-black/40 z-50 flex items-center justify-center p-4">
       <div class="bg-white rounded-2xl shadow-xl w-full max-w-md">
         <div class="px-6 py-4 border-b border-gray-100 flex items-center justify-between">
           <h2 class="text-base font-bold text-gray-900">{{ store.modalTitulo() }}</h2>
-          <button type="button" (click)="store.closeModal()" class="text-gray-400 hover:text-gray-600 transition-colors">
-            <app-mi-icon name="close" ariaLabel="Cerrar" [size]="20" />
-          </button>
+          <app-button variant="ghost" size="sm" icon="close" ariaLabel="Cerrar" (clicked)="store.closeModal()" />
         </div>
 
         <div class="p-6 space-y-4">
@@ -72,9 +70,9 @@ import { SelectableButtonComponent } from '../../../shared/atoms/selectable-butt
             <div class="border-t border-gray-100 pt-3 space-y-2">
               <div class="flex items-center justify-between">
                 <label class="block text-sm font-medium text-gray-700">Segundo método de pago</label>
-                <button type="button" (click)="store.quitarSegundoMetodo()" class="text-sm font-medium text-red-600">
+                <app-button variant="danger" size="sm" (clicked)="store.quitarSegundoMetodo()">
                   Quitar
-                </button>
+                </app-button>
               </div>
               <div
                 class="flex gap-1 p-1 overflow-x-auto rounded-[10px]"
@@ -100,13 +98,9 @@ import { SelectableButtonComponent } from '../../../shared/atoms/selectable-butt
           }
 
           @if (store.puedeAgregarSegundoMetodo()) {
-            <button
-              type="button"
-              (click)="store.agregarSegundoMetodo()"
-              class="w-full py-2 border border-dashed border-gray-300 rounded-lg text-sm font-semibold text-gray-600"
-            >
+            <app-button variant="secondary" class="block" [fullWidth]="true" (clicked)="store.agregarSegundoMetodo()">
               Agregar otro método
-            </button>
+            </app-button>
           }
 
           <div>
@@ -125,14 +119,12 @@ import { SelectableButtonComponent } from '../../../shared/atoms/selectable-butt
           }
 
           <div class="flex gap-3 pt-2">
-            <button type="button" (click)="store.closeModal()" [disabled]="store.isSubmitting()"
-              class="flex-1 py-2.5 border border-gray-200 rounded-xl text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-40 transition-colors">
+            <app-button variant="secondary" class="flex-1 block" [fullWidth]="true" [disabled]="store.isSubmitting()" (clicked)="store.closeModal()">
               Cancelar
-            </button>
-            <button type="button" (click)="store.confirmarMovimiento()" [disabled]="store.movimientoDisabled() || store.isSubmitting()"
-              class="flex-1 py-2.5 bg-indigo-600 text-white rounded-xl text-sm font-semibold hover:bg-indigo-700 disabled:opacity-40 transition-colors">
+            </app-button>
+            <app-button variant="primary" class="flex-1 block" [fullWidth]="true" [disabled]="store.movimientoDisabled()" [loading]="store.isSubmitting()" (clicked)="store.confirmarMovimiento()">
               {{ store.isSubmitting() ? 'Registrando…' : 'Registrar' }}
-            </button>
+            </app-button>
           </div>
         </div>
       </div>

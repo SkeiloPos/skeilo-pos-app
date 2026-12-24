@@ -23,6 +23,7 @@ import {
 } from '../services/payment-draft.util';
 import { DiningSessionService } from '../services/dining-session.service';
 import { IconLucideComponent } from '../../../shared/atoms/icon-lucide/icon-lucide.component';
+import { ButtonComponent } from '../../../shared/atoms/button/button.component';
 import { PlanSummaryService } from '../../plan/services/plan-summary.service';
 import { CheckboxComponent } from '../../../shared/atoms/checkbox/checkbox.component';
 import { FormsModule } from '@angular/forms';
@@ -81,6 +82,7 @@ import { FormsModule } from '@angular/forms';
     IconLucideComponent,
     CheckboxComponent,
     FormsModule,
+    ButtonComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   // spec 078 (US3/US4, research.md D4/D5): min-w-0 para que cliente/método
@@ -150,15 +152,7 @@ import { FormsModule } from '@angular/forms';
             >
               {{ sheetTitle() }}
             </h2>
-            <button
-              type="button"
-              (click)="viewingCheckout.set(false)"
-              aria-label="Cerrar"
-              class="w-9 h-9 rounded-full flex items-center justify-center hover:bg-[var(--terminal-color-surface-soft,#edf1f5)]"
-              style="color:var(--terminal-color-text-secondary,#334155)"
-            >
-              <app-lucide-icon name="x" [size]="18" />
-            </button>
+            <app-button variant="ghost" size="sm" icon="close" ariaLabel="Cerrar" (clicked)="viewingCheckout.set(false)" />
           </div>
           <div class="flex-1 min-h-0 overflow-y-auto">
             <ng-container *ngTemplateOutlet="checkoutBody" />
@@ -210,15 +204,9 @@ import { FormsModule } from '@angular/forms';
             </span>
           </button>
           @if (showQuickCobrar()) {
-            <button
-              type="button"
-              (click)="checkout()"
-              [disabled]="checkoutDisabled()"
-              class="shrink-0 h-12 px-5 rounded-[10px] font-semibold text-white disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
-              style="background:#15803d"
-            >
+            <app-button variant="primary" class="shrink-0" [disabled]="checkoutDisabled()" [loading]="store.checkoutSubmitting()" (clicked)="checkout()">
               {{ store.checkoutSubmitting() ? 'Cobrando…' : 'Cobrar' }}
-            </button>
+            </app-button>
           }
         </div>
       }
@@ -238,13 +226,9 @@ import { FormsModule } from '@angular/forms';
             style="border-color:var(--terminal-color-warning-soft,#fef3c7);background:var(--terminal-color-warning-soft,#fffbeb)"
           >
             <span class="text-[13px] flex-1" style="color:var(--terminal-color-warning,#92400e)">La cuenta cambió</span>
-            <button
-              (click)="store.refreshBill()"
-              class="px-2.5 py-1 rounded-[6px] text-white text-[11px] font-semibold transition-colors"
-              style="background:var(--terminal-color-warning,#d97706)"
-            >
+            <app-button variant="secondary" size="sm" (clicked)="store.refreshBill()">
               Actualizar
-            </button>
+            </app-button>
           </div>
         }
         @if (store.billLoading()) {
@@ -335,14 +319,9 @@ import { FormsModule } from '@angular/forms';
               de inmediato.
             -->
             @if (store.selectedOrder()?.payment_status !== 'PAID') {
-              <button
-                (click)="store.rejectOrder()"
-                [disabled]="store.submitting()"
-                class="w-full min-h-11 py-2 mt-2 rounded-[8px] border text-[13px] font-medium disabled:opacity-40 transition-colors"
-                style="border-color:var(--terminal-color-error,#fca5a5);color:var(--terminal-color-error,#b91c1c);background:none"
-              >
+              <app-button variant="danger" [fullWidth]="true" class="mt-2 block" [disabled]="store.submitting()" (clicked)="store.rejectOrder()">
                 Rechazar pedido
-              </button>
+              </app-button>
             }
           </div>
         } @else if (
@@ -380,16 +359,17 @@ import { FormsModule } from '@angular/forms';
                    (table-sessions.component.ts), que queda visible en ese
                    caso; duplicarlo aquí mostraría dos botones "Crear pedido
                    nuevo" a la vez en la misma pantalla. -->
-              <button
-                type="button"
-                (click)="goToNewOrder()"
+              <app-button
+                variant="primary"
+                icon="add"
+                [fullWidth]="true"
+                class="block"
                 [disabled]="!newOrderTableId()"
                 [title]="!newOrderTableId() ? 'No hay ninguna mesa libre disponible' : ''"
-                class="w-full py-2.5 rounded-[8px] text-[13px] font-semibold disabled:opacity-40 transition-colors"
-                style="background:var(--terminal-color-primary,#7c3aed);color:#fff"
+                (clicked)="goToNewOrder()"
               >
-                + Crear pedido nuevo
-              </button>
+                Crear pedido nuevo
+              </app-button>
             } @else {
               <div class="mb-3">
                 <label
@@ -412,15 +392,14 @@ import { FormsModule } from '@angular/forms';
                         : 'background:var(--terminal-color-surface-soft,#f9fafb);border-color:var(--terminal-color-border-strong,#d1d5db);color:var(--terminal-color-text-secondary,#6b7280)'
                     "
                   />
-                  <button
-                    type="button"
-                    (click)="toggleEditarFacturacion()"
-                    title="Editar nombre de facturación"
-                    class="absolute right-2 inset-y-0 flex items-center transition-colors"
-                    style="color:var(--terminal-color-text-muted,#9ca3af)"
-                  >
-                    <app-lucide-icon name="pencil" ariaLabel="Editar nombre de facturación" [size]="16" />
-                  </button>
+                  <app-button
+                    variant="ghost"
+                    size="sm"
+                    icon="edit"
+                    ariaLabel="Editar nombre de facturación"
+                    class="absolute right-2 inset-y-0 flex items-center"
+                    (clicked)="toggleEditarFacturacion()"
+                  />
                 </div>
               </div>
 
@@ -463,13 +442,9 @@ import { FormsModule } from '@angular/forms';
                   style="border-color:var(--terminal-color-warning-soft,#fef3c7);background:var(--terminal-color-warning-soft,#fffbeb)"
                 >
                   <span class="text-[13px] flex-1" style="color:var(--terminal-color-warning,#92400e)">El total cambió</span>
-                  <button
-                    (click)="store.loadCheckoutPreview(store.selectedOrderId())"
-                    class="px-2.5 py-1 rounded-[6px] text-white text-[11px] font-semibold transition-colors"
-                    style="background:var(--terminal-color-warning,#d97706)"
-                  >
+                  <app-button variant="secondary" size="sm" (clicked)="store.loadCheckoutPreview(store.selectedOrderId())">
                     Actualizar
-                  </button>
+                  </app-button>
                 </div>
               }
 
@@ -519,23 +494,14 @@ import { FormsModule } from '@angular/forms';
                 />
               }
 
-              <button
-                (click)="checkout()"
-                [disabled]="checkoutDisabled()"
-                class="w-full min-h-11 py-2.5 mt-3 bg-[#15803d] hover:bg-[#166534] text-white text-[14px] font-semibold rounded-[8px] disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
-              >
+              <app-button variant="primary" [fullWidth]="true" class="mt-3 block" [disabled]="checkoutDisabled()" [loading]="store.checkoutSubmitting()" (clicked)="checkout()">
                 {{ store.checkoutSubmitting() ? 'Cobrando…' : 'Cobrar' }}
-              </button>
+              </app-button>
 
               <!-- Spec 029, hotfix #4: alternativa a cobrar, sin venta ni movimiento de caja. -->
-              <button
-                (click)="store.rejectOrder()"
-                [disabled]="store.submitting() || store.checkoutSubmitting()"
-                class="w-full min-h-11 py-2 mt-2 rounded-[8px] border text-[13px] font-medium disabled:opacity-40 transition-colors"
-                style="border-color:var(--terminal-color-error,#fca5a5);color:var(--terminal-color-error,#b91c1c);background:none"
-              >
+              <app-button variant="danger" [fullWidth]="true" class="mt-2 block" [disabled]="store.submitting() || store.checkoutSubmitting()" (clicked)="store.rejectOrder()">
                 Rechazar pedido
-              </button>
+              </app-button>
             }
           </div>
           }
@@ -578,14 +544,9 @@ import { FormsModule } from '@angular/forms';
                     [methods]="store.paymentMethodsAvailable()"
                     (changed)="pendingBalanceDraft.set($event)"
                   />
-                  <button
-                    (click)="settlePendingBalance(pendingOrder.id)"
-                    [disabled]="store.submitting() || pendingBalanceDraft().length !== 1 || !pendingBalanceDraft()[0].methodId"
-                    class="w-full min-h-10 py-2 text-white text-[13px] font-semibold rounded-[8px] disabled:opacity-40 transition-colors"
-                    style="background:var(--terminal-color-warning,#d97706)"
-                  >
+                  <app-button variant="primary" [fullWidth]="true" class="block" [disabled]="store.submitting() || pendingBalanceDraft().length !== 1 || !pendingBalanceDraft()[0].methodId" (clicked)="settlePendingBalance(pendingOrder.id)">
                     Cobrar saldo
-                  </button>
+                  </app-button>
                 </div>
               }
             }
@@ -605,14 +566,9 @@ import { FormsModule } from '@angular/forms';
                 "Imprimir Factura" junto al comprobante todavía sin aprobar.
               -->
               @if (!store.selectedOrderPending() && store.centralState() !== 'validar-pago') {
-              <button
-                (click)="store.printOrderInvoice(order.id)"
-                class="w-full min-h-11 py-2 rounded-[8px] border text-[13px] font-medium transition-colors inline-flex items-center justify-center gap-1.5"
-                style="border-color:var(--terminal-color-border-strong,#e5e7eb);color:var(--terminal-color-text-secondary,#4b5563);background:var(--terminal-color-surface,#fff)"
-              >
-                <app-lucide-icon name="receipt" [size]="16" />
+              <app-button variant="secondary" icon="receipt" [fullWidth]="true" class="block" (clicked)="store.printOrderInvoice(order.id)">
                 Imprimir Factura
-              </button>
+              </app-button>
               }
             }
             @if (store.centralState() !== 'validar-pago') {
@@ -624,15 +580,9 @@ import { FormsModule } from '@angular/forms';
                 dinero/comprobante corresponde. Reaparece solo (reactivo) en
                 cuanto se confirma/aprueba el pago, sin código adicional.
               -->
-              <button
-                (click)="store.releaseTable()"
-                [disabled]="store.submitting()"
-                class="w-full min-h-11 py-2 rounded-[8px] border text-[13px] font-medium disabled:opacity-40 transition-colors inline-flex items-center justify-center gap-1.5"
-                style="border-color:var(--terminal-color-border-strong,#e5e7eb);color:var(--terminal-color-text-secondary,#4b5563);background:var(--terminal-color-surface,#fff)"
-              >
-                <app-lucide-icon name="lock-open" [size]="16" />
+              <app-button variant="secondary" icon="lock_open" [fullWidth]="true" class="block" [disabled]="store.submitting()" (clicked)="store.releaseTable()">
                 Liberar Mesa
-              </button>
+              </app-button>
             }
           </div>
         }

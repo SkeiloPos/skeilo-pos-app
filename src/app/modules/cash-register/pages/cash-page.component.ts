@@ -9,6 +9,7 @@ import { CashReportComponent } from '../components/cash-report.component';
 import { CashSessionStore } from '../services/cash-session.store';
 import { TenantDatePipe } from '../../../shared/pipes/tenant-date.pipe';
 import { IconMiComponent } from '../../../shared/atoms/icon-mi/icon-mi.component';
+import { ButtonComponent } from '../../../shared/atoms/button/button.component';
 
 /**
  * Contenedor del Módulo de Caja (rediseño SkeiloPOS, backend real).
@@ -32,6 +33,7 @@ import { IconMiComponent } from '../../../shared/atoms/icon-mi/icon-mi.component
     CashMovementModalComponent,
     CashArqueoModalComponent,
     IconMiComponent,
+    ButtonComponent,
   ],
   template: `
     <div class="min-h-full flex flex-col -m-4 sm:-m-6">
@@ -39,13 +41,9 @@ import { IconMiComponent } from '../../../shared/atoms/icon-mi/icon-mi.component
       <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 sm:gap-4 px-4 py-3 border-b-2 border-gray-100 bg-white print:hidden">
         <div class="flex items-center gap-3 sm:gap-4 flex-wrap">
           @if (store.isAdmin() && store.screen() !== 'overview') {
-            <button
-              (click)="store.backToOverview()"
-              class="inline-flex items-center gap-1 pl-2 pr-3 py-1.5 rounded-lg border border-gray-200 text-gray-600 hover:bg-gray-50 hover:text-gray-900 hover:border-gray-300 text-[13px] font-semibold transition-colors"
-            >
-              <app-mi-icon name="arrow_back" [size]="15" />
+            <app-button variant="secondary" size="sm" icon="arrow_back" (clicked)="store.backToOverview()">
               Cajas
-            </button>
+            </app-button>
             <div class="w-px h-[22px] bg-gray-200 hidden sm:block"></div>
           }
           <div class="text-lg font-extrabold text-gray-900">SkeiloPOS</div>

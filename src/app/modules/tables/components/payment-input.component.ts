@@ -28,6 +28,7 @@ import { formatMoney } from '../services/receipt.util';
 import { MoneyInputComponent } from '../../../shared/atoms/money-input/money-input.component';
 import { SelectableButtonComponent } from '../../../shared/atoms/selectable-button/selectable-button.component';
 import { IconMiComponent } from '../../../shared/atoms/icon-mi/icon-mi.component';
+import { ButtonComponent } from '../../../shared/atoms/button/button.component';
 import { ConfirmService } from '../../../shared/molecules/feedback/confirm.service';
 
 /**
@@ -43,7 +44,7 @@ import { ConfirmService } from '../../../shared/molecules/feedback/confirm.servi
 @Component({
   selector: 'app-payment-input',
   standalone: true,
-  imports: [FormsModule, MoneyInputComponent, SelectableButtonComponent, IconMiComponent],
+  imports: [FormsModule, MoneyInputComponent, SelectableButtonComponent, IconMiComponent, ButtonComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="space-y-3">
@@ -59,14 +60,9 @@ import { ConfirmService } from '../../../shared/molecules/feedback/confirm.servi
               {{ draft().length > 1 ? 'Método de pago ' + (i + 1) : 'Método de pago' }}
             </label>
             @if (draft().length > 1) {
-              <button
-                type="button"
-                (click)="removeLine(i)"
-                class="text-[13px] font-medium"
-                style="color:var(--terminal-color-error,#dc2626)"
-              >
+              <app-button variant="danger" size="sm" (clicked)="removeLine(i)">
                 Eliminar
-              </button>
+              </app-button>
             }
           </div>
           <div
@@ -137,14 +133,9 @@ import { ConfirmService } from '../../../shared/molecules/feedback/confirm.servi
       }
 
       @if (draft().length < maxLines) {
-        <button
-          type="button"
-          (click)="addLine()"
-          class="w-full min-h-11 py-2 rounded-[8px] border border-dashed text-[13px] font-semibold transition-colors"
-          style="border-color:var(--terminal-color-primary-border,#d1d5db);color:var(--terminal-color-primary-text,#4b5563)"
-        >
+        <app-button variant="secondary" icon="add" [fullWidth]="true" (clicked)="addLine()">
           Agregar otro método
-        </button>
+        </app-button>
       }
 
       @if (issue(); as problema) {

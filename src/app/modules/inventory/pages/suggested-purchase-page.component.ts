@@ -9,6 +9,7 @@ import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { MoneyInputComponent } from '../../../shared/atoms/money-input/money-input.component';
 import { IconMiComponent } from '../../../shared/atoms/icon-mi/icon-mi.component';
+import { ButtonComponent } from '../../../shared/atoms/button/button.component';
 import { MoneyPipe } from '../../../shared/money.pipe';
 import { formatMoney } from '../../../shared/money';
 import { SuggestedPurchaseService } from '../services/suggested-purchase.service';
@@ -21,6 +22,7 @@ import {
 } from '../interfaces/inventory.interface';
 import { ToastService } from '../../../shared/molecules/feedback/toast.service';
 import { ConfirmService } from '../../../shared/molecules/feedback/confirm.service';
+import { DataTableComponent } from '../../../shared/organisms/data-table/data-table.component';
 
 /** Estado local de una fila (spec 158, FR-020): vive por `inventory_item_id` en un `Map`
  *  separado del array de la página actual, para sobrevivir al cambiar de página. Nace con
@@ -74,15 +76,13 @@ function lineStateFrom(line: SuggestedPurchaseLine): LineState {
 @Component({
   selector: 'app-suggested-purchase-page',
   standalone: true,
-  imports: [FormsModule, DecimalPipe, MoneyPipe, MoneyInputComponent, IconMiComponent],
+  imports: [FormsModule, DecimalPipe, MoneyPipe, MoneyInputComponent, IconMiComponent, ButtonComponent, DataTableComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="flex flex-col gap-5">
-      <button type="button" (click)="back()"
-        class="self-start flex items-center gap-2 text-sm font-semibold text-gray-500 hover:text-gray-900 transition-colors">
-        <app-mi-icon name="arrow_back" [size]="16" />
+      <app-button variant="ghost" size="sm" icon="arrow_back" class="self-start" (clicked)="back()">
         Volver al inventario
-      </button>
+      </app-button>
 
       <div>
         <p class="text-xs font-bold tracking-widest text-indigo-600 uppercase">Compras</p>
@@ -105,8 +105,8 @@ function lineStateFrom(line: SuggestedPurchaseLine): LineState {
           <div class="p-8 text-center text-gray-400">No hay insumos bajo mínimo.</div>
         } @else {
           <div class="border border-gray-200 rounded-xl overflow-x-auto">
-            <table class="w-full border-collapse" style="min-width: 1200px">
-              <thead>
+            <app-data-table [card]="false" [value]="service.lines()" [tableStyle]="{ 'min-width': '1200px' }">
+              <ng-template #header>
                 <tr>
                   <th class="text-left px-4 py-3 text-xs font-semibold tracking-wide text-gray-400 uppercase bg-gray-50 border-b border-gray-200 whitespace-nowrap">Código</th>
                   <th class="text-left px-4 py-3 text-xs font-semibold tracking-wide text-gray-400 uppercase bg-gray-50 border-b border-gray-200 whitespace-nowrap">Nombre</th>
@@ -116,97 +116,83 @@ function lineStateFrom(line: SuggestedPurchaseLine): LineState {
                   <th class="text-right px-4 py-3 text-xs font-semibold tracking-wide text-gray-400 uppercase bg-gray-50 border-b border-gray-200 whitespace-nowrap">Subtotal</th>
                   <th class="text-right px-4 py-3 text-xs font-semibold tracking-wide text-gray-400 uppercase bg-gray-50 border-b border-gray-200 whitespace-nowrap">Acción</th>
                 </tr>
-              </thead>
-              <tbody>
-                @for (line of service.lines(); track line.inventory_item_id) {
-                  @if (rowState(line.inventory_item_id); as row) {
-                    @if (!row.removed) {
-                    <tr class="border-b border-gray-100 align-top"
-                        [class.bg-red-50]="lineError(line.inventory_item_id)">
-                      <td class="px-4 py-3.5 text-gray-400 tabular-nums whitespace-nowrap">{{ row.code }}</td>
-                      <th scope="row" class="px-4 py-3.5 text-left font-semibold text-sm uppercase min-w-[180px]">
-                        {{ row.name }}
-                        <div class="text-xs font-normal text-gray-400 normal-case mt-0.5">
-                          Déficit: {{ line.deficit | number:'1.0-3' }} {{ row.baseUnitAbbreviation }}
-                        </div>
-                      </th>
-                      <td class="px-4 py-3 min-w-[260px] align-top">
-                        @if (row.supplierItemId) {
-                          <p class="text-sm font-semibold">{{ row.supplierName }}</p>
-                          <p class="text-xs text-gray-400">{{ row.purchaseUnitLabel }}</p>
-                          @if (row.missingSupplierReason) {
-                            <p class="text-xs font-semibold text-amber-600 mt-0.5">{{ row.missingSupplierReason }}</p>
-                          }
-                        } @else {
-                          <p class="text-xs font-semibold text-amber-600">{{ row.missingSupplierReason }}</p>
+              </ng-template>
+              <ng-template #body let-line>
+                @if (rowState(line.inventory_item_id); as row) {
+                  @if (!row.removed) {
+                  <tr class="border-b border-gray-100 align-top"
+                      [class.bg-red-50]="lineError(line.inventory_item_id)">
+                    <td class="px-4 py-3.5 text-gray-400 tabular-nums whitespace-nowrap">{{ row.code }}</td>
+                    <th scope="row" class="px-4 py-3.5 text-left font-semibold text-sm uppercase min-w-[180px]">
+                      {{ row.name }}
+                      <div class="text-xs font-normal text-gray-400 normal-case mt-0.5">
+                        Déficit: {{ line.deficit | number:'1.0-3' }} {{ row.baseUnitAbbreviation }}
+                      </div>
+                    </th>
+                    <td class="px-4 py-3 min-w-[260px] align-top">
+                      @if (row.supplierItemId) {
+                        <p class="text-sm font-semibold">{{ row.supplierName }}</p>
+                        <p class="text-xs text-gray-400">{{ row.purchaseUnitLabel }}</p>
+                        @if (row.missingSupplierReason) {
+                          <p class="text-xs font-semibold text-amber-600 mt-0.5">{{ row.missingSupplierReason }}</p>
                         }
-                        <button type="button" (click)="toggleSelector(line.inventory_item_id)"
-                          class="mt-1.5 text-xs font-semibold text-indigo-600 hover:text-indigo-800 underline">
-                          Cambiar proveedor
-                        </button>
-                        @if (lineError(line.inventory_item_id); as msg) {
-                          <p class="text-xs font-semibold text-red-600 mt-1">{{ msg }}</p>
-                        }
-                        @if (openSelectorFor() === line.inventory_item_id) {
-                          <div class="mt-2 border border-gray-200 rounded-lg p-2 bg-gray-50 max-h-48 overflow-y-auto">
-                            @if (alternatesLoading()) {
-                              <p class="text-xs text-gray-400 p-1">Cargando proveedores…</p>
-                            } @else if (alternatesFor(line.inventory_item_id).length === 0) {
-                              <p class="text-xs text-gray-400 p-1">Sin proveedores configurados para este insumo.</p>
-                            } @else {
-                              @for (alt of alternatesFor(line.inventory_item_id); track alt.id) {
-                                <button type="button" (click)="chooseAlternate(line.inventory_item_id, alt)"
-                                  class="w-full text-left text-xs px-2 py-1.5 rounded hover:bg-white">
-                                  <span class="font-semibold">{{ alt.supplier_name }}</span>
-                                  — {{ alt.presentation }}
-                                  @if (alt.last_cost != null) { · {{ alt.last_cost | money }} }
-                                </button>
-                              }
+                      } @else {
+                        <p class="text-xs font-semibold text-amber-600">{{ row.missingSupplierReason }}</p>
+                      }
+                      <app-button variant="ghost" size="sm" class="mt-1.5" (clicked)="toggleSelector(line.inventory_item_id)">
+                        Cambiar proveedor
+                      </app-button>
+                      @if (lineError(line.inventory_item_id); as msg) {
+                        <p class="text-xs font-semibold text-red-600 mt-1">{{ msg }}</p>
+                      }
+                      @if (openSelectorFor() === line.inventory_item_id) {
+                        <div class="mt-2 border border-gray-200 rounded-lg p-2 bg-gray-50 max-h-48 overflow-y-auto">
+                          @if (alternatesLoading()) {
+                            <p class="text-xs text-gray-400 p-1">Cargando proveedores…</p>
+                          } @else if (alternatesFor(line.inventory_item_id).length === 0) {
+                            <p class="text-xs text-gray-400 p-1">Sin proveedores configurados para este insumo.</p>
+                          } @else {
+                            @for (alt of alternatesFor(line.inventory_item_id); track alt.id) {
+                              <button type="button" (click)="chooseAlternate(line.inventory_item_id, alt)"
+                                class="w-full text-left text-xs px-2 py-1.5 rounded hover:bg-white">
+                                <span class="font-semibold">{{ alt.supplier_name }}</span>
+                                — {{ alt.presentation }}
+                                @if (alt.last_cost != null) { · {{ alt.last_cost | money }} }
+                              </button>
                             }
-                          </div>
-                        }
-                      </td>
-                      <td class="px-4 py-3 w-36">
-                        <app-money-input [decimals]="2" sizeClass="h-11 px-3 rounded-lg text-sm text-right border border-gray-300"
-                          [disabled]="!row.supplierItemId"
-                          [ngModel]="row.unitPrice" (ngModelChange)="setPrice(line.inventory_item_id, $event ?? 0)" />
-                      </td>
-                      <td class="px-4 py-3 w-44">
-                        <div class="flex items-center gap-1.5">
-                          <button type="button" (click)="decrementQty(line.inventory_item_id)" [attr.aria-label]="'Disminuir cantidad de ' + row.name"
-                            [disabled]="!row.supplierItemId"
-                            class="w-10 h-10 shrink-0 border border-gray-300 rounded-lg grid place-items-center hover:bg-gray-50 disabled:opacity-40">
-                            <app-mi-icon name="remove" [size]="16" />
-                          </button>
-                          <input type="number" min="1" step="1" [attr.aria-label]="'Cantidad de ' + row.name"
-                            [disabled]="!row.supplierItemId"
-                            [ngModel]="row.quantity" (ngModelChange)="setQuantity(line.inventory_item_id, $event)"
-                            class="h-10 w-16 px-1.5 border border-gray-300 rounded-lg text-sm text-center font-semibold focus:outline-none focus:ring-1 focus:ring-indigo-500 disabled:opacity-40" />
-                          <button type="button" (click)="incrementQty(line.inventory_item_id)" [attr.aria-label]="'Aumentar cantidad de ' + row.name"
-                            [disabled]="!row.supplierItemId"
-                            class="w-10 h-10 shrink-0 border border-gray-300 rounded-lg grid place-items-center hover:bg-gray-50 disabled:opacity-40">
-                            <app-mi-icon name="add" [size]="16" />
-                          </button>
+                          }
                         </div>
-                        @if (equivalenceLabel(row); as eq) {
-                          <p class="text-xs text-gray-400 mt-1.5">{{ eq }}</p>
-                        }
-                      </td>
-                      <td class="px-4 py-3.5 text-right font-bold tabular-nums whitespace-nowrap">
-                        {{ subtotalFor(row) | money }}
-                      </td>
-                      <td class="px-2 py-2 text-right">
-                        <button type="button" (click)="removeRow(line.inventory_item_id)" [attr.aria-label]="'Quitar ' + row.name" title="Quitar"
-                          class="w-11 h-11 rounded-lg text-gray-400 hover:text-red-600 hover:bg-red-50 inline-grid place-items-center">
-                          <app-mi-icon name="delete" [size]="18" />
-                        </button>
-                      </td>
-                    </tr>
-                    }
+                      }
+                    </td>
+                    <td class="px-4 py-3 w-36">
+                      <app-money-input [decimals]="2" sizeClass="h-11 px-3 rounded-lg text-sm text-right border border-gray-300"
+                        [disabled]="!row.supplierItemId"
+                        [ngModel]="row.unitPrice" (ngModelChange)="setPrice(line.inventory_item_id, $event ?? 0)" />
+                    </td>
+                    <td class="px-4 py-3 w-44">
+                      <div class="flex items-center gap-1.5">
+                        <app-button variant="secondary" size="sm" icon="remove" [disabled]="!row.supplierItemId" [ariaLabel]="'Disminuir cantidad de ' + row.name" (clicked)="decrementQty(line.inventory_item_id)" />
+                        <input type="number" min="1" step="1" [attr.aria-label]="'Cantidad de ' + row.name"
+                          [disabled]="!row.supplierItemId"
+                          [ngModel]="row.quantity" (ngModelChange)="setQuantity(line.inventory_item_id, $event)"
+                          class="h-10 w-16 px-1.5 border border-gray-300 rounded-lg text-sm text-center font-semibold focus:outline-none focus:ring-1 focus:ring-indigo-500 disabled:opacity-40" />
+                        <app-button variant="secondary" size="sm" icon="add" [disabled]="!row.supplierItemId" [ariaLabel]="'Aumentar cantidad de ' + row.name" (clicked)="incrementQty(line.inventory_item_id)" />
+                      </div>
+                      @if (equivalenceLabel(row); as eq) {
+                        <p class="text-xs text-gray-400 mt-1.5">{{ eq }}</p>
+                      }
+                    </td>
+                    <td class="px-4 py-3.5 text-right font-bold tabular-nums whitespace-nowrap">
+                      {{ subtotalFor(row) | money }}
+                    </td>
+                    <td class="px-2 py-2 text-right">
+                      <app-button variant="ghost" size="sm" icon="delete" [ariaLabel]="'Quitar ' + row.name" (clicked)="removeRow(line.inventory_item_id)" />
+                    </td>
+                  </tr>
                   }
                 }
-              </tbody>
-            </table>
+              </ng-template>
+            </app-data-table>
           </div>
 
           <!-- Paginación -->
@@ -215,14 +201,12 @@ function lineStateFrom(line: SuggestedPurchaseLine): LineState {
               Página {{ service.page() }} de {{ service.totalPages() || 1 }} · {{ service.total() }} insumos
             </p>
             <div class="flex gap-2">
-              <button type="button" (click)="goToPage(service.page() - 1)" [disabled]="service.page() <= 1"
-                class="h-10 px-4 rounded-lg border border-gray-300 text-sm font-semibold text-gray-700 hover:bg-gray-50 disabled:opacity-40">
+              <app-button variant="secondary" size="sm" [disabled]="service.page() <= 1" (clicked)="goToPage(service.page() - 1)">
                 Anterior
-              </button>
-              <button type="button" (click)="goToPage(service.page() + 1)" [disabled]="service.page() >= service.totalPages()"
-                class="h-10 px-4 rounded-lg border border-gray-300 text-sm font-semibold text-gray-700 hover:bg-gray-50 disabled:opacity-40">
+              </app-button>
+              <app-button variant="secondary" size="sm" [disabled]="service.page() >= service.totalPages()" (clicked)="goToPage(service.page() + 1)">
                 Siguiente
-              </button>
+              </app-button>
             </div>
           </div>
         }
@@ -243,11 +227,12 @@ function lineStateFrom(line: SuggestedPurchaseLine): LineState {
               <p class="text-2xl font-semibold tabular-nums mt-0.5">{{ totalEstimated() | money }}</p>
             </div>
           </div>
-          <button type="button" (click)="generate()"
-            [disabled]="service.total() === 0 || selectedCount() === 0 || service.isGenerating()"
-            class="h-12 px-6 rounded-lg bg-indigo-600 text-white text-sm font-semibold hover:bg-indigo-700 disabled:opacity-50">
+          <app-button variant="primary"
+            [disabled]="service.total() === 0 || selectedCount() === 0"
+            [loading]="service.isGenerating()"
+            (clicked)="generate()">
             {{ service.isGenerating() ? 'Generando…' : 'Generar órdenes de compra' }}
-          </button>
+          </app-button>
         </div>
       </div>
     </div>

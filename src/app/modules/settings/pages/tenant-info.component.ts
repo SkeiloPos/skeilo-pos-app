@@ -17,6 +17,7 @@ import {
   printReceiptHtml,
 } from '../../tables/services/receipt.util';
 import { IconMiComponent } from '../../../shared/atoms/icon-mi/icon-mi.component';
+import { ButtonComponent } from '../../../shared/atoms/button/button.component';
 
 /** Tope del campo en el backend (`TenantUpdate.receipt_message`). */
 const MAX_MESSAGE = 255;
@@ -32,7 +33,7 @@ const ROLE_LABEL: Record<UserRole, string> = {
 @Component({
   selector: 'app-tenant-info',
   standalone: true,
-  imports: [FormsModule, IconMiComponent],
+  imports: [FormsModule, IconMiComponent, ButtonComponent],
   template: `
     <div class="ajustes-theme flex flex-col pt-2">
       @if (tenantInfo.error()) {
@@ -111,9 +112,9 @@ const ROLE_LABEL: Record<UserRole, string> = {
               {{ message().length }}/{{ maxMessage }} · si lo dejas vacío se imprime
               «{{ defaultMessage }}»
             </span>
-            <button (click)="saveMessage()" [disabled]="tenantInfo.isSubmitting()" class="aj-btn-primary text-sm" style="height:36px; padding: 0 14px">
+            <app-button variant="primary" size="sm" [loading]="tenantInfo.isSubmitting()" (clicked)="saveMessage()">
               {{ tenantInfo.isSubmitting() ? 'Guardando…' : 'Guardar' }}
-            </button>
+            </app-button>
           </div>
         </div>
       </div>
@@ -148,10 +149,9 @@ const ROLE_LABEL: Record<UserRole, string> = {
             navegador reduce la factura para encajarla y el texto sale gris.
           </p>
           <div>
-            <button (click)="printTest()" class="aj-btn-secondary inline-flex items-center gap-2 text-sm">
-              <app-mi-icon name="printer" [size]="16" />
+            <app-button variant="secondary" icon="print" (clicked)="printTest()">
               Imprimir prueba
-            </button>
+            </app-button>
           </div>
         </div>
       </div>
