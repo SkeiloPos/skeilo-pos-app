@@ -33,7 +33,7 @@ import { InventoryItemFormComponent } from '../components/inventory-item-form.co
 import { StockAdjustModalComponent } from '../components/stock-adjust-modal.component';
 import { InventoryImportModalComponent } from '../components/inventory-import-modal.component';
 import { SearchableSelectComponent } from '../../../shared/molecules/searchable-select/searchable-select.component';
-import { PaginationBarComponent } from '../../../shared/molecules/pagination/pagination-bar.component';
+import { DataTableComponent, DataTablePageEvent } from '../../../shared/organisms/data-table/data-table.component';
 import { TenantDatePipe } from '../../../shared/pipes/tenant-date.pipe';
 import { PlanSummaryService } from '../../plan/services/plan-summary.service';
 import { IconMiComponent } from '../../../shared/atoms/icon-mi/icon-mi.component';
@@ -57,7 +57,7 @@ type ActiveFilter = '' | 'active' | 'inactive';
     StockAdjustModalComponent,
     InventoryImportModalComponent,
     SearchableSelectComponent,
-    PaginationBarComponent,
+    DataTableComponent,
     IconMiComponent,
     ButtonComponent,
     CdkConnectedOverlay,
@@ -273,19 +273,19 @@ type ActiveFilter = '' | 'active' | 'inactive';
               (imported)="service.refreshItems()"
             />
           }
-          @if (service.isLoading()) {
-            <div class="flex items-center justify-center py-12">
-              <p class="text-sm text-gray-400">Cargando insumos...</p>
-            </div>
-          } @else if (service.items().length === 0) {
-            <div class="flex flex-col items-center justify-center py-12">
-              <p class="text-sm text-gray-400">No se encontraron insumos</p>
-            </div>
-          } @else {
-            <div class="overflow-x-auto">
-              <table class="w-full text-sm">
-                <thead>
-                  <tr class="border-b border-gray-100 bg-gray-50">
+          <app-data-table
+            [card]="false"
+            [value]="service.items()"
+            [loading]="service.isLoading()"
+            [lazy]="true"
+            [totalRecords]="service.itemsTotal()"
+            [rows]="service.itemsSize()"
+            [first]="(service.itemsPage() - 1) * service.itemsSize()"
+            (load)="onItemsPageEvent($event)"
+            emptyTitle="No se encontraron insumos"
+          >
+            <ng-template #header>
+              <tr class="border-b border-gray-100 bg-gray-50">
                     <th
                       class="text-left px-4 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wide"
                     >
@@ -347,9 +347,8 @@ type ActiveFilter = '' | 'active' | 'inactive';
                       Acciones
                     </th>
                   </tr>
-                </thead>
-                <tbody class="divide-y divide-gray-50">
-                  @for (i of service.items(); track i.id) {
+            </ng-template>
+            <ng-template #body let-i>
                     <tr class="hover:bg-gray-50 transition-colors" [class.opacity-50]="!i.active">
                       <td class="px-4 py-3 text-gray-500 whitespace-nowrap">{{ i.code }}</td>
                       <td class="px-4 py-3">
@@ -483,20 +482,8 @@ type ActiveFilter = '' | 'active' | 'inactive';
                         </div>
                       </td>
                     </tr>
-                  }
-                </tbody>
-              </table>
-            </div>
-            <app-pagination-bar
-              [page]="service.itemsPage()"
-              [size]="service.itemsSize()"
-              [total]="service.itemsTotal()"
-              [totalPages]="service.itemsTotalPages()"
-              [loading]="service.isLoading()"
-              (pageChange)="service.loadItems($event, service.itemsSize())"
-              (sizeChange)="service.loadItems(1, $event)"
-            />
-          }
+            </ng-template>
+          </app-data-table>
         </div>
       }
 
@@ -556,40 +543,38 @@ type ActiveFilter = '' | 'active' | 'inactive';
                   </div>
                   @if (expandedId() === p.id) {
                     <div class="mt-3 rounded-lg bg-gray-50 border border-gray-100 overflow-hidden">
-                      <table class="w-full text-xs">
-                        <thead>
+                      <app-data-table [card]="false" [value]="p.items">
+                        <ng-template #header>
                           <tr class="text-gray-400">
                             <th class="text-left px-3 py-2 font-semibold">Insumo</th>
                             <th class="text-right px-3 py-2 font-semibold">Cantidad</th>
                             <th class="text-right px-3 py-2 font-semibold">Costo unit.</th>
                             <th class="text-right px-3 py-2 font-semibold">Subtotal</th>
                           </tr>
-                        </thead>
-                        <tbody class="divide-y divide-gray-100">
-                          @for (it of p.items; track it.id) {
-                            <tr>
-                              <td class="px-3 py-2 text-gray-700">
-                                {{ itemName(it.inventory_item_id) }}
-                                @if (it.presentation_label) {
-                                  <span class="block text-gray-400">
-                                    {{ it.presentation_quantity | number: '1.0-3' }}
-                                    {{ it.presentation_label }}
-                                  </span>
-                                }
-                              </td>
-                              <td class="px-3 py-2 text-right text-gray-600">
-                                {{ it.quantity | number: '1.0-3' }}
-                              </td>
-                              <td class="px-3 py-2 text-right text-gray-600">
-                                {{ it.unit_cost | number: '1.2-2' }}
-                              </td>
-                              <td class="px-3 py-2 text-right text-gray-700">
-                                {{ it.quantity * it.unit_cost | number: '1.2-2' }}
-                              </td>
-                            </tr>
-                          }
-                        </tbody>
-                      </table>
+                        </ng-template>
+                        <ng-template #body let-it>
+                          <tr>
+                            <td class="px-3 py-2 text-gray-700">
+                              {{ itemName(it.inventory_item_id) }}
+                              @if (it.presentation_label) {
+                                <span class="block text-gray-400">
+                                  {{ it.presentation_quantity | number: '1.0-3' }}
+                                  {{ it.presentation_label }}
+                                </span>
+                              }
+                            </td>
+                            <td class="px-3 py-2 text-right text-gray-600">
+                              {{ it.quantity | number: '1.0-3' }}
+                            </td>
+                            <td class="px-3 py-2 text-right text-gray-600">
+                              {{ it.unit_cost | number: '1.2-2' }}
+                            </td>
+                            <td class="px-3 py-2 text-right text-gray-700">
+                              {{ it.quantity * it.unit_cost | number: '1.2-2' }}
+                            </td>
+                          </tr>
+                        </ng-template>
+                      </app-data-table>
                     </div>
                   }
                 </div>
@@ -655,62 +640,58 @@ type ActiveFilter = '' | 'active' | 'inactive';
               <p class="text-sm text-gray-400">Sin movimientos para este insumo</p>
             </div>
           } @else {
-            <div class="overflow-x-auto">
-              <table class="w-full text-sm">
-                <thead>
-                  <tr class="border-b border-gray-100 bg-gray-50">
-                    <th
-                      class="text-left px-4 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wide"
-                    >
-                      Fecha
-                    </th>
-                    <th
-                      class="text-left px-4 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wide"
-                    >
-                      Tipo
-                    </th>
-                    <th
-                      class="text-right px-4 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wide"
-                    >
-                      Cantidad
-                    </th>
-                    <th
-                      class="text-left px-4 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wide"
-                    >
-                      Motivo
-                    </th>
-                  </tr>
-                </thead>
-                <tbody class="divide-y divide-gray-50">
-                  @for (m of movements(); track m.id) {
-                    <tr class="hover:bg-gray-50 transition-colors">
-                      <td class="px-4 py-3 text-gray-600">
-                        {{ m.moved_at | tenantDate: 'short' }}
-                      </td>
-                      <td class="px-4 py-3 text-gray-600">{{ m.type }}</td>
-                      <td
-                        class="px-4 py-3 text-right font-semibold"
-                        [class]="
-                          m.signed_quantity === null
-                            ? 'text-gray-500'
-                            : m.signed_quantity < 0
-                              ? 'text-red-600'
-                              : 'text-green-600'
-                        "
-                      >
-                        @if (m.signed_quantity === null) {
-                          {{ m.quantity | number: '1.0-3' }}
-                          <span class="text-xs text-gray-400">(sin dirección)</span>
-                        } @else {
-                          {{ m.signed_quantity > 0 ? '+' : '' }}{{ m.signed_quantity | number: '1.0-3' }}
-                        }
-                      </td>
-                      <td class="px-4 py-3 text-gray-500">{{ m.reason || '—' }}</td>
-                    </tr>
-                  }
-                </tbody>
-              </table>
-            </div>
+            <app-data-table [card]="false" [value]="movements()">
+              <ng-template #header>
+                <tr class="border-b border-gray-100 bg-gray-50">
+                  <th
+                    class="text-left px-4 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wide"
+                  >
+                    Fecha
+                  </th>
+                  <th
+                    class="text-left px-4 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wide"
+                  >
+                    Tipo
+                  </th>
+                  <th
+                    class="text-right px-4 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wide"
+                  >
+                    Cantidad
+                  </th>
+                  <th
+                    class="text-left px-4 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wide"
+                  >
+                    Motivo
+                  </th>
+                </tr>
+              </ng-template>
+              <ng-template #body let-m>
+                <tr class="hover:bg-gray-50 transition-colors">
+                  <td class="px-4 py-3 text-gray-600">
+                    {{ m.moved_at | tenantDate: 'short' }}
+                  </td>
+                  <td class="px-4 py-3 text-gray-600">{{ m.type }}</td>
+                  <td
+                    class="px-4 py-3 text-right font-semibold"
+                    [class]="
+                      m.signed_quantity === null
+                        ? 'text-gray-500'
+                        : m.signed_quantity < 0
+                          ? 'text-red-600'
+                          : 'text-green-600'
+                    "
+                  >
+                    @if (m.signed_quantity === null) {
+                      {{ m.quantity | number: '1.0-3' }}
+                      <span class="text-xs text-gray-400">(sin dirección)</span>
+                    } @else {
+                      {{ m.signed_quantity > 0 ? '+' : '' }}{{ m.signed_quantity | number: '1.0-3' }}
+                    }
+                  </td>
+                  <td class="px-4 py-3 text-gray-500">{{ m.reason || '—' }}</td>
+                </tr>
+              </ng-template>
+            </app-data-table>
             @if (movementsTotalPages() > 1) {
               <div class="px-4 py-3 border-t border-gray-100 flex items-center justify-between">
                 <span class="text-xs text-gray-500"
@@ -966,6 +947,9 @@ export class InventoryPageComponent implements OnInit, OnDestroy {
   }
   onSupplierFilterChange(value: string): void {
     this.service.setItemsSupplierId(value);
+  }
+  onItemsPageEvent(event: DataTablePageEvent): void {
+    this.service.loadItems(event.page, event.size);
   }
 
   // --- paginación de Compras ---

@@ -49,9 +49,21 @@ export interface DataTablePageEvent {
         ></div>
       </div>
     } @else {
-      <div class="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
+      @if (card) {
+        <div class="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
+          <div class="overflow-x-auto">
+            <ng-container [ngTemplateOutlet]="tableTpl"></ng-container>
+          </div>
+        </div>
+      } @else {
         <div class="overflow-x-auto">
-          <p-table
+          <ng-container [ngTemplateOutlet]="tableTpl"></ng-container>
+        </div>
+      }
+    }
+
+    <ng-template #tableTpl>
+      <p-table
             [value]="value"
             [loading]="loading"
             [lazy]="lazy"
@@ -93,15 +105,17 @@ export interface DataTablePageEvent {
                 </tr>
               }
             </ng-template>
-          </p-table>
-        </div>
-      </div>
-    }
+      </p-table>
+    </ng-template>
   `,
 })
 export class DataTableComponent<T = unknown> {
   @Input() value: T[] = [];
   @Input() loading = false;
+  /** `false` cuando el consumidor ya envuelve la tabla en su propia tarjeta
+   *  (ej. `inventory-page`, que anida filtros + tabla en un mismo
+   *  `bg-white rounded-xl border`) -- evita una tarjeta duplicada. */
+  @Input() card = true;
 
   @Input() lazy = false;
   @Input() totalRecords = 0;
