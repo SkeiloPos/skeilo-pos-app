@@ -7,6 +7,7 @@ import { AdminAuditLogItem, AuditLogFilters } from '../interfaces/admin-user.int
 import { Tenant } from '../interfaces/tenant.interface';
 import { SuperAdminAuditService } from '../services/super-admin-audit.service';
 import { TenantService } from '../services/tenant.service';
+import { ButtonComponent } from '../../../shared/atoms/button/button.component';
 
 const ACTION_LABELS: Record<string, string> = {
   profile_updated: 'Datos actualizados',
@@ -44,7 +45,7 @@ const EMPTY_FILTER_FORM: FilterFormState = {
 @Component({
   selector: 'app-super-admin-audit-page',
   standalone: true,
-  imports: [FormsModule, DatePipe],
+  imports: [FormsModule, DatePipe, ButtonComponent],
   template: `
     <div class="space-y-6">
       <div>
@@ -103,25 +104,14 @@ const EMPTY_FILTER_FORM: FilterFormState = {
           class="px-4 py-2 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-400"
         />
         @if (hasActiveFilters()) {
-          <button
-            data-testid="clear-filters"
-            (click)="onClearFilters()"
-            class="px-4 py-2 text-sm font-medium text-indigo-600 hover:text-indigo-700"
-          >
-            Limpiar filtros
-          </button>
+          <app-button data-testid="clear-filters" variant="ghost" (clicked)="onClearFilters()">Limpiar filtros</app-button>
         }
       </div>
 
       @if (auditService.hasError()) {
         <div class="bg-red-50 border border-red-200 rounded-xl px-4 py-3 text-sm text-red-700 flex items-center justify-between">
           <span>No se pudo cargar la auditoría.</span>
-          <button
-            (click)="auditService.retry()"
-            class="px-3 py-1.5 bg-red-600 text-white text-xs font-medium rounded-lg hover:bg-red-700"
-          >
-            Reintentar
-          </button>
+          <app-button variant="danger" size="sm" (clicked)="auditService.retry()">Reintentar</app-button>
         </div>
       } @else if (auditService.isInitialLoading()) {
         <div class="flex justify-center py-12">
@@ -167,13 +157,9 @@ const EMPTY_FILTER_FORM: FilterFormState = {
                     </td>
                     <td class="px-5 py-4">
                       @if (log.affected_user_id) {
-                        <button
-                          data-testid="affected-user-link"
-                          (click)="onAffectedUserClick(log)"
-                          class="text-sm text-indigo-600 hover:underline"
-                        >
+                        <app-button data-testid="affected-user-link" variant="ghost" size="sm" (clicked)="onAffectedUserClick(log)">
                           {{ log.affected_user_email_snapshot ?? '—' }}
-                        </button>
+                        </app-button>
                       } @else {
                         <span class="text-sm text-gray-400 italic">{{ log.affected_user_email_snapshot ?? 'Usuario eliminado' }}</span>
                       }
@@ -200,22 +186,24 @@ const EMPTY_FILTER_FORM: FilterFormState = {
                 Página {{ auditService.page() }} de {{ auditService.totalPages() }} ({{ auditService.total() }} registros)
               </span>
               <div class="flex gap-2">
-                <button
+                <app-button
                   data-testid="prev-page"
+                  variant="secondary"
+                  size="sm"
                   [disabled]="auditService.page() <= 1"
-                  (click)="auditService.setPage(auditService.page() - 1)"
-                  class="px-3 py-1.5 text-sm border border-gray-200 rounded-lg disabled:opacity-40"
+                  (clicked)="auditService.setPage(auditService.page() - 1)"
                 >
                   Anterior
-                </button>
-                <button
+                </app-button>
+                <app-button
                   data-testid="next-page"
+                  variant="secondary"
+                  size="sm"
                   [disabled]="auditService.page() >= auditService.totalPages()"
-                  (click)="auditService.setPage(auditService.page() + 1)"
-                  class="px-3 py-1.5 text-sm border border-gray-200 rounded-lg disabled:opacity-40"
+                  (clicked)="auditService.setPage(auditService.page() + 1)"
                 >
                   Siguiente
-                </button>
+                </app-button>
               </div>
             </div>
           }

@@ -7,11 +7,19 @@ import { TableQrComponent } from '../components/table-qr.component';
 import { PaginationBarComponent } from '../../../shared/molecules/pagination/pagination-bar.component';
 import { ToastService } from '../../../shared/molecules/feedback/toast.service';
 import { IconMiComponent } from '../../../shared/atoms/icon-mi/icon-mi.component';
+import { ButtonComponent } from '../../../shared/atoms/button/button.component';
 
 @Component({
   selector: 'app-tables-page',
   standalone: true,
-  imports: [RouterLink, TableFormComponent, TableQrComponent, PaginationBarComponent, IconMiComponent],
+  imports: [
+    RouterLink,
+    TableFormComponent,
+    TableQrComponent,
+    PaginationBarComponent,
+    IconMiComponent,
+    ButtonComponent,
+  ],
   template: `
     <div class="space-y-6">
       <!-- Header -->
@@ -27,12 +35,7 @@ import { IconMiComponent } from '../../../shared/atoms/icon-mi/icon-mi.component
           >
             Imprimir códigos QR
           </a>
-          <button
-            (click)="openCreate()"
-            class="flex items-center gap-2 px-4 py-2 bg-indigo-600 text-white text-sm font-medium rounded-xl hover:bg-indigo-700 transition-colors"
-          >
-            <span>+</span> Nueva mesa
-          </button>
+          <app-button variant="primary" icon="add" (clicked)="openCreate()">Nueva mesa</app-button>
         </div>
       </div>
 
@@ -56,12 +59,7 @@ import { IconMiComponent } from '../../../shared/atoms/icon-mi/icon-mi.component
               <app-mi-icon name="table_restaurant" [size]="48" class="mb-4" />
               <p class="text-gray-600 font-medium">Aún no hay mesas registradas</p>
               <p class="text-gray-400 text-sm mt-1">Crea la primera mesa para generar su QR</p>
-              <button
-                (click)="openCreate()"
-                class="mt-4 px-4 py-2 bg-indigo-600 text-white text-sm font-medium rounded-xl hover:bg-indigo-700 transition-colors"
-              >
-                Crear mesa
-              </button>
+              <app-button variant="primary" class="mt-4 block" (clicked)="openCreate()">Crear mesa</app-button>
             </div>
           } @else {
             <table class="w-full">
@@ -111,34 +109,15 @@ import { IconMiComponent } from '../../../shared/atoms/icon-mi/icon-mi.component
                     </td>
                     <td class="px-5 py-4">
                       <div class="flex items-center justify-end gap-1">
-                        <button
-                          (click)="openQr(table)"
-                          title="Ver QR"
-                          class="p-2 text-gray-400 hover:text-indigo-600 hover:bg-indigo-50 rounded-lg transition-colors"
-                        >
-                          <app-mi-icon name="photo_camera" ariaLabel="Ver QR" [size]="18" />
-                        </button>
-                        <button
-                          (click)="openEdit(table)"
-                          title="Editar"
-                          class="p-2 text-gray-400 hover:text-indigo-600 hover:bg-indigo-50 rounded-lg transition-colors"
-                        >
-                          <app-mi-icon name="edit" ariaLabel="Editar" [size]="18" />
-                        </button>
-                        <button
-                          (click)="onToggle(table)"
-                          [title]="table.active ? 'Desactivar' : 'Activar'"
-                          class="p-2 rounded-lg transition-colors"
-                          [class]="table.active
-                            ? 'text-red-600 hover:text-red-700 hover:bg-red-50'
-                            : 'text-green-600 hover:text-green-700 hover:bg-green-50'"
-                        >
-                          <app-mi-icon
-                            name="circle"
-                            [ariaLabel]="table.active ? 'Desactivar' : 'Activar'"
-                            [size]="14"
-                          />
-                        </button>
+                        <app-button variant="ghost" size="sm" icon="photo_camera" ariaLabel="Ver QR" (clicked)="openQr(table)"></app-button>
+                        <app-button variant="ghost" size="sm" icon="edit" ariaLabel="Editar" (clicked)="openEdit(table)"></app-button>
+                        <app-button
+                          [variant]="table.active ? 'danger' : 'secondary'"
+                          size="sm"
+                          icon="circle"
+                          [ariaLabel]="table.active ? 'Desactivar' : 'Activar'"
+                          (clicked)="onToggle(table)"
+                        ></app-button>
                       </div>
                     </td>
                   </tr>
