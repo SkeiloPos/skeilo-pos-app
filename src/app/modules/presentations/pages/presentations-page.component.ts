@@ -3,11 +3,12 @@ import { FormsModule } from '@angular/forms';
 import { Presentation } from '../interfaces/presentation.interface';
 import { PresentationService } from '../services/presentation.service';
 import { PaginationBarComponent } from '../../../shared/molecules/pagination/pagination-bar.component';
+import { ButtonComponent } from '../../../shared/atoms/button/button.component';
 
 @Component({
   selector: 'app-presentations-page',
   standalone: true,
-  imports: [FormsModule, PaginationBarComponent],
+  imports: [FormsModule, PaginationBarComponent, ButtonComponent],
   template: `
     <div class="space-y-6">
       <!-- Header -->
@@ -19,12 +20,7 @@ import { PaginationBarComponent } from '../../../shared/molecules/pagination/pag
             estandarizar las variantes de tus categorías y productos.
           </p>
         </div>
-        <button
-          (click)="openCreate()"
-          class="flex items-center gap-2 px-4 py-2 bg-indigo-600 text-white text-sm font-medium rounded-xl hover:bg-indigo-700 transition-colors"
-        >
-          <span>+</span> Nueva Presentación
-        </button>
+        <app-button variant="primary" icon="add" (clicked)="openCreate()">Nueva Presentación</app-button>
       </div>
 
       <!-- Filters -->
@@ -72,12 +68,7 @@ import { PaginationBarComponent } from '../../../shared/molecules/pagination/pag
               } @else {
                 <p class="text-gray-600 font-medium">Aún no hay presentaciones</p>
                 <p class="text-gray-400 text-sm mt-1">Crea la primera presentación para comenzar</p>
-                <button
-                  (click)="openCreate()"
-                  class="mt-4 px-4 py-2 bg-indigo-600 text-white text-sm font-medium rounded-xl hover:bg-indigo-700 transition-colors"
-                >
-                  Crear presentación
-                </button>
+                <app-button variant="primary" class="mt-4 block" (clicked)="openCreate()">Crear presentación</app-button>
               }
             </div>
           } @else {
@@ -113,23 +104,14 @@ import { PaginationBarComponent } from '../../../shared/molecules/pagination/pag
                     </td>
                     <td class="px-5 py-4">
                       <div class="flex items-center justify-end gap-2">
-                        <button
-                          (click)="openEdit(p)"
-                          title="Editar"
-                          class="p-2 text-gray-400 hover:text-indigo-600 hover:bg-indigo-50 rounded-lg transition-colors"
-                        >
-                          ✏️
-                        </button>
-                        <button
-                          (click)="onToggle(p)"
-                          [title]="p.active ? 'Desactivar' : 'Activar'"
-                          class="p-2 rounded-lg transition-colors"
-                          [class]="p.active
-                            ? 'text-gray-400 hover:text-red-600 hover:bg-red-50'
-                            : 'text-gray-400 hover:text-green-600 hover:bg-green-50'"
-                        >
-                          {{ p.active ? '🔴' : '🟢' }}
-                        </button>
+                        <app-button variant="ghost" size="sm" icon="edit" ariaLabel="Editar" (clicked)="openEdit(p)"></app-button>
+                        <app-button
+                          [variant]="p.active ? 'danger' : 'secondary'"
+                          size="sm"
+                          icon="circle"
+                          [ariaLabel]="p.active ? 'Desactivar' : 'Activar'"
+                          (clicked)="onToggle(p)"
+                        ></app-button>
                       </div>
                     </td>
                   </tr>
@@ -155,13 +137,7 @@ import { PaginationBarComponent } from '../../../shared/molecules/pagination/pag
             <h2 class="text-lg font-semibold text-gray-900">
               {{ editingPresentation() ? 'Editar presentación' : 'Nueva presentación' }}
             </h2>
-            <button
-              type="button"
-              (click)="onCancel()"
-              class="text-gray-400 hover:text-gray-600 transition-colors"
-            >
-              ✕
-            </button>
+            <app-button variant="ghost" size="sm" icon="close" ariaLabel="Cerrar" (clicked)="onCancel()"></app-button>
           </div>
 
           <form (ngSubmit)="onSubmit()" novalidate class="px-6 py-5 space-y-4">
@@ -195,20 +171,10 @@ import { PaginationBarComponent } from '../../../shared/molecules/pagination/pag
             }
 
             <div class="flex gap-3 pt-2">
-              <button
-                type="button"
-                (click)="onCancel()"
-                class="flex-1 px-4 py-2 border border-gray-200 rounded-lg text-sm font-medium text-gray-600 hover:bg-gray-50 transition-colors"
-              >
-                Cancelar
-              </button>
-              <button
-                type="submit"
-                [disabled]="presentationService.isSubmitting()"
-                class="flex-1 px-4 py-2 bg-indigo-600 text-white rounded-lg text-sm font-medium hover:bg-indigo-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
-              >
+              <app-button variant="secondary" class="flex-1 block" [fullWidth]="true" (clicked)="onCancel()">Cancelar</app-button>
+              <app-button type="submit" variant="primary" class="flex-1 block" [fullWidth]="true" [loading]="presentationService.isSubmitting()">
                 {{ presentationService.isSubmitting() ? 'Guardando...' : 'Guardar' }}
-              </button>
+              </app-button>
             </div>
           </form>
         </div>
