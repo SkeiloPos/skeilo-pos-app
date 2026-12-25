@@ -748,11 +748,13 @@ import { isProductSoldOut } from '../../../core/availability/availability.util';
                     <!-- A pedido del usuario: sin botón de eliminar aparte --
                          al llegar a 1, "−" quita la línea (store.decDraft ya
                          filtra las líneas en 0, ver pos-terminal.store.ts) --
-                         nunca se deshabilita, por eso no hay minusDisabled. -->
+                         nunca se deshabilita, por eso no hay minusDisabled.
+                         El título/aria-label del "−" lo dice explícito en ese
+                         punto ("Eliminar ítem" en vez de "Quitar uno"). -->
                     <app-quantity-stepper
                       size="md"
                       [value]="it.qty"
-                      minusLabel="Quitar uno"
+                      [minusLabel]="it.qty === 1 ? 'Eliminar ítem' : 'Quitar uno'"
                       plusLabel="Añadir uno"
                       (decrement)="store.decDraft(it.key)"
                       (increment)="store.incDraft(it.key)"
