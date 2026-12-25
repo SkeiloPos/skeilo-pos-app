@@ -13,17 +13,25 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <link rel="icon" type="image/x-icon" href="favicon.ico">
   <script>
-    // spec 116 (research.md R4, FR-012/FR-013/FR-014): fija el tema del panel
-    // ANTES del primer pintado -- Angular es 100% CSR aquí, así que si esto
-    // viviera dentro de un componente habría un frame real en el tema por
-    // defecto antes de corregirse (SC-002 lo prohíbe). Nunca lanza: sin esto
-    // ni señal del sistema, el tema por defecto (claro, sin atributo) ya es
-    // correcto.
+    // spec 116 (research.md R4, FR-012/FR-013/FR-014) + ADR 0003/HU-015: fija
+    // el tema ANTES del primer pintado -- Angular es 100% CSR aquí, así que
+    // si esto viviera dentro de un componente habría un frame real en el
+    // tema por defecto antes de corregirse (SC-002 lo prohíbe). Nunca lanza:
+    // sin esto ni señal del sistema, el tema por defecto (claro, sin
+    // atributo/clase) ya es correcto. Desde HU-015 el tema es global (ya no
+    // solo del panel admin), así que además de `data-theme` (que los 4
+    // shells de `styles.css` siguen leyendo) se pone `.p-dark` en `<html>`:
+    // el selector que PrimeNG usa (`darkModeSelector: '.p-dark'` en
+    // `app.config.ts`) para que sus propios componentes cambien de modo.
     (function () {
+      function apply(theme) {
+        document.documentElement.dataset.theme = theme;
+        document.documentElement.classList.toggle('p-dark', theme === 'dark');
+      }
       try {
         var saved = localStorage.getItem('pos.panel.theme');
         if (saved === 'light' || saved === 'dark') {
-          document.documentElement.dataset.theme = saved;
+          apply(saved);
           return;
         }
       } catch (e) {
@@ -32,11 +40,11 @@
       }
       try {
         if (window.matchMedia('(prefers-color-scheme: dark)').matches) {
-          document.documentElement.dataset.theme = 'dark';
+          apply('dark');
         }
       } catch (e) {
         // sin matchMedia (entorno de prueba u otro): el tema por defecto
-        // (claro, sin atributo) ya es correcto.
+        // (claro, sin atributo/clase) ya es correcto.
       }
     })();
   </script>

@@ -73,6 +73,13 @@ exactamente como están hasta que una historia futura decida migrarlos explícit
 preset (surfaces, secondary, danger, etc.) sigue con los valores por defecto de Lara. `app-button`
 (abajo) ya usa este preset; es el único átomo migrado hasta ahora.
 
+**Actualización HU-014:** Lara mapea el relleno del botón primario en modo claro a
+`semantic.colorScheme.light.primary.color = {primary.500}` (hover 600, active 700) — un escalón
+más claro que `--color-primary` (600). Se agregó el override
+`semantic.colorScheme.light.primary.{color,hoverColor,activeColor}` a `{primary.600}`/`{primary.700}`/
+`{primary.800}`, para que el botón primario de PrimeNG pinte igual que `--color-primary`/
+`--color-primary-active` del resto del sistema.
+
 ### `app-button` (`shared/atoms/button`) — ahora sobre PrimeNG
 
 Misma API documentada en `specs/HU-006a/spec.md` (`variant`, `size`, `icon`, `iconTrailing`,

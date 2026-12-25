@@ -434,8 +434,10 @@ describe('PosOrderPanelComponent — reparto de alto: lista de productos sin scr
       (b) => b.textContent?.includes('Entregar'),
     );
     expect(entregar).toBeTruthy();
-    const bar = entregar!.parentElement as HTMLElement;
-    expect(bar.className).toContain('shrink-0');
+    // `.closest` (no `.parentElement`): app-button agrega una capa de DOM
+    // propia entre el <button> y el contenedor shrink-0 que lo envuelve.
+    const bar = entregar!.closest('.shrink-0') as HTMLElement;
+    expect(bar).toBeTruthy();
     expect(bar.className).not.toContain('overflow-y-auto');
   });
 

@@ -19,6 +19,7 @@ import { CartItemOptionsComponent } from './cart-item-options.component';
 import { QuantityStepperComponent } from './quantity-stepper.component';
 import { splitVariantLabel } from '../services/menu-lookup';
 import { IconLucideComponent } from '../../../shared/atoms/icon-lucide/icon-lucide.component';
+import { ButtonComponent } from '../../../shared/atoms/button/button.component';
 
 /**
  * Columna central: armado y edición del pedido de la mesa seleccionada.
@@ -32,7 +33,7 @@ import { IconLucideComponent } from '../../../shared/atoms/icon-lucide/icon-luci
 @Component({
   selector: 'app-pos-order-panel',
   standalone: true,
-  imports: [PosCatalogDrawerComponent, CartItemOptionsComponent, QuantityStepperComponent, IconLucideComponent],
+  imports: [PosCatalogDrawerComponent, CartItemOptionsComponent, QuantityStepperComponent, IconLucideComponent, ButtonComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   // El host es `inline` por defecto: sin esto no se ve como una columna.
   // shrink-0 (no flex-1 min-h-0): a pedido del usuario, el carrito ya no
@@ -175,25 +176,9 @@ import { IconLucideComponent } from '../../../shared/atoms/icon-lucide/icon-luci
                 style="border-color:var(--terminal-color-border)"
               >
                 @if (o.status === 'pendiente' && o.channel === 'QR_MENU') {
-                  <button
-                    type="button"
-                    (click)="store.receiveOrder(o.id)"
-                    [disabled]="store.submitting()"
-                    class="w-full sm:w-auto shrink-0 px-4 py-2 rounded-[8px] text-white text-[13px] font-semibold transition-colors disabled:opacity-40"
-                    style="background:var(--terminal-color-primary,#7c3aed)"
-                  >
-                    Recibir
-                  </button>
+                  <app-button variant="primary" [fullWidth]="true" class="sm:w-auto" [disabled]="store.submitting()" (clicked)="store.receiveOrder(o.id)">Recibir</app-button>
                 } @else if (o.status !== 'cancelada' && canDeliver(o)) {
-                  <button
-                    type="button"
-                    (click)="store.deliverOrder(o.id)"
-                    [disabled]="store.submitting()"
-                    class="w-full sm:w-auto shrink-0 px-4 py-2 rounded-[8px] text-white text-[13px] font-semibold transition-colors disabled:opacity-40"
-                    style="background:var(--terminal-color-primary,#7c3aed)"
-                  >
-                    Entregar
-                  </button>
+                  <app-button variant="primary" [fullWidth]="true" class="sm:w-auto" [disabled]="store.submitting()" (clicked)="store.deliverOrder(o.id)">Entregar</app-button>
                 }
                 <!-- Spec 150 (FR-001/FR-002/FR-006): independiente de
                      "Recibir"/"Entregar" -- un pedido puede necesitar enviarse
@@ -201,29 +186,13 @@ import { IconLucideComponent } from '../../../shared/atoms/icon-lucide/icon-luci
                      Desaparece apenas se envía (!o.kitchen_status, dentro de
                      canSendToKitchen). -->
                 @if (canSendToKitchen(o)) {
-                  <button
-                    type="button"
-                    (click)="store.sendToKitchen(o.id)"
-                    [disabled]="store.submitting()"
-                    class="w-full sm:w-auto shrink-0 px-4 py-2 rounded-[8px] text-white text-[13px] font-semibold transition-colors disabled:opacity-40"
-                    style="background:var(--terminal-color-primary,#7c3aed)"
-                  >
-                    Enviar a cocina
-                  </button>
+                  <app-button variant="primary" [fullWidth]="true" class="sm:w-auto" [disabled]="store.submitting()" (clicked)="store.sendToKitchen(o.id)">Enviar a cocina</app-button>
                 }
                 <!-- Spec 164 (US1): convierte cada línea de este pedido en una
                      cuenta independiente -- solo tiene sentido con más de 1
                      línea, y nunca sobre un pedido ya cobrado. -->
                 @if (!o.paid && (o.items?.length ?? 0) > 1) {
-                  <button
-                    type="button"
-                    (click)="store.splitOrder(o.id)"
-                    [disabled]="store.submitting()"
-                    class="w-full sm:w-auto shrink-0 px-4 py-2 rounded-[8px] border text-[13px] font-semibold transition-colors disabled:opacity-40"
-                    style="border-color:var(--terminal-color-border-strong);color:var(--terminal-color-text-secondary);background:var(--terminal-color-surface)"
-                  >
-                    Dividir cuenta
-                  </button>
+                  <app-button variant="secondary" [fullWidth]="true" class="sm:w-auto" [disabled]="store.submitting()" (clicked)="store.splitOrder(o.id)">Dividir cuenta</app-button>
                 }
               </div>
             }
@@ -319,15 +288,7 @@ import { IconLucideComponent } from '../../../shared/atoms/icon-lucide/icon-luci
                 }
               </button>
             }
-            <button
-              type="button"
-              (click)="createNewOrderForTable()"
-              class="h-9 px-3 rounded-full border border-dashed text-[12px] font-semibold flex items-center gap-1.5 transition-colors"
-              style="border-color:var(--terminal-color-primary-border);color:var(--terminal-color-primary-text);background:none"
-            >
-              <app-lucide-icon name="plus" [size]="14" />
-              Nueva cuenta
-            </button>
+            <app-button variant="secondary" size="sm" icon="add" (clicked)="createNewOrderForTable()">Nueva cuenta</app-button>
           </div>
         }
 
@@ -383,14 +344,7 @@ import { IconLucideComponent } from '../../../shared/atoms/icon-lucide/icon-luci
                       <span class="text-[12px] font-semibold" style="color:var(--terminal-color-error,#e11d48)"
                         >Agotado: {{ soldOut }}</span
                       >
-                      <button
-                        type="button"
-                        (click)="store.removeDraft(it.key)"
-                        class="text-[12px] font-semibold rounded-[8px] px-2.5 py-1 border"
-                        style="border-color:var(--terminal-color-error,#e11d48);color:var(--terminal-color-error,#e11d48)"
-                      >
-                        Quitar
-                      </button>
+                      <app-button variant="danger" size="sm" (clicked)="store.removeDraft(it.key)">Quitar</app-button>
                     </div>
                   }
                   <div class="flex items-start justify-between gap-2">
@@ -455,13 +409,7 @@ import { IconLucideComponent } from '../../../shared/atoms/icon-lucide/icon-luci
                         (decrement)="store.decDraft(it.key)"
                         (increment)="store.incDraft(it.key)"
                       />
-                      <button
-                        (click)="store.removeDraft(it.key)"
-                        class="text-[11px] font-medium transition-colors"
-                        style="color:var(--terminal-color-error)"
-                      >
-                        Eliminar
-                      </button>
+                      <app-button variant="danger" size="sm" (clicked)="store.removeDraft(it.key)">Eliminar</app-button>
                     </div>
                   } @else if (it.kind === 'persisted') {
                     <div class="flex items-center justify-between pt-2">
@@ -511,38 +459,21 @@ import { IconLucideComponent } from '../../../shared/atoms/icon-lucide/icon-luci
                              otra entrada. -->
                         @if (!store.selectedOrder()?.paid && !it.comboId) {
                           @if (otherOrderTabs().length > 0) {
-                            <button
-                              type="button"
-                              (click)="toggleMovePicker(it.key, it.itemIds)"
-                              class="min-h-11 px-3.5 rounded-[8px] border text-[13px] font-semibold transition-colors"
-                              style="border-color:var(--terminal-color-border-strong);color:var(--terminal-color-text-secondary);background:var(--terminal-color-surface)"
-                            >
-                              Mover a cuenta…
-                            </button>
+                            <app-button variant="secondary" (clicked)="toggleMovePicker(it.key, it.itemIds)">Mover a cuenta…</app-button>
                           }
                           @if (it.qty > 1) {
-                            <button
-                              type="button"
-                              (click)="toggleSplitPicker(it.key, it.itemIds)"
-                              class="min-h-11 px-3.5 rounded-[8px] border text-[13px] font-semibold transition-colors"
-                              style="border-color:var(--terminal-color-border-strong);color:var(--terminal-color-text-secondary);background:var(--terminal-color-surface)"
-                            >
-                              Nueva cuenta
-                            </button>
+                            <app-button variant="secondary" (clicked)="toggleSplitPicker(it.key, it.itemIds)">Nueva cuenta</app-button>
                           }
                         }
                         @if (!store.selectedOrder()?.paid && !it.ready) {
-                          <button
-                            (click)="
+                          <app-button
+                            variant="danger"
+                            (clicked)="
                               it.comboId
                                 ? store.voidPersistedCombo(it.comboId)
                                 : store.voidPersistedItem(it.itemIds[0])
                             "
-                            class="min-h-11 px-3.5 rounded-[8px] border text-[13px] font-semibold transition-colors"
-                            style="border-color:var(--terminal-color-error);color:var(--terminal-color-error);background:var(--terminal-color-surface)"
-                          >
-                            Anular
-                          </button>
+                          >Anular</app-button>
                         }
                       </div>
                     </div>
@@ -579,20 +510,8 @@ import { IconLucideComponent } from '../../../shared/atoms/icon-lucide/icon-luci
                           />
                         }
                         <div class="flex items-center gap-2 pt-1">
-                          <button
-                            type="button" (click)="confirmMove(it.itemIds)" [disabled]="store.submitting()"
-                            class="flex-1 py-2 rounded-[6px] text-white text-[12px] font-semibold disabled:opacity-40"
-                            style="background:var(--terminal-color-primary)"
-                          >
-                            Confirmar
-                          </button>
-                          <button
-                            type="button" (click)="movingItemKey.set(null)"
-                            class="flex-1 py-2 rounded-[6px] border text-[12px] font-semibold"
-                            style="border-color:var(--terminal-color-border-strong);color:var(--terminal-color-text-secondary)"
-                          >
-                            Cancelar
-                          </button>
+                          <app-button variant="primary" size="sm" class="flex-1 block" [fullWidth]="true" [disabled]="store.submitting()" (clicked)="confirmMove(it.itemIds)">Confirmar</app-button>
+                          <app-button variant="secondary" size="sm" class="flex-1 block" [fullWidth]="true" (clicked)="movingItemKey.set(null)">Cancelar</app-button>
                         </div>
                       </div>
                     }
@@ -617,20 +536,8 @@ import { IconLucideComponent } from '../../../shared/atoms/icon-lucide/icon-luci
                           />
                         }
                         <div class="flex items-center gap-2 pt-1">
-                          <button
-                            type="button" (click)="confirmSplitToNew(it.itemIds)" [disabled]="store.submitting()"
-                            class="flex-1 py-2 rounded-[6px] text-white text-[12px] font-semibold disabled:opacity-40"
-                            style="background:var(--terminal-color-primary)"
-                          >
-                            Confirmar
-                          </button>
-                          <button
-                            type="button" (click)="splittingItemKey.set(null)"
-                            class="flex-1 py-2 rounded-[6px] border text-[12px] font-semibold"
-                            style="border-color:var(--terminal-color-border-strong);color:var(--terminal-color-text-secondary)"
-                          >
-                            Cancelar
-                          </button>
+                          <app-button variant="primary" size="sm" class="flex-1 block" [fullWidth]="true" [disabled]="store.submitting()" (clicked)="confirmSplitToNew(it.itemIds)">Confirmar</app-button>
+                          <app-button variant="secondary" size="sm" class="flex-1 block" [fullWidth]="true" (clicked)="splittingItemKey.set(null)">Cancelar</app-button>
                         </div>
                       </div>
                     }
@@ -663,13 +570,7 @@ import { IconLucideComponent } from '../../../shared/atoms/icon-lucide/icon-luci
               sub-barra ("+ Crear pedido nuevo" / F3), que no se toca.
             -->
             <div class="px-4 pb-4" [class]="cartIsEmpty() ? '' : 'pt-3'">
-              <button
-                (click)="store.openCatalog()"
-                class="w-full py-2.5 rounded-[10px] border text-[13px] font-medium flex items-center justify-center gap-1 transition-colors"
-                style="border-color:var(--terminal-color-border);color:var(--terminal-color-text-secondary);background:var(--terminal-color-surface)"
-              >
-                ＋ Agregar producto
-              </button>
+              <app-button variant="secondary" [fullWidth]="true" (clicked)="store.openCatalog()">＋ Agregar producto</app-button>
             </div>
           }
 
@@ -695,14 +596,12 @@ import { IconLucideComponent } from '../../../shared/atoms/icon-lucide/icon-luci
                   {{ soldOutMsg }}
                 </div>
               }
-              <button
-                (click)="store.saveOrder()"
+              <app-button
+                variant="primary"
+                [fullWidth]="true"
                 [disabled]="store.submitting() || store.hasAffectedLines()"
-                class="w-full py-2.5 text-white rounded-[8px] text-[13px] font-semibold disabled:opacity-50 transition-colors"
-                style="background:var(--terminal-color-primary)"
-              >
-                {{ store.submitting() ? 'Guardando…' : 'Guardar pedido' }}
-              </button>
+                (clicked)="store.saveOrder()"
+              >{{ store.submitting() ? 'Guardando…' : 'Guardar pedido' }}</app-button>
             </div>
           }
         }

@@ -6,7 +6,7 @@ import { TenantLegalDocumentPageComponent } from './tenant-legal-document-page.c
 import { TenantLegalService } from '../../services/tenant-legal.service';
 
 /**
- * Test de caracterización (HU-012, regla de CLAUDE.md): esta página no tenía
+ * Test de caracterización (HU-014, regla de CLAUDE.md): esta página no tenía
  * spec antes de migrar sus botones a `app-button`. Fija el comportamiento
  * real de hoy -- guardar datos, vista previa (no persiste), publicar, y el
  * estado deshabilitado mientras `isSubmitting()` -- antes de tocar su

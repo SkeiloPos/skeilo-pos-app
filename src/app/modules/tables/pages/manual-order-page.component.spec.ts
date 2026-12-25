@@ -59,7 +59,7 @@ describe('ManualOrderPageComponent', () => {
   let router: Router;
   let http: HttpTestingController;
 
-  function createComponent(tableId: string | null, tipo?: string): void {
+  function createComponent(tableId: string | null, tipo?: string, existente?: '1'): void {
     TestBed.resetTestingModule();
     TestBed.configureTestingModule({
       imports: [ManualOrderPageComponent],
@@ -75,8 +75,17 @@ describe('ManualOrderPageComponent', () => {
           useValue: {
             snapshot: {
               paramMap: convertToParamMap(tableId ? { tableId } : {}),
-              // spec 078 (US2): `ngOnInit` lee `?tipo=` de aquí.
-              queryParamMap: convertToParamMap(tipo ? { tipo } : {}),
+              // spec 078 (US2): `ngOnInit` lee `?tipo=` de aquí. `existente`
+              // (spec 126): quien navega aquí (table-sessions.component.ts,
+              // pos-order-panel.component.ts) ya sabe si la mesa tenía un
+              // pedido vivo y lo avisa por este query param -- el componente
+              // nunca lo deriva de `store.orders()` (ver `mesaConPedidoExistente`
+              // en manual-order-page.component.ts), así que un test que simule
+              // ese escenario debe pasarlo también.
+              queryParamMap: convertToParamMap({
+                ...(tipo ? { tipo } : {}),
+                ...(existente ? { existente } : {}),
+              }),
             },
           },
         },
@@ -597,9 +606,14 @@ describe('ManualOrderPageComponent', () => {
 
     const modal = fixture.nativeElement.querySelector('app-product-select-pos');
     expect(modal).toBeTruthy();
-    // Rediseño del selector del cajero (a diferencia del menú QR): nunca muestra la
-    // foto del producto, siempre el ícono genérico de heladería en el encabezado.
-    expect(fixture.nativeElement.querySelector('app-product-select-pos img')).toBeNull();
+    // Spec desactualizada (commit eea3d4c, 2026-10-23): decía que este selector
+    // nunca mostraba la foto del producto. `product-select-pos.component.ts`
+    // cambió después (commits 6ba919a/6ed190f, 2026-12-10) "a pedido del
+    // usuario" para SÍ mostrar la foto real cuando el producto la tiene
+    // (ícono genérico solo si no la tiene) -- ver su comentario de cabecera.
+    const img = fixture.nativeElement.querySelector('app-product-select-pos img') as HTMLImageElement;
+    expect(img).toBeTruthy();
+    expect(img.src).toBe('https://cdn.test/fresa.jpg');
   });
 
   // ── spec 148 (T041): disponibilidad en vivo en la Terminal ────────────────
@@ -916,7 +930,13 @@ describe('ManualOrderPageComponent', () => {
   });
 
   it('a pedido del usuario: con una mesa que ya tiene otro pedido, los 3 tabs de tipo de orden y el select de mesa quedan deshabilitados (spec 126) — el cajero no puede reasignar este segundo pedido', async () => {
-    createComponent('t1');
+    // `mesaConPedidoExistente` (spec 126) viene siempre de `?existente=1` --
+    // quien navega aquí (table-sessions.component.ts/pos-order-panel.component.ts)
+    // ya sabe que la mesa tiene un pedido vivo y lo avisa por ese query param,
+    // nunca se deriva de `store.orders()` (evita el parpadeo de spec 126 antes
+    // de que resuelva la carga) -- sin pasarlo, este test no reproducía el
+    // escenario real que dice probar.
+    createComponent('t1', undefined, '1');
     tableService.tables.set([table({ id: 't1', number: 1, status: 'ocupada' })]);
     store.orders.set([
       {
@@ -1597,7 +1617,7 @@ describe('ManualOrderPageComponent', () => {
     // modal completo de sabor/opciones/toppings -- distinto del enlace/caja
     // "Nota" (edición rápida inline, sin reabrir el modal).
     const editButton = fixture.nativeElement.querySelector(
-      '[title="Editar sabor, opciones y toppings"]',
+      '[aria-label="Editar sabor, opciones y toppings"]',
     ) as HTMLButtonElement;
     expect(editButton).toBeTruthy();
     editButton.click();
@@ -2079,6 +2099,10 @@ describe('ManualOrderPageComponent — pestaña "Promociones" (spec 115)', () =>
       ) as HTMLButtonElement;
     const toppingPlus = () =>
       fixture.nativeElement.querySelector('app-product-select-pos [data-testid="topping-plus"]') as HTMLButtonElement;
+    // Divulgación progresiva (addition-row.component.ts, commit 6ed190f):
+    // en 0 solo se ve el botón "+" -- el span "topping-qty-value" (y el "−")
+    // no se pintan hasta elegir la primera unidad. "0" adiciones se confirma
+    // por la AUSENCIA de ese span, no por su texto.
     const toppingQtyText = () =>
       (fixture.nativeElement.querySelector('app-product-select-pos [data-testid="topping-qty-value"]') as HTMLElement | null)
         ?.textContent?.trim();
@@ -2101,7 +2125,7 @@ describe('ManualOrderPageComponent — pestaña "Promociones" (spec 115)', () =>
 
     // 3ra unidad: el modal reabierto debe arrancar en 0, sin la adición de la línea ya completa.
     clickCardByName('Ojo de Diablo');
-    expect(toppingQtyText()).toBe('0');
+    expect(toppingQtyText()).toBeUndefined();
     addButton().click();
     fixture.detectChanges();
 

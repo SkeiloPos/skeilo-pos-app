@@ -1,12 +1,15 @@
-import { Injectable, signal } from '@angular/core';
+import { Injectable, effect, signal } from '@angular/core';
 
 const THEME_KEY = 'pos.panel.theme';
 
 type PanelTheme = 'light' | 'dark';
 
 /**
- * Preferencia de tema claro/oscuro del marco del panel de tenant
- * (sidebar/navbar/fondo de contenido — `.panel-theme`, spec 116).
+ * Preferencia de tema claro/oscuro de toda la app (antes solo del panel de
+ * tenant — `.panel-theme`, spec 116; desde ADR 0003/HU-015 es la única fuente
+ * de tema también para `.auth-theme`/`.terminal-theme`/`.ajustes-theme`/menú
+ * QR y para el modo oscuro de PrimeNG, `darkModeSelector: '.p-dark'` en
+ * `app.config.ts`).
  *
  * El valor inicial se resuelve leyendo primero el atributo `data-theme` que el
  * script inline de `index.html` (research.md R4) ya fijó en `<html>` antes de
@@ -15,10 +18,30 @@ type PanelTheme = 'light' | 'dark';
  * evita. Solo si ese atributo no está (script sin ejecutar, o entorno de
  * prueba) se repite la misma resolución en orden: `localStorage` →
  * preferencia del sistema → `'light'`.
+ *
+ * El efecto del constructor mantiene `<html>` (`data-theme` + `.p-dark`)
+ * sincronizado con el signal durante toda la sesión, no solo en el primer
+ * pintado: el script inline de `index.html` solo cubre la carga inicial, y
+ * sin este efecto alternar el tema desde el panel no movería el modo oscuro
+ * de PrimeNG ni el de las pantallas que no viven dentro de
+ * `DashboardLayoutComponent` (que hoy sincroniza su propio `.panel-theme` y
+ * el `cdk-overlay-container`, pero no `<html>`).
  */
 @Injectable({ providedIn: 'root' })
 export class PanelThemeService {
   readonly theme = signal<PanelTheme>(this.resolveInitial());
+
+  constructor() {
+    effect(() => {
+      const value = this.theme();
+      try {
+        document.documentElement.dataset['theme'] = value;
+        document.documentElement.classList.toggle('p-dark', value === 'dark');
+      } catch {
+        /* sin `document` (entorno de prueba u otro): nada que sincronizar */
+      }
+    });
+  }
 
   toggleTheme(): void {
     this.setTheme(this.theme() === 'dark' ? 'light' : 'dark');

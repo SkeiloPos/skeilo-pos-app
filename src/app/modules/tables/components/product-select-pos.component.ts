@@ -418,10 +418,13 @@ export class ProductSelectPosComponent implements OnChanges {
       const first =
         this.product.variants.find((v) => v.available !== false) ?? this.product.variants[0];
       if (first) this.variantId.set(first.id);
-      // Si la presentación preseleccionada trae promoción de paquete (min_qty > 1),
-      // arranca con esa cantidad en vez de 1 -- si no, el cajero tendría que darse
-      // cuenta solo de que debe subir la cantidad para que aplique el precio.
-      this.quantity.set(first?.promotion?.min_qty ?? 1);
+      // Si la presentación preseleccionada trae promoción de paquete (min_qty > 1)
+      // Y se llegó aquí desde la pestaña "Promociones", arranca con esa cantidad
+      // en vez de 1 -- si no, el cajero tendría que darse cuenta solo de que debe
+      // subir la cantidad para que aplique el precio. Fuera de "Promociones"
+      // (categoría original o buscador, T038/T039) la promoción es incidental --
+      // mismo gate que `minQty()`/`resyncQuantityForPromotions` de abajo.
+      this.quantity.set(this.fromPromotions ? (first?.promotion?.min_qty ?? 1) : 1);
     }
     this.syncExpanded();
   }

@@ -7,7 +7,7 @@ import { TableService } from '../services/table.service';
 import { Table } from '../interfaces/table.interface';
 
 /**
- * Test de caracterización (HU-012, regla de CLAUDE.md): este componente no
+ * Test de caracterización (HU-014, regla de CLAUDE.md): este componente no
  * tenía spec antes de migrar sus botones a `app-button`. Fija el
  * comportamiento real de hoy -- modal de alta/edición de mesa, validación del
  * número, número inmutable al editar, y delegación a `TableService` -- antes

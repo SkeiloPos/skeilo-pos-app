@@ -217,7 +217,7 @@ const ESTADO_BADGE: Record<string, string> = {
       margin: 0.75rem 0;
     }
     :host ::ng-deep .prose :is(th, td) {
-      border: 1px solid #e5e7eb;
+      border: 1px solid var(--color-border);
       padding: 0.5rem;
       text-align: left;
     }

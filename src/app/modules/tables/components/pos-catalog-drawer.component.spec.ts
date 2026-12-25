@@ -232,7 +232,7 @@ describe('PosCatalogDrawerComponent', () => {
     store.catalogOpen.set(true);
     fixture.detectChanges();
 
-    // Spec 131/HU-012: el ícono pasa por `app-button` (Material "arrow_back") —
+    // Spec 131/HU-014: el ícono pasa por `app-button` (Material "arrow_back") —
     // el texto del botón ya no lleva la flecha artesanal, solo la etiqueta.
     const backButton = Array.from(fixture.nativeElement.querySelectorAll('button')).find((b) =>
       (b as HTMLButtonElement).textContent?.includes('Volver a la lista'),
