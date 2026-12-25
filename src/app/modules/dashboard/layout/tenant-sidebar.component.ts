@@ -79,7 +79,7 @@ const DESKTOP_COLLAPSED_WIDTH_PX = 72;
   ],
   template: `
     <ng-template #sidebarBody>
-      <p-sidebar class="contents" [collapsible]="collapsed() ? 'icon' : 'none'" [open]="true">
+      <p-sidebar class="contents" [collapsible]="collapsed() ? 'icon' : 'none'" [open]="!collapsed()">
         <!-- Encabezado: logo + nombre del negocio (research.md R9: una sola
              línea, sin "sede"). El botón de colapso ya NO vive aquí -- research.md
              R15 revierte el ajuste de R13: Layout base.dc.html vuelve a ser la
