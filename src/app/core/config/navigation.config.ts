@@ -113,7 +113,7 @@ export const NAV_ITEMS: NavItem[] = [
     group: 'ADMINISTRACIÓN',
     roles: [UserRole.ADMIN],
     moduleKey: 'inventario',
-    frame: { label: 'Inventario', icon: 'package', group: 'Inventario' },
+    frame: { label: 'Inventario', icon: 'package', group: 'Control' },
   },
   {
     label: 'Proveedores',
@@ -122,7 +122,7 @@ export const NAV_ITEMS: NavItem[] = [
     group: 'ADMINISTRACIÓN',
     roles: [UserRole.ADMIN],
     moduleKey: 'inventario',
-    frame: { label: 'Proveedores', icon: 'truck', group: 'Inventario' },
+    frame: { label: 'Proveedores', icon: 'truck', group: 'Control' },
   },
   {
     label: 'Caja',
