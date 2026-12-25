@@ -1,4 +1,4 @@
-import { Component, OnInit, inject, signal, ChangeDetectionStrategy } from '@angular/core';
+import { Component, OnInit, inject, signal } from '@angular/core';
 import { Plan } from '../interfaces/plan.interface';
 import { PlanService } from '../services/plan.service';
 import { PlanFormComponent } from '../components/plan-form.component';
@@ -16,7 +16,6 @@ function limitLabel(value: number | null): string {
   selector: 'app-plans-page',
   standalone: true,
   imports: [PlanFormComponent, ButtonComponent, DataTableComponent],
-  changeDetection: ChangeDetectionStrategy.Eager,
   template: `
     <div class="space-y-6">
       <div class="flex items-center justify-between">

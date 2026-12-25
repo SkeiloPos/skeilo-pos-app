@@ -2,7 +2,7 @@
 
 ## Estado
 
-Aceptado
+Rechazado (revertido) — ver [Revocación](#revocación) al final de este documento.
 
 ## Contexto
 
@@ -72,3 +72,19 @@ framework + librería UI + adoptar un componente en preview en una sola vez.
   comercial.
 - El tamaño de fuente raíz cambia de 14px a 16px en los presets de PrimeNG: puede desalinear
   medidas ya afinadas en `AppLaraPreset` y en pantallas que asumen el valor anterior.
+
+## Revocación
+
+Tras implementar las Fases 0-3 (Angular 22, PrimeNG 22, `@primeuix/themes` 3, y el componente
+`Sidebar` real en `TenantSidebarComponent`) se confirmó en runtime el riesgo de licencia que esta
+ADR dejaba "pendiente de confirmar": PrimeNG 22 (rebautizado "PrimeUI") exige una license key
+incluso para el uso gratuito, verificada por `@primeui/license-manager`; sin ella, la app muestra
+un banner visible "Invalid PrimeUI License" en producción. Elegibilidad para la licencia Community
+gratuita aparte, el bloqueador inmediato es que requiere gestionar y renovar una clave anual — un
+costo operativo no contemplado al tomar la decisión original.
+
+Dado ese costo, el usuario decidió revertir: se deshizo la actualización completa (Angular 22→21,
+PrimeNG 22→21, `@primeuix/themes` 3→2) y `TenantSidebarComponent` volvió a su implementación de
+HU-012 (`<aside>` + `p-menu` + `p-drawer`, sin licencia). El pedido visual original (que el
+sidebar se parezca a `primeng.dev/sidebar`) queda pendiente de resolver, si se retoma, con un
+restyle visual sobre el componente existente — la alternativa que esta ADR había descartado.

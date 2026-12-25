@@ -1,4 +1,4 @@
-import { Component, OnDestroy, effect, inject, signal, ChangeDetectionStrategy } from '@angular/core';
+import { Component, OnDestroy, effect, inject, signal } from '@angular/core';
 import { NavigationEnd, Router, RouterOutlet } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { filter } from 'rxjs/operators';
@@ -43,7 +43,6 @@ const QR_TOKEN_PATTERN = /\/menu\/t\/([^/?]+)/;
   selector: 'app-diner-shell',
   standalone: true,
   imports: [RouterOutlet, LiveStatusIndicatorComponent],
-  changeDetection: ChangeDetectionStrategy.Eager,
   template: `
     <div class="pointer-events-none fixed inset-x-0 top-2 z-40 flex justify-center">
       <div class="pointer-events-auto">

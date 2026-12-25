@@ -1,4 +1,4 @@
-import { Component, OnInit, computed, inject, signal, ChangeDetectionStrategy } from '@angular/core';
+import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import {
   DiningOrder,
@@ -47,7 +47,6 @@ const TOAST_FALLO_AL_COPIAR = 'No se pudieron copiar los datos';
   selector: 'app-order-detail',
   standalone: true,
   imports: [RouterLink, TenantDatePipe, IconMiComponent, MoneyPipe, To12HourTimePipe, ButtonComponent, DataTableComponent],
-  changeDetection: ChangeDetectionStrategy.Eager,
   template: `
     <div class="space-y-6">
       <div class="flex items-center gap-3">

@@ -1,4 +1,4 @@
-import { Component, OnInit, computed, inject, signal, ChangeDetectionStrategy } from '@angular/core';
+import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import {
   DEFAULT_RECEIPT_MESSAGE,
@@ -34,7 +34,6 @@ const ROLE_LABEL: Record<UserRole, string> = {
   selector: 'app-tenant-info',
   standalone: true,
   imports: [FormsModule, IconMiComponent, ButtonComponent],
-  changeDetection: ChangeDetectionStrategy.Eager,
   template: `
     <div class="ajustes-theme flex flex-col pt-2">
       @if (tenantInfo.error()) {

@@ -1,4 +1,4 @@
-import { Component, OnInit, computed, effect, inject, signal, untracked, ChangeDetectionStrategy } from '@angular/core';
+import { Component, OnInit, computed, effect, inject, signal, untracked } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { DiningSessionService } from '../../tables/services/dining-session.service';
 import { TenantDatePipe } from '../../../shared/pipes/tenant-date.pipe';
@@ -63,7 +63,6 @@ const TREND_WINDOW_DAYS = 10;
     PaymentMethodsChartComponent,
   ],
   providers: [TenantDatePipe],
-  changeDetection: ChangeDetectionStrategy.Eager,
   template: `
     <div class="space-y-8">
       <div>

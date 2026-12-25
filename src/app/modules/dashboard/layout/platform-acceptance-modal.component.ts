@@ -1,4 +1,4 @@
-import { Component, computed, inject, ChangeDetectionStrategy } from '@angular/core';
+import { Component, computed, inject } from '@angular/core';
 import { PlatformAcceptanceService } from './platform-acceptance.service';
 
 const TIPO_LABEL: Record<string, string> = {
@@ -13,7 +13,6 @@ const TIPO_LABEL: Record<string, string> = {
 @Component({
   selector: 'app-platform-acceptance-modal',
   standalone: true,
-  changeDetection: ChangeDetectionStrategy.Eager,
   template: `
     @if (current(); as doc) {
       <div class="fixed inset-0 bg-black/50 z-[100] flex items-center justify-center p-4">

@@ -1,4 +1,4 @@
-import { Component, OnInit, computed, inject, signal, ChangeDetectionStrategy } from '@angular/core';
+import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { AuthService } from '../../../core/services/auth.service';
 import { InvitationFormComponent } from '../components/invitation-form.component';
@@ -38,7 +38,6 @@ const PAGE_SIZES = [10, 20, 50, 100];
     IconMiComponent,
     ButtonComponent,
   ],
-  changeDetection: ChangeDetectionStrategy.Eager,
   template: `
     <div class="space-y-6">
       <!-- Header -->

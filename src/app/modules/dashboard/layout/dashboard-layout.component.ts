@@ -1,4 +1,4 @@
-import { Component, OnDestroy, OnInit, computed, effect, inject, ChangeDetectionStrategy } from '@angular/core';
+import { Component, OnDestroy, OnInit, computed, effect, inject } from '@angular/core';
 import { RouterOutlet, Router, NavigationEnd } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { filter } from 'rxjs/operators';
@@ -120,7 +120,6 @@ import { SoundService } from '../../../shared/molecules/feedback/sound.service';
   // spec 116: quien cierra un turno e imprime el reporte desde este panel es
   // casi siempre ADMIN/CASHIER (el panel de tenant), no Super Admin -- pero el
   // guard cubre el shell completo de todos modos, ahora único.
-  changeDetection: ChangeDetectionStrategy.Eager,
   styles: [
     `
       @media print {

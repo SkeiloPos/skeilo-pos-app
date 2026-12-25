@@ -1,4 +1,4 @@
-import { Component, EventEmitter, OnInit, Output, inject, ChangeDetectionStrategy } from '@angular/core';
+import { Component, EventEmitter, OnInit, Output, inject } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { RoleName, InvitationForm } from '../interfaces/user-profile.interface';
 import { InvitationsService } from '../services/invitations.service';
@@ -9,7 +9,6 @@ import { IconMiComponent } from '../../../shared/atoms/icon-mi/icon-mi.component
   selector: 'app-invitation-form',
   standalone: true,
   imports: [ReactiveFormsModule, IconMiComponent],
-  changeDetection: ChangeDetectionStrategy.Eager,
   template: `
     <div class="fixed inset-0 bg-black/40 flex items-center justify-center z-50 p-4">
       <div class="bg-white rounded-2xl shadow-xl w-full max-w-md overflow-hidden">

@@ -1,4 +1,4 @@
-import { Component, OnInit, inject, ChangeDetectionStrategy } from '@angular/core';
+import { Component, OnInit, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { TenantLegalService } from '../../services/tenant-legal.service';
 import { TenantDatePipe } from '../../../../shared/pipes/tenant-date.pipe';
@@ -23,7 +23,6 @@ const CAMPO_LABEL: Partial<Record<string, string>> = {
   selector: 'app-tenant-legal-document-page',
   standalone: true,
   imports: [FormsModule, TenantDatePipe, ButtonComponent],
-  changeDetection: ChangeDetectionStrategy.Eager,
   template: `
     <div class="ajustes-theme flex flex-col pt-2 gap-6">
       @if (service.templateUpdateStatus()?.actualizacion_pendiente) {
