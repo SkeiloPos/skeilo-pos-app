@@ -187,6 +187,7 @@ const DESKTOP_COLLAPSED_WIDTH_PX = 72;
         <p-sidebar-footer>
           <div
             class="h-8 flex items-center overflow-hidden"
+            [class.mx-auto]="collapsed()"
             [style.width.px]="collapsed() ? 24 : 128"
           >
             <img
