@@ -185,7 +185,11 @@ describe('TenantSidebarComponent (spec 116)', () => {
     const grupo = fixture.componentInstance
       .groupedItems()
       .find((g) => g.title === 'Control');
-    expect(grupo?.items.map((i) => i.route)).toEqual(['/dashboard/reports', '/dashboard/caja']);
+    expect(grupo?.items.map((i) => i.route)).toEqual([
+      '/dashboard/reports',
+      '/dashboard/caja',
+      '/dashboard/users',
+    ]);
     expect(fixture.componentInstance.groupedItems().every((g) => g.items.length > 0)).toBe(true);
     expect((fixture.nativeElement as HTMLElement).textContent).not.toContain('Proveedores');
   });
@@ -201,6 +205,7 @@ describe('TenantSidebarComponent (spec 116)', () => {
       '/dashboard/inventario',
       '/dashboard/proveedores',
       '/dashboard/caja',
+      '/dashboard/users',
     ]);
   });
 
