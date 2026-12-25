@@ -93,32 +93,28 @@ const DESKTOP_COLLAPSED_WIDTH_PX = 72;
           [style]="{ width: '100%', border: 'none', background: 'transparent', padding: '0' }"
           styleClass="app-sidebar-menu"
         >
+          <!-- HU-017 (ajuste): cero clases/CSS propios -- el <li> que envuelve
+               este template ya trae la clase nativa "p-menu-submenu-label"
+               (puesta por el propio p-menu), así que el texto no necesita
+               envoltorio ni clase adicional, igual que en la documentación. -->
           <ng-template #submenuheader let-group>
-            <!-- HU-017: clase nativa de p-menu (sin Tailwind propio) -- el color,
-                 fondo y peso de fuente salen de los tokens del preset Lara
-                 (--p-menu-submenu-label-*, ver styles del componente), ya
-                 verificados por PrimeNG para contraste AA. -->
             @if (!collapsed()) {
-              <p class="sidebar-menu-submenu-label">
-                {{ group.label }}
-              </p>
+              {{ group.label }}
             }
           </ng-template>
+          <!-- Mismo template por defecto que usa p-menu para un ítem con
+               routerLink (clases "p-menu-item-link"/"-icon"/"-label" y
+               routerLinkActive="p-menu-item-link-active" tal cual su propio
+               código fuente) -- la única diferencia obligada es app-icon
+               (SVG propio) en el slot de ícono, porque MenuItem.icon solo
+               admite una clase de fuente de íconos (pi pi-*), que este
+               proyecto no usa. exact: false (FR-004): el Router resalta por
+               segmento de ruta, no por substring, así que una subvista sin
+               ítem propio sigue resaltando a su módulo padre. -->
           <ng-template #item let-item>
-            <!-- exact: false (FR-004, spec.md Session 2026-10-14): el Router compara por
-                 segmento de ruta, no por substring, así que una subvista sin ítem propio
-                 (editar/crear/detalle) sigue resaltando a su módulo padre sin que rutas
-                 distintas que comparten prefijo de texto (p. ej. /dashboard/mesas vs.
-                 /dashboard/mesas-sesiones) se confundan entre sí.
-
-                 HU-017: "p-menu-item-link-active" es el nombre de clase que el propio
-                 template por defecto de p-menu usa para routerLinkActive (PrimeNG no la
-                 estiliza -- la deja para que la app lo haga); el fondo/color de hover y
-                 de activo salen de los mismos tokens nativos (--p-menu-item-focus-*). -->
             <a
               [routerLink]="item.navItem.route"
               routerLinkActive="p-menu-item-link-active"
-              #rla="routerLinkActive"
               [routerLinkActiveOptions]="{ exact: false }"
               (click)="onItemSelected()"
               pTooltip
@@ -127,23 +123,19 @@ const DESKTOP_COLLAPSED_WIDTH_PX = 72;
               tooltipPosition="right"
               [tooltipDisabled]="!collapsed()"
               [attr.data-tooltip-disabled]="!collapsed()"
-              class="sidebar-menu-item-link relative flex items-center gap-3 h-10 px-2.5 rounded-lg text-sm transition-colors"
+              class="p-menu-item-link"
               [attr.title]="collapsed() ? item.navItem.frame!.label : null"
               [attr.aria-label]="item.navItem.frame!.label"
             >
-              <!-- Barra de acento del ítem activo (necesaria en modo colapsado
-                   ícono-solo, donde el fondo nativo no alcanza por sí solo) -->
-              @if (rla.isActive) {
-                <span
-                  class="absolute -left-2 top-2 bottom-2 w-[3px] rounded-r-[3px]"
-                  style="background: var(--p-primary-color)"
-                ></span>
-              }
-              <span class="sidebar-menu-item-icon w-[18px] h-[18px] flex items-center justify-center shrink-0">
+              <!-- w-/h-[18px]: no es estilo de marca, es tamaño obligatorio --
+                   app-icon es host: { class: 'inline-flex w-full h-full' }
+                   (ver icon.component.ts), así que sin un contenedor con medida
+                   explícita el SVG colapsa a 0. -->
+              <span class="p-menu-item-icon w-[18px] h-[18px] inline-flex">
                 <app-icon [name]="item.navItem.frame!.icon" />
               </span>
               @if (!collapsed()) {
-                <span class="truncate">{{ item.navItem.frame!.label }}</span>
+                <span class="p-menu-item-label">{{ item.navItem.frame!.label }}</span>
               }
             </a>
           </ng-template>
@@ -209,35 +201,6 @@ const DESKTOP_COLLAPSED_WIDTH_PX = 72;
           </div>
         </ng-template>
       </p-drawer>
-    }
-  `,
-  // HU-017: color/fondo del ítem y del header de grupo vía tokens nativos del
-  // componente p-menu (preset Lara, `AppLaraPreset`) -- no una paleta propia.
-  // `--p-menu-item-focus-background`/`-color` ya es el mismo violeta de marca
-  // (`--p-primary-color`, ver tokens.css §HU-015), así que no cambia el tono,
-  // solo cómo se aplica (clases/tokens reales de PrimeNG, no Tailwind suelto).
-  styles: `
-    .sidebar-menu-item-link {
-      color: var(--p-menu-item-color);
-      text-decoration: none;
-    }
-    .sidebar-menu-item-link:hover,
-    .sidebar-menu-item-link.p-menu-item-link-active {
-      background: var(--p-menu-item-focus-background);
-      color: var(--p-menu-item-focus-color);
-    }
-    .sidebar-menu-item-icon {
-      color: var(--p-menu-item-icon-color);
-    }
-    .sidebar-menu-item-link:hover .sidebar-menu-item-icon,
-    .sidebar-menu-item-link.p-menu-item-link-active .sidebar-menu-item-icon {
-      color: var(--p-menu-item-icon-focus-color);
-    }
-    .sidebar-menu-submenu-label {
-      background: var(--p-menu-submenu-label-background);
-      color: var(--p-menu-submenu-label-color);
-      font-weight: var(--p-menu-submenu-label-font-weight);
-      padding: var(--p-menu-submenu-label-padding);
     }
   `,
 })
