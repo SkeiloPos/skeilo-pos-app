@@ -2,7 +2,7 @@ import { signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
-import { ActivatedRoute, provideRouter } from '@angular/router';
+import { ActivatedRoute, provideRouter, Router } from '@angular/router';
 import { By } from '@angular/platform-browser';
 import { QueryClient, provideTanStackQuery } from '@tanstack/angular-query-experimental';
 import { OrdersPageComponent } from './orders-page.component';
@@ -284,11 +284,15 @@ describe('OrdersPageComponent', () => {
     expect(text).toContain('No hay órdenes con estos filtros');
   });
 
-  it('"Nueva orden" enlaza al flujo existente de creación de pedido manual (FR-010)', () => {
+  it('"Nueva orden" navega al flujo existente de creación de pedido manual (FR-010)', () => {
     fixture.detectChanges();
-    const link = fixture.nativeElement.querySelector('a[href="/dashboard/mesas-sesiones/orden-manual"]');
-    expect(link).toBeTruthy();
-    expect((link as HTMLElement).textContent).toContain('Nueva orden');
+    const router = TestBed.inject(Router);
+    const navigateSpy = vi.spyOn(router, 'navigate').mockResolvedValue(true);
+    const buttons = Array.from(fixture.nativeElement.querySelectorAll('button')) as HTMLButtonElement[];
+    const nuevaOrden = buttons.find((b) => b.textContent?.includes('Nueva orden'));
+    expect(nuevaOrden).toBeTruthy();
+    nuevaOrden!.click();
+    expect(navigateSpy).toHaveBeenCalledWith(['/dashboard/mesas-sesiones/orden-manual']);
   });
 
   it('cada tarjeta lleva los filtros vigentes como query params (FR-011)', () => {

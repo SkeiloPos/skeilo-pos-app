@@ -1,5 +1,5 @@
 import { Component, OnInit, computed, inject } from '@angular/core';
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { DiningOrder } from '../../tables/interfaces/dining.interface';
 import { TableService } from '../../tables/services/table.service';
 import { OrdersListService, OrdersStatusFilter, OrdersTypeFilter } from '../services/orders-list.service';
@@ -63,12 +63,7 @@ const TYPE_ICON: Record<string, string> = {
         </div>
         <div class="flex items-center gap-2">
           <app-button variant="secondary" icon="autorenew" (clicked)="reload()">Actualizar</app-button>
-          <a
-            routerLink="/dashboard/mesas-sesiones/orden-manual"
-            class="flex items-center gap-2 px-4 py-2 rounded-xl bg-indigo-600 text-white text-sm font-semibold hover:bg-indigo-700 shadow-sm transition-all"
-          >
-            <app-mi-icon name="add" [size]="16" /> Nueva orden
-          </a>
+          <app-button variant="primary" icon="add" (clicked)="goToNewOrder()">Nueva orden</app-button>
         </div>
       </div>
 
@@ -227,6 +222,7 @@ export class OrdersPageComponent implements OnInit {
   private readonly tableService = inject(TableService);
   private readonly tenantDate = inject(TenantDatePipe);
   private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
 
   readonly estados = ESTADOS;
   readonly tipos = TIPOS;
@@ -253,6 +249,10 @@ export class OrdersPageComponent implements OnInit {
     }
     return map;
   });
+
+  goToNewOrder(): void {
+    this.router.navigate(['/dashboard/mesas-sesiones/orden-manual']);
+  }
 
   ngOnInit(): void {
     // La etiqueta de mesa se resuelve contra el listado completo de mesas (FR-025),
