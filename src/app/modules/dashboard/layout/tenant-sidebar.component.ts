@@ -57,8 +57,8 @@ const DESKTOP_COLLAPSED_WIDTH_PX = 72;
            R15 revierte el ajuste de R13: Layout base.dc.html vuelve a ser la
            fuente de verdad, y ahí ese botón vive en app-tenant-header, único y
            siempre visible (ver tenant-header.component.ts). -->
-      <div class="flex items-center gap-2 px-2 pb-4 min-h-11" [class.justify-center]="collapsed()">
-        <div class="flex items-center gap-2.5 min-w-0 pt-2" [class.flex-1]="!collapsed()">
+      <div class="flex items-center gap-2 px-2 pt-4 min-h-11" [class.justify-center]="collapsed()">
+        <div class="flex items-center gap-2.5 min-w-0" [class.flex-1]="!collapsed()">
           @if (logoUrl()) {
             <img
               [src]="logoUrl()"
@@ -87,10 +87,16 @@ const DESKTOP_COLLAPSED_WIDTH_PX = 72;
       <!-- Navegación: 6 grupos (contracts/navigation-grouping-contract.md), vía
            p-menu -- grupos siempre visibles (submenuheader), nunca acordeón
            (se descarta p-panelmenu a propósito, ver specs/HU-012/spec.md §2). -->
-      <nav class="flex-1 min-h-0 overflow-y-auto px-2 py-3">
+      <nav class="flex-1 min-h-0 overflow-y-auto px-2">
         <p-menu
           [model]="menuModel()"
-          [style]="{ width: '100%', border: 'none', background: 'transparent', padding: '0' }"
+          [style]="{
+            width: '100%',
+            minWidth: '0',
+            border: 'none',
+            background: 'transparent',
+            padding: '0',
+          }"
           styleClass="app-sidebar-menu"
         >
           <!-- HU-017 (ajuste): cero clases/CSS propios -- el <li> que envuelve
