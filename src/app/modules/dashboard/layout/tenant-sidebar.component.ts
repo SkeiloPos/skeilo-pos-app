@@ -142,8 +142,13 @@ const DESKTOP_COLLAPSED_WIDTH_PX = 72;
                         tooltipPosition="right"
                         [tooltipDisabled]="!collapsed()"
                         [attr.data-tooltip-disabled]="!collapsed()"
-                        class="relative flex items-center gap-3 h-10 px-2.5 rounded-lg text-sm transition-colors"
+                        class="relative flex items-center rounded-lg text-sm transition-colors"
                         [class]="rla.isActive ? activeClass : inactiveClass"
+                        [class.justify-center]="collapsed()"
+                        [class.mx-auto]="collapsed()"
+                        [class.gap-3]="!collapsed()"
+                        [class.h-10]="!collapsed()"
+                        [class.px-2.5]="!collapsed()"
                         [attr.title]="collapsed() ? item.frame!.label : null"
                         [attr.aria-label]="item.frame!.label"
                       >
@@ -154,7 +159,7 @@ const DESKTOP_COLLAPSED_WIDTH_PX = 72;
                             style="background: var(--panel-color-primary)"
                           ></span>
                         }
-                        <span class="w-[18px] h-[18px] flex items-center justify-center shrink-0">
+                        <span class="w-5 h-5 flex items-center justify-center shrink-0">
                           <app-icon [name]="item.frame!.icon" />
                         </span>
                         @if (!collapsed()) {
@@ -231,6 +236,21 @@ const DESKTOP_COLLAPSED_WIDTH_PX = 72;
       </p-drawer>
     }
   `,
+  // `.p-sidebar[data-collapsible="icon"] .p-sidebar-menu-button` fija su propio
+  // `padding` (asimétrico: 0.625rem horizontal / 0.25rem vertical, pensado para
+  // el botón expandido) y nunca declara `justify-content` -- en el botón
+  // cuadrado de modo ícono eso deja el ícono pegado a la izquierda en vez de
+  // centrado, visiblemente desalineado contra el logo (sí centrado, vía
+  // `justify-center` en su propio contenedor). Se sobreescribe con un
+  // selector más específico (añade el tipo `a`) para ganarle a la regla de
+  // PrimeNG sin depender del orden de inserción de ambas hojas de estilo.
+  styles: [
+    `
+      .p-sidebar[data-collapsible='icon'] a.p-sidebar-menu-button {
+        padding: 0;
+      }
+    `,
+  ],
 })
 export class TenantSidebarComponent {
   private readonly authService = inject(AuthService);
