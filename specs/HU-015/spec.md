@@ -45,8 +45,11 @@ y los `--text-*`. Estos tokens no tienen variante light/dark hoy y la historia n
 ## 3. Reglas
 
 - **R1.** `app-theme-preset.ts` conserva el override de `primary` (violeta de marca) — es
-  personalización oficial de un token de Lara, no un tema paralelo — y pierde cualquier otro
-  override. `colorScheme.dark` no se declara a mano: lo resuelve Lara.
+  personalización oficial de un token de Lara, no un tema paralelo. `colorScheme.dark` no se
+  declara a mano para color de marca: lo resuelve Lara. Único override adicional (pedido del
+  usuario, post-entrega de esta historia): `surface` fijado a la paleta `slate` en ambos modos
+  (`palette('{slate}')`), para que no cambie de familia de gris al pasar de claro a oscuro — Lara
+  por defecto usa `slate` en claro pero `zinc` en oscuro.
 - **R2.** `app.config.ts`: `darkModeSelector` pasa de `false` a `'.p-dark'`.
 - **R3.** `PanelThemeService` (o su sucesor) sigue siendo el único origen de verdad de
   light/dark, ahora para toda la app: añade/quita `.p-dark` en `<html>` junto con el

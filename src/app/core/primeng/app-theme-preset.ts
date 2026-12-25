@@ -1,16 +1,24 @@
-import { definePreset } from '@primeuix/themes';
+import { definePreset, palette } from '@primeuix/themes';
 import Lara from '@primeuix/themes/lara';
 
 /**
- * ADR 0002 + HU-011 + ADR 0003/HU-015: preset Lara con el color primario del
- * sistema (violeta, `--color-primary` #7c3aed / `--color-primary-active`
- * #6d28d9) en vez del esmeralda por defecto de Lara. Son los valores exactos
- * de la escala "violet" de Tailwind para que el 600/700 coincida con la marca
- * sin inventar un valor nuevo. Es la ÚNICA personalización del preset: desde
- * HU-015, `src/styles/tokens.css` deja de tener su propia paleta y pasa a ser
- * un alias de las variables que este preset genera (`--p-*`), en ambos modos
- * — así que no se agrega aquí ningún otro override (ni `colorScheme.dark`,
- * que Lara ya resuelve solo).
+ * ADR 0002 + HU-011 + ADR 0003/HU-015: preset Lara con dos personalizaciones,
+ * ambas tokens oficiales del sistema de theming de Lara (no una paleta
+ * paralela):
+ *
+ * 1. Color primario (violeta, `--color-primary` #7c3aed / `--color-primary-
+ *    active` #6d28d9) en vez del esmeralda por defecto de Lara. Son los
+ *    valores exactos de la escala "violet" de Tailwind para que el 600/700
+ *    coincida con la marca sin inventar un valor nuevo.
+ * 2. Paleta de superficie fijada a `slate` en los dos modos (pedido del
+ *    usuario). Lara ya usa `slate` en claro por defecto, pero en oscuro usa
+ *    `zinc` (ligeramente más neutro/frío, sin matiz azulado) -- se fija
+ *    `slate` explícitamente en ambos para que no cambie de familia al
+ *    alternar de modo.
+ *
+ * Desde HU-015, `src/styles/tokens.css` deja de tener su propia paleta y pasa
+ * a ser un alias de las variables que este preset genera (`--p-*`), en ambos
+ * modos.
  */
 export const AppLaraPreset = definePreset(Lara, {
   semantic: {
@@ -38,6 +46,10 @@ export const AppLaraPreset = definePreset(Lara, {
           hoverColor: '{primary.700}',
           activeColor: '{primary.800}',
         },
+        surface: palette('{slate}'),
+      },
+      dark: {
+        surface: palette('{slate}'),
       },
     },
   },
