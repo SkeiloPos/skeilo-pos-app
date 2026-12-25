@@ -1,5 +1,5 @@
 import { DatePipe } from '@angular/common';
-import { Component, computed, inject, input, output } from '@angular/core';
+import { Component, computed, inject, input, output, ChangeDetectionStrategy } from '@angular/core';
 import { UserSecurity } from '../interfaces/admin-user.interface';
 import { ConfirmService } from '../../../shared/molecules/feedback/confirm.service';
 import { TokenStorageService } from '../../../core/auth/token-storage.service';
@@ -14,6 +14,7 @@ import { decodeClaims } from '../../../core/auth/jwt.util';
   selector: 'app-user-security-tab',
   standalone: true,
   imports: [DatePipe],
+  changeDetection: ChangeDetectionStrategy.Eager,
   template: `
     <div class="space-y-4">
       <div class="flex items-center justify-between">

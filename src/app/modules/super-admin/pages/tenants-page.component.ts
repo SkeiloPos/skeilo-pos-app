@@ -1,5 +1,5 @@
 import { TenantDatePipe } from '../../../shared/pipes/tenant-date.pipe';
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { Component, OnInit, inject, signal, ChangeDetectionStrategy } from '@angular/core';
 import { Tenant } from '../interfaces/tenant.interface';
 import { TenantService } from '../services/tenant.service';
 import { TenantFormComponent } from '../components/tenant-form.component';
@@ -11,6 +11,7 @@ import { DataTableComponent } from '../../../shared/organisms/data-table/data-ta
   selector: 'app-tenants-page',
   standalone: true,
   imports: [TenantFormComponent, TenantPlanFormComponent, TenantDatePipe, ButtonComponent, DataTableComponent],
+  changeDetection: ChangeDetectionStrategy.Eager,
   template: `
     <div class="space-y-6">
       <!-- Header -->

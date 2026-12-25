@@ -1,4 +1,4 @@
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { Component, OnInit, inject, signal, ChangeDetectionStrategy } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { Supplier } from '../interfaces/supplier.interface';
@@ -28,6 +28,7 @@ import { ButtonComponent } from '../../../shared/atoms/button/button.component';
     SupplierItemListComponent,
     ButtonComponent,
   ],
+  changeDetection: ChangeDetectionStrategy.Eager,
   template: `
     <div class="space-y-6">
       <div class="flex items-center gap-3">

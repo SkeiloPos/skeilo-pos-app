@@ -1,4 +1,4 @@
-import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { Component, OnInit, computed, inject, signal, ChangeDetectionStrategy } from '@angular/core';
 import {
   AbstractControl,
   FormControl,
@@ -63,6 +63,7 @@ type ScreenState = 'form' | 'done';
   selector: 'app-change-password',
   standalone: true,
   imports: [ReactiveFormsModule, PasswordInputComponent, IconMiComponent, AuthShellComponent],
+  changeDetection: ChangeDetectionStrategy.Eager,
   template: `
     <app-auth-shell>
       @switch (screenState()) {

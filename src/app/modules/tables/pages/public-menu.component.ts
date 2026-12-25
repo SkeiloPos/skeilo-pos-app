@@ -10,6 +10,7 @@ import {
   effect,
   inject,
   signal,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { HttpErrorResponse } from '@angular/common/http';
@@ -130,6 +131,7 @@ const REFRESH_DEBOUNCE_MS = 250;
     CdkTrapFocus,
     PaymentMethodsInfoComponent,
   ],
+  changeDetection: ChangeDetectionStrategy.Eager,
   template: `
     <div class="diner-theme min-h-screen bg-gray-50">
       <!-- Spec 077 (RF-005): confirmación de pago en tiempo real, sin recargar. -->

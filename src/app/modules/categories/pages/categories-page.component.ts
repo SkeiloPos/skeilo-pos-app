@@ -1,4 +1,4 @@
-import { Component, OnDestroy, OnInit, inject, signal } from '@angular/core';
+import { Component, OnDestroy, OnInit, inject, signal, ChangeDetectionStrategy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Category } from '../interfaces/category.interface';
 import { CategoryService } from '../services/category.service';
@@ -32,6 +32,7 @@ const STATUS_FILTER_OPTIONS: SelectOption[] = [
     SelectComponent,
     SwitchComponent,
   ],
+  changeDetection: ChangeDetectionStrategy.Eager,
   template: `
     <div class="space-y-6">
       <!-- Header -->

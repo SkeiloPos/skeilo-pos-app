@@ -7,7 +7,7 @@ import {
   provideBrowserGlobalErrorListeners,
 } from '@angular/core';
 import { provideRouter, withComponentInputBinding } from '@angular/router';
-import { provideHttpClient, withInterceptors } from '@angular/common/http';
+import { provideHttpClient, withInterceptors, withXhr } from '@angular/common/http';
 import { QueryClient, provideTanStackQuery } from '@tanstack/angular-query-experimental';
 import { provideCharts, withDefaultRegisterables } from 'ng2-charts';
 import { providePrimeNG } from 'primeng/config';
@@ -48,7 +48,7 @@ export const appConfig: ApplicationConfig = {
     // `moduleAccessInterceptor` (spec 141) va ÚLTIMO, es decir, el más cercano al servidor: así ve el 403
     // `MODULE_NOT_IN_PLAN` real de cada petición, también el de un reintento tras refrescar el token
     // (`authTokenInterceptor` reintenta pasando de nuevo por él).
-    provideHttpClient(
+    provideHttpClient(withXhr(), 
       withInterceptors([
         pageIntegrityInterceptor,
         inflightRequestsInterceptor,

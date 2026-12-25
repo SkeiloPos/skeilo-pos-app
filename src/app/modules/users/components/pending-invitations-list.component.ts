@@ -1,5 +1,5 @@
 import { TenantDatePipe } from '../../../shared/pipes/tenant-date.pipe';
-import { Component, inject } from '@angular/core';
+import { Component, inject, ChangeDetectionStrategy } from '@angular/core';
 import { InvitationsService } from '../services/invitations.service';
 
 const ROLE_LABELS: Record<string, string> = {
@@ -74,6 +74,7 @@ const ROLE_BADGE_CLASSES: Record<string, string> = {
       </div>
     }
   `,
+  changeDetection: ChangeDetectionStrategy.Eager,
   imports: [TenantDatePipe],
 })
 export class PendingInvitationsListComponent {

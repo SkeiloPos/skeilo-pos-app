@@ -62,7 +62,7 @@ import { DataTableComponent } from '../../../shared/organisms/data-table/data-ta
       <div class="grid gap-3 mb-6" style="grid-template-columns:repeat(auto-fit,minmax(190px,1fr))">
         <div class="bg-white rounded-xl border border-gray-100 p-4">
           <div class="text-[10px] uppercase tracking-wide text-indigo-600 font-semibold">Fondo inicial</div>
-          <div class="text-lg font-bold text-gray-900 mt-1">{{ store.fmt(store.num(store.shift()?.opening_amount)) }}</div>
+          <div class="text-lg font-bold text-gray-900 mt-1">{{ store.fmt(store.num($safeNavigationMigration(store.shift()?.opening_amount))) }}</div>
         </div>
         @for (v of ind.ventas; track v.id) {
           <div class="bg-white rounded-xl border border-gray-100 p-4">

@@ -1,4 +1,4 @@
-import { Component, inject, signal, viewChild } from '@angular/core';
+import { Component, inject, signal, viewChild, ChangeDetectionStrategy } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../../core/services/auth.service';
@@ -37,6 +37,7 @@ function esDestinoInterno(url: string | null): url is string {
     IconMiComponent,
     AuthShellComponent,
   ],
+  changeDetection: ChangeDetectionStrategy.Eager,
   template: `
     <app-auth-shell>
       <form

@@ -1,4 +1,4 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, computed, inject, signal, ChangeDetectionStrategy } from '@angular/core';
 import { TenantDatePipe } from '../../../shared/pipes/tenant-date.pipe';
 import { Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../../core/services/auth.service';
@@ -30,6 +30,7 @@ const ROLE_BADGE_CLASSES: Record<UserRole, string> = {
   selector: 'app-header',
   standalone: true,
   imports: [RouterLink, TenantDatePipe, IconMiComponent],
+  changeDetection: ChangeDetectionStrategy.Eager,
   template: `
     <header
       class="bg-white border-b border-gray-200 px-4 md:px-6 py-3 flex items-center gap-3 justify-between shrink-0 z-10"

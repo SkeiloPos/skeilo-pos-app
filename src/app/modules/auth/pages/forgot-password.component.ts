@@ -1,4 +1,4 @@
-import { Component, OnDestroy, computed, inject, signal } from '@angular/core';
+import { Component, OnDestroy, computed, inject, signal, ChangeDetectionStrategy } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { AuthService } from '../../../core/services/auth.service';
@@ -39,6 +39,7 @@ function escribirBloqueo(until: number): void {
   selector: 'app-forgot-password',
   standalone: true,
   imports: [ReactiveFormsModule, RouterLink, IconMiComponent, AuthShellComponent],
+  changeDetection: ChangeDetectionStrategy.Eager,
   template: `
     <app-auth-shell>
       @if (sent()) {

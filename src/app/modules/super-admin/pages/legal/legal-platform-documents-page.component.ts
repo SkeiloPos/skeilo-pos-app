@@ -1,4 +1,4 @@
-import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { Component, OnInit, computed, inject, signal, ChangeDetectionStrategy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { LegalDocumentService } from '../../services/legal-document.service';
 import {
@@ -189,6 +189,7 @@ const ESTADO_BADGE: Record<string, string> = {
       }
     </div>
   `,
+  changeDetection: ChangeDetectionStrategy.Eager,
   styles: [
     `
     /* Tailwind v4 preflight strips list/table defaults and there is no

@@ -1,4 +1,4 @@
-import { Component, computed, inject } from '@angular/core';
+import { Component, computed, inject, ChangeDetectionStrategy } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { NgTemplateOutlet } from '@angular/common';
 import { RouterLink, RouterLinkActive } from '@angular/router';
@@ -50,6 +50,7 @@ const DESKTOP_COLLAPSED_WIDTH_PX = 72;
   selector: 'app-tenant-sidebar',
   standalone: true,
   imports: [RouterLink, RouterLinkActive, IconComponent, NgTemplateOutlet, Menu, Drawer, Tooltip],
+  changeDetection: ChangeDetectionStrategy.Eager,
   template: `
     <ng-template #sidebarBody>
       <!-- Encabezado: logo + nombre del negocio (research.md R9: una sola

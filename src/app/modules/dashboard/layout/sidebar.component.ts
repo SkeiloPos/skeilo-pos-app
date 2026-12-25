@@ -1,4 +1,4 @@
-import { Component, computed, inject } from '@angular/core';
+import { Component, computed, inject, ChangeDetectionStrategy } from '@angular/core';
 import { RouterLink, RouterLinkActive } from '@angular/router';
 import { AuthService } from '../../../core/services/auth.service';
 import { NAV_ITEMS, SUPER_ADMIN_NAV_ITEMS } from '../../../core/config/navigation.config';
@@ -17,6 +17,7 @@ interface NavGroup {
   selector: 'app-sidebar',
   standalone: true,
   imports: [RouterLink, RouterLinkActive, IconMiComponent],
+  changeDetection: ChangeDetectionStrategy.Eager,
   template: `
     <aside
       class="w-64 bg-indigo-600 text-white flex flex-col shrink-0 h-full

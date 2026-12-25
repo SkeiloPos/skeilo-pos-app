@@ -1,4 +1,4 @@
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { Component, OnInit, inject, signal, ChangeDetectionStrategy } from '@angular/core';
 import { PaymentMethodCatalogEntry } from '../interfaces/payment-method-catalog.interface';
 import { PaymentMethodCatalogService } from '../services/payment-method-catalog.service';
 import { PaymentMethodCatalogFormComponent } from '../components/payment-method-catalog-form.component';
@@ -18,6 +18,7 @@ const TYPE_LABEL: Record<string, string> = {
   selector: 'app-payment-method-catalog-page',
   standalone: true,
   imports: [PaymentMethodCatalogFormComponent, ButtonComponent, DataTableComponent],
+  changeDetection: ChangeDetectionStrategy.Eager,
   template: `
     <div class="space-y-6">
       <div class="flex items-center justify-between">

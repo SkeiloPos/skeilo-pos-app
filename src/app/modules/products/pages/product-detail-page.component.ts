@@ -1,4 +1,4 @@
-import { Component, OnInit, signal } from '@angular/core';
+import { Component, OnInit, signal, ChangeDetectionStrategy } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -25,6 +25,7 @@ import { SwitchComponent } from '../../../shared/atoms/switch/switch.component';
   selector: 'app-product-detail-page',
   standalone: true,
   imports: [RouterLink, FormsModule, IconMiComponent, MoneyPipe, RelativeTimePipe, SwitchComponent],
+  changeDetection: ChangeDetectionStrategy.Eager,
   template: `
     <div class="space-y-6 max-w-2xl">
       <div class="flex items-center gap-3">

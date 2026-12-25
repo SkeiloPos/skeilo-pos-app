@@ -1,4 +1,4 @@
-import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { Component, OnInit, computed, inject, signal, ChangeDetectionStrategy } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { DinerService, DinerSessionExpiredError } from '../../services/diner.service';
 import { DinerTokenStore } from '../../services/diner-token.store';
@@ -39,6 +39,7 @@ import { parseSoldOutConflict } from '../../../../core/availability/availability
     CheckoutOrderSummaryComponent,
     SoldOutCartAlertComponent,
   ],
+  changeDetection: ChangeDetectionStrategy.Eager,
   template: `
     <app-toast-container />
     <div class="min-h-screen bg-gray-50 flex flex-col">
@@ -143,7 +144,7 @@ import { parseSoldOutConflict } from '../../../../core/availability/availability
               @for (f of imageFields(); track f.key) {
                 <div class="flex items-center gap-4">
                   <img
-                    [src]="method()!.payment_info?.[f.key]"
+                    [src]="$safeNavigationMigration(method()!.payment_info?.[f.key])"
                     [alt]="f.label ?? f.key"
                     class="w-24 h-24 rounded-xl border border-gray-300 object-cover shrink-0"
                   />

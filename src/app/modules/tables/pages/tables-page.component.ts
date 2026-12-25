@@ -1,5 +1,5 @@
 import { RouterLink } from '@angular/router';
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { Component, OnInit, inject, signal, ChangeDetectionStrategy } from '@angular/core';
 import { Table, TableStatus } from '../interfaces/table.interface';
 import { TableService } from '../services/table.service';
 import { TableFormComponent } from '../components/table-form.component';
@@ -23,6 +23,7 @@ import { ButtonComponent } from '../../../shared/atoms/button/button.component';
     IconMiComponent,
     ButtonComponent,
   ],
+  changeDetection: ChangeDetectionStrategy.Eager,
   template: `
     <div class="space-y-6">
       <!-- Header -->

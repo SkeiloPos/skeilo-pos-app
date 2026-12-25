@@ -1,4 +1,4 @@
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { Component, OnInit, inject, signal, ChangeDetectionStrategy } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { DinerService, DinerSessionExpiredError } from '../../services/diner.service';
 import { DinerTokenStore } from '../../services/diner-token.store';
@@ -22,6 +22,7 @@ import { parseSoldOutConflict } from '../../../../core/availability/availability
   selector: 'app-payment-method-step',
   standalone: true,
   imports: [IconComponent, MoneyPipe, CheckoutStepIndicatorComponent, CheckoutProgressBarComponent, SoldOutCartAlertComponent],
+  changeDetection: ChangeDetectionStrategy.Eager,
   template: `
     <div class="min-h-screen flex flex-col" style="background:#F4F6F9">
       <div class="bg-white sticky top-0 z-10">

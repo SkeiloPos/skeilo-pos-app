@@ -192,7 +192,7 @@ import { ButtonComponent } from '../../../shared/atoms/button/button.component';
                  ya entrega neto (compute_bill: subtotal = raw_subtotal - promo_discount) --
                  restarle discount otra vez aquí descontaba la promoción dos veces. -->
             <app-bill-summary
-              [subtotal]="summary?.subtotal"
+              [subtotal]="$safeNavigationMigration(summary?.subtotal)"
               [subtotalLabel]="chargeOrderIds?.length ? 'Subtotal de este cobro' : 'Subtotal mesa'"
               [total]="+bill.total"
               [totalLabel]="chargeOrderIds?.length ? 'Total' : 'Total a cobrar'"

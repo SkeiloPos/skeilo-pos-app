@@ -1,4 +1,4 @@
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { Component, OnInit, inject, signal, ChangeDetectionStrategy } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { DinerService } from '../../services/diner.service';
 import { DiningCartService } from '../../services/dining-cart.service';
@@ -34,6 +34,7 @@ import { CheckoutProgressStore } from './checkout-progress.store';
   selector: 'app-confirmation-step',
   standalone: true,
   imports: [IconComponent, MoneyPipe],
+  changeDetection: ChangeDetectionStrategy.Eager,
   template: `
     <div class="min-h-screen flex flex-col items-center justify-center px-4 py-10 text-center" style="background:#F4F6F9">
       @if (order(); as o) {

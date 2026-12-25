@@ -1,4 +1,4 @@
-import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { Component, OnInit, computed, inject, signal, ChangeDetectionStrategy } from '@angular/core';
 import {
   AbstractControl,
   FormControl,
@@ -53,6 +53,7 @@ type ScreenState = 'checking' | 'form' | 'invalid' | 'network-error';
     IconMiComponent,
     AuthShellComponent,
   ],
+  changeDetection: ChangeDetectionStrategy.Eager,
   template: `
     <app-auth-shell>
       @switch (state()) {
