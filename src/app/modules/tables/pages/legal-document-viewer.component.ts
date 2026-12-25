@@ -1,4 +1,4 @@
-import { Component, inject, signal, ChangeDetectionStrategy } from '@angular/core';
+import { Component, inject, signal } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { DinerService } from '../services/diner.service';
 
@@ -27,7 +27,6 @@ import { DinerService } from '../services/diner.service';
       </div>
     </div>
   `,
-  changeDetection: ChangeDetectionStrategy.Eager,
   styles: [
     `
     /* Tailwind v4 preflight strips list/table defaults and there is no

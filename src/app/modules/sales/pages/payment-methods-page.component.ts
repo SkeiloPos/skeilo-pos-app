@@ -1,4 +1,4 @@
-import { Component, OnInit, computed, inject, signal, ChangeDetectionStrategy } from '@angular/core';
+import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { PaymentMethodService } from '../services/payment-method.service';
 import { TenantPaymentMethodCatalogService } from '../services/payment-method-catalog.service';
@@ -30,7 +30,6 @@ const TYPES: { value: PaymentMethodType; label: string; icon: string }[] = [
   selector: 'app-payment-methods-page',
   standalone: true,
   imports: [FormsModule, IconMiComponent],
-  changeDetection: ChangeDetectionStrategy.Eager,
   template: `
     <div class="ajustes-theme flex flex-col gap-5 pt-2">
       <div class="flex items-start justify-between gap-4 flex-wrap">

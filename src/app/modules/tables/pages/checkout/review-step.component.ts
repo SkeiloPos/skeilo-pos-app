@@ -1,4 +1,4 @@
-import { Component, OnInit, inject, ChangeDetectionStrategy } from '@angular/core';
+import { Component, OnInit, inject } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { DiningCartService } from '../../services/dining-cart.service';
 import { IconComponent } from '../../../../shared/atoms/icon/icon.component';
@@ -18,7 +18,6 @@ import { formatProductCount } from './checkout-product-count';
   selector: 'app-review-step',
   standalone: true,
   imports: [IconComponent, MoneyPipe, CheckoutStepIndicatorComponent, CheckoutProgressBarComponent, SoldOutCartAlertComponent],
-  changeDetection: ChangeDetectionStrategy.Eager,
   template: `
     <div class="min-h-screen flex flex-col" style="background:#F4F6F9">
       <div class="bg-white sticky top-0 z-10">

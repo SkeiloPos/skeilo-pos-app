@@ -1,4 +1,4 @@
-import { Component, OnInit, computed, inject, signal, ChangeDetectionStrategy } from '@angular/core';
+import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { UnitMeasure } from '../../../core/interfaces/unit-measure.interface';
 import { UnitMeasureGroup, UnitInGroup } from '../../../core/interfaces/unit-measure-group.interface';
@@ -28,7 +28,6 @@ import { DataTableComponent } from '../../../shared/organisms/data-table/data-ta
   selector: 'app-unit-measures-page',
   standalone: true,
   imports: [FormsModule, IconMiComponent, UnitMeasureFormComponent, UnitMeasureGroupFormComponent, DataTableComponent],
-  changeDetection: ChangeDetectionStrategy.Eager,
   template: `
     <div class="ajustes-theme flex flex-col gap-5 pt-2">
       <div class="flex items-start justify-between gap-4 flex-wrap">

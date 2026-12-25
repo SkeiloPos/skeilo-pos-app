@@ -1,23 +1,13 @@
-import { Component, computed, inject, ChangeDetectionStrategy } from '@angular/core';
+import { Component, computed, inject } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { NgTemplateOutlet } from '@angular/common';
 import { RouterLink, RouterLinkActive } from '@angular/router';
 import { BreakpointObserver } from '@angular/cdk/layout';
 import { map } from 'rxjs/operators';
+import { MenuItem } from 'primeng/api';
+import { Menu } from 'primeng/menu';
 import { Drawer } from 'primeng/drawer';
 import { Tooltip } from 'primeng/tooltip';
-import {
-  Sidebar,
-  SidebarHeader,
-  SidebarContent,
-  SidebarFooter,
-  SidebarGroup,
-  SidebarGroupLabel,
-  SidebarGroupContent,
-  SidebarMenu,
-  SidebarMenuItem,
-  SidebarMenuButton,
-} from 'primeng/sidebar';
 import { AuthService } from '../../../core/services/auth.service';
 import { NAV_ITEMS, SUPER_ADMIN_NAV_ITEMS } from '../../../core/config/navigation.config';
 import { NavItem, TENANT_FRAME_GROUP_ORDER } from '../../../core/interfaces/navigation.interface';
@@ -32,6 +22,13 @@ interface TenantNavGroup {
   items: NavItem[];
 }
 
+/** `MenuItem` (PrimeNG) de hoja, con el `NavItem` original adjunto -- el
+ *  template de ítem (`#item`) lo usa para resolver ícono/label/ruta sin
+ *  duplicar esa información en el modelo de PrimeNG (HU-012). */
+interface TenantMenuItem extends MenuItem {
+  navItem: NavItem;
+}
+
 const DESKTOP_BREAKPOINT_QUERY = '(min-width: 1024px)';
 const DRAWER_WIDTH_PX = 256;
 const DESKTOP_EXPANDED_WIDTH_PX = 248;
@@ -43,165 +40,142 @@ const DESKTOP_COLLAPSED_WIDTH_PX = 72;
  * `SUPER_ADMIN_NAV_ITEMS` en vez de `NAV_ITEMS`, sin filtro de plan/módulo.
  * `SidebarComponent` (legado) queda sin uso en `DashboardLayoutComponent`.
  *
- * HU-016: la navegación agrupada deja `p-menu` (HU-012) por el compound
- * `Sidebar` nuevo de PrimeNG 22 (`primeng/sidebar`, el mismo patrón que
- * `https://primeng.dev/sidebar`) -- pero solo para la ESTRUCTURA visual
- * (header/content/footer/group/menu). El posicionamiento/animación del panel
- * de escritorio (`<aside>` con ancho Tailwind) y el overlay móvil/tablet
- * (`p-drawer`) de HU-012 NO cambian: `<p-sidebar>` se monta con
- * `class="contents"` (sin caja propia) para no competir con ese
- * posicionamiento ya probado -- solo aporta los atributos `[data-*]` que
- * consumen los sub-componentes y los tokens de tema `--p-sidebar-*` de Lara
- * (ADR 0004/HU-016). El estado colapsado/visible lo sigue gobernando esta
- * clase (`collapsed()`/`viewMode()`), igual que antes.
+ * HU-012: el overlay móvil/tablet y el tooltip del modo colapsado se apoyan
+ * en `p-drawer`/`pTooltip` de PrimeNG (ADR 0002); la navegación agrupada usa
+ * `p-menu` con los grupos siempre visibles (sin acordeón). El panel fijo de
+ * escritorio sigue siendo un `<aside>` propio -- `p-drawer` es para overlay,
+ * no para un panel fijo colapsable a 72px.
  */
 @Component({
   selector: 'app-tenant-sidebar',
   standalone: true,
-  changeDetection: ChangeDetectionStrategy.Eager,
-  imports: [
-    RouterLink,
-    RouterLinkActive,
-    IconComponent,
-    NgTemplateOutlet,
-    Drawer,
-    Tooltip,
-    Sidebar,
-    SidebarHeader,
-    SidebarContent,
-    SidebarFooter,
-    SidebarGroup,
-    SidebarGroupLabel,
-    SidebarGroupContent,
-    SidebarMenu,
-    SidebarMenuItem,
-    SidebarMenuButton,
-  ],
+  imports: [RouterLink, RouterLinkActive, IconComponent, NgTemplateOutlet, Menu, Drawer, Tooltip],
   template: `
     <ng-template #sidebarBody>
-      <p-sidebar class="contents" [collapsible]="collapsed() ? 'icon' : 'none'" [open]="!collapsed()">
-        <!-- Encabezado: logo + nombre del negocio (research.md R9: una sola
-             línea, sin "sede"). El botón de colapso ya NO vive aquí -- research.md
-             R15 revierte el ajuste de R13: Layout base.dc.html vuelve a ser la
-             fuente de verdad, y ahí ese botón vive en app-tenant-header, único y
-             siempre visible (ver tenant-header.component.ts). -->
-        <p-sidebar-header>
-          <div class="flex items-center gap-2 min-h-11" [class.justify-center]="collapsed()">
-            <div class="flex items-center gap-2.5 min-w-0 pt-2" [class.flex-1]="!collapsed()">
-              @if (logoUrl()) {
-                <img
-                  [src]="logoUrl()"
-                  alt=""
-                  class="w-9 h-9 rounded-lg object-cover shrink-0 max-w-none bg-[var(--panel-color-primary-soft)]"
-                />
-              } @else {
-                <span
-                  class="w-9 h-9 rounded-lg shrink-0 flex items-center justify-center font-semibold
-                         bg-[var(--panel-color-primary-soft)] text-[var(--panel-color-primary-text)]"
-                  style="font-family: var(--panel-font-display)"
-                >
-                  {{ businessName().charAt(0).toUpperCase() }}
-                </span>
-              }
-              @if (!collapsed()) {
-                <h1
-                  class="text-sm font-semibold leading-tight truncate text-[var(--panel-color-text-primary)]"
-                >
-                  {{ businessName() }}
-                </h1>
-              }
-            </div>
-          </div>
-        </p-sidebar-header>
-
-        <!-- Navegación: 6 grupos (contracts/navigation-grouping-contract.md), vía
-             el Sidebar compound de PrimeNG -- grupos siempre visibles (no
-             acordeón, se descarta a propósito un modo colapsable por grupo,
-             ver specs/HU-012/spec.md paragraph 2 y specs/HU-016/spec.md R3). -->
-        <p-sidebar-content>
-          @for (group of groupedItems(); track group.title) {
-            <p-sidebar-group>
-              @if (!collapsed()) {
-                <p-sidebar-group-label>{{ group.title }}</p-sidebar-group-label>
-              }
-              <p-sidebar-group-content>
-                <p-sidebar-menu>
-                  @for (item of group.items; track item.route + item.frame!.label) {
-                    <p-sidebar-menu-item>
-                      <a
-                        pSidebarMenuButton
-                        [isActive]="rla.isActive"
-                        [routerLink]="item.route"
-                        routerLinkActive
-                        #rla="routerLinkActive"
-                        [routerLinkActiveOptions]="{ exact: false }"
-                        (click)="onItemSelected()"
-                        pTooltip
-                        [pTooltip]="item.frame!.label"
-                        appendTo="body"
-                        tooltipPosition="right"
-                        [tooltipDisabled]="!collapsed()"
-                        [attr.data-tooltip-disabled]="!collapsed()"
-                        class="relative flex items-center rounded-lg text-sm transition-colors"
-                        [class]="rla.isActive ? activeClass : inactiveClass"
-                        [class.justify-center]="collapsed()"
-                        [class.mx-auto]="collapsed()"
-                        [class.gap-3]="!collapsed()"
-                        [class.h-10]="!collapsed()"
-                        [class.px-2.5]="!collapsed()"
-                        [attr.title]="collapsed() ? item.frame!.label : null"
-                        [attr.aria-label]="item.frame!.label"
-                      >
-                        <!-- Barra de acento del ítem activo (SkeiloPOS App.dc.html) -->
-                        @if (rla.isActive) {
-                          <span
-                            class="absolute -left-2 top-2 bottom-2 w-[3px] rounded-r-[3px]"
-                            style="background: var(--panel-color-primary)"
-                          ></span>
-                        }
-                        <span class="w-5 h-5 flex items-center justify-center shrink-0">
-                          <app-icon [name]="item.frame!.icon" />
-                        </span>
-                        @if (!collapsed()) {
-                          <span class="truncate">{{ item.frame!.label }}</span>
-                        }
-                      </a>
-                    </p-sidebar-menu-item>
-                  }
-                </p-sidebar-menu>
-              </p-sidebar-group-content>
-            </p-sidebar-group>
-          }
-        </p-sidebar-content>
-
-        <!-- Pie: wordmark oficial SkeiloPOS (SkeiloPOS App.dc.html) -- activos
-             reales del sistema de diseño (_ds/.../assets/logo-horizontal-*),
-             no el ícono antiguo de app/favicon (/logo.svg, distinto). Una sola
-             imagen (el lockup horizontal completo, ícono+texto) con ancho de
-             contenedor variable + overflow-hidden: colapsado recorta al
-             ícono (misma técnica que el propio prototipo: contenedor de
-             ancho dinámico + overflow hidden alrededor del Wordmark). El
-             botón "Ayuda" del diseño se omite a propósito: no hay pantalla,
-             ruta ni enlace de soporte real en el panel hoy (spec.md,
-             Clarifications). -->
-        <p-sidebar-footer>
-          <div
-            class="h-8 flex items-center overflow-hidden"
-            [class.mx-auto]="collapsed()"
-            [style.width.px]="collapsed() ? 24 : 128"
-          >
+      <!-- Encabezado: logo + nombre del negocio (research.md R9: una sola
+           línea, sin "sede"). El botón de colapso ya NO vive aquí -- research.md
+           R15 revierte el ajuste de R13: Layout base.dc.html vuelve a ser la
+           fuente de verdad, y ahí ese botón vive en app-tenant-header, único y
+           siempre visible (ver tenant-header.component.ts). -->
+      <div class="flex items-center gap-2 px-2 pb-4 min-h-11" [class.justify-center]="collapsed()">
+        <div class="flex items-center gap-2.5 min-w-0 pt-2" [class.flex-1]="!collapsed()">
+          @if (logoUrl()) {
             <img
-              [src]="
-                panelThemeService.theme() === 'dark'
-                  ? '/images/logo-horizontal-dark.webp'
-                  : '/images/logo-horizontal.webp'
-              "
-              alt="SkeiloPOS"
-              class="h-8 w-auto shrink-0 max-w-none"
+              [src]="logoUrl()"
+              alt=""
+              class="w-9 h-9 rounded-lg object-cover shrink-0 max-w-none bg-[var(--panel-color-primary-soft)]"
             />
-          </div>
-        </p-sidebar-footer>
-      </p-sidebar>
+          } @else {
+            <span
+              class="w-9 h-9 rounded-lg shrink-0 flex items-center justify-center font-semibold
+                     bg-[var(--panel-color-primary-soft)] text-[var(--panel-color-primary-text)]"
+              style="font-family: var(--panel-font-display)"
+            >
+              {{ businessName().charAt(0).toUpperCase() }}
+            </span>
+          }
+          @if (!collapsed()) {
+            <h1
+              class="text-sm font-semibold leading-tight truncate text-[var(--panel-color-text-primary)]"
+            >
+              {{ businessName() }}
+            </h1>
+          }
+        </div>
+      </div>
+
+      <!-- Navegación: 6 grupos (contracts/navigation-grouping-contract.md), vía
+           p-menu -- grupos siempre visibles (submenuheader), nunca acordeón
+           (se descarta p-panelmenu a propósito, ver specs/HU-012/spec.md §2). -->
+      <nav class="flex-1 min-h-0 overflow-y-auto px-2 py-3">
+        <p-menu
+          [model]="menuModel()"
+          [style]="{ width: '100%', border: 'none', background: 'transparent', padding: '0' }"
+          styleClass="app-sidebar-menu"
+        >
+          <ng-template #submenuheader let-group>
+            @if (!collapsed()) {
+              <!-- text-secondary, no text-subtle (research.md R3 solo da los
+                   valores de cada token, no garantiza su contraste en este
+                   uso -- contracts/panel-theme-contract.md §2 lo deja
+                   explícito: "debe confirmarse, no asumirse". text-subtle
+                   mide 2.56:1 (claro) / 3.73:1 (oscuro) contra la superficie,
+                   por debajo del 4.5:1 de WCAG AA para texto normal,
+                   verificado con Lighthouse real -- SC-006 exige 100. -->
+              <p
+                class="px-3 pt-3 pb-1 text-[11px] font-semibold uppercase tracking-wider text-[var(--panel-color-text-secondary)]"
+              >
+                {{ group.label }}
+              </p>
+            }
+          </ng-template>
+          <ng-template #item let-item>
+            <!-- exact: false (FR-004, spec.md Session 2026-10-14): el Router compara por
+                 segmento de ruta, no por substring, así que una subvista sin ítem propio
+                 (editar/crear/detalle) sigue resaltando a su módulo padre sin que rutas
+                 distintas que comparten prefijo de texto (p. ej. /dashboard/mesas vs.
+                 /dashboard/mesas-sesiones) se confundan entre sí. -->
+            <a
+              [routerLink]="item.navItem.route"
+              routerLinkActive
+              #rla="routerLinkActive"
+              [routerLinkActiveOptions]="{ exact: false }"
+              (click)="onItemSelected()"
+              pTooltip
+              [pTooltip]="item.navItem.frame!.label"
+              appendTo="body"
+              tooltipPosition="right"
+              [tooltipDisabled]="!collapsed()"
+              [attr.data-tooltip-disabled]="!collapsed()"
+              class="relative flex items-center gap-3 h-10 px-2.5 rounded-lg text-sm transition-colors"
+              [class]="rla.isActive ? activeClass : inactiveClass"
+              [attr.title]="collapsed() ? item.navItem.frame!.label : null"
+              [attr.aria-label]="item.navItem.frame!.label"
+            >
+              <!-- Barra de acento del ítem activo (SkeiloPOS App.dc.html) -->
+              @if (rla.isActive) {
+                <span
+                  class="absolute -left-2 top-2 bottom-2 w-[3px] rounded-r-[3px]"
+                  style="background: var(--panel-color-primary)"
+                ></span>
+              }
+              <span class="w-[18px] h-[18px] flex items-center justify-center shrink-0">
+                <app-icon [name]="item.navItem.frame!.icon" />
+              </span>
+              @if (!collapsed()) {
+                <span class="truncate">{{ item.navItem.frame!.label }}</span>
+              }
+            </a>
+          </ng-template>
+        </p-menu>
+      </nav>
+
+      <!-- Pie: wordmark oficial SkeiloPOS (SkeiloPOS App.dc.html) -- activos
+           reales del sistema de diseño (_ds/.../assets/logo-horizontal-*),
+           no el ícono antiguo de app/favicon (/logo.svg, distinto). Una sola
+           imagen (el lockup horizontal completo, ícono+texto) con ancho de
+           contenedor variable + overflow-hidden: colapsado recorta al
+           ícono (misma técnica que el propio prototipo: contenedor de
+           ancho dinámico + overflow hidden alrededor del Wordmark). El
+           botón "Ayuda" del diseño se omite a propósito: no hay pantalla,
+           ruta ni enlace de soporte real en el panel hoy (spec.md,
+           Clarifications). -->
+      <div class="shrink-0 border-t border-[var(--panel-color-border)] px-2 pt-3 pb-1">
+        <div
+          class="h-8 flex items-center overflow-hidden"
+          [style.width.px]="collapsed() ? 24 : 128"
+        >
+          <img
+            [src]="
+              panelThemeService.theme() === 'dark'
+                ? '/images/logo-horizontal-dark.webp'
+                : '/images/logo-horizontal.webp'
+            "
+            alt="SkeiloPOS"
+            class="h-8 w-auto shrink-0 max-w-none"
+          />
+        </div>
+      </div>
     </ng-template>
 
     @if (viewMode() === 'desktop') {
@@ -237,35 +211,6 @@ const DESKTOP_COLLAPSED_WIDTH_PX = 72;
       </p-drawer>
     }
   `,
-  // `.p-sidebar[data-collapsible="icon"] .p-sidebar-menu-button` fija su propio
-  // `padding` (asimétrico: 0.625rem horizontal / 0.25rem vertical, pensado para
-  // el botón expandido) y nunca declara `justify-content` -- en el botón
-  // cuadrado de modo ícono eso deja el ícono pegado a la izquierda en vez de
-  // centrado, visiblemente desalineado contra el logo (sí centrado, vía
-  // `justify-center` en su propio contenedor). Se sobreescribe con un
-  // selector más específico (añade el tipo `a`) para ganarle a la regla de
-  // PrimeNG sin depender del orden de inserción de ambas hojas de estilo.
-  styles: [
-    `
-      .p-sidebar[data-collapsible='icon'] a.p-sidebar-menu-button {
-        padding: 0;
-      }
-
-      /* .p-sidebar-menu-button svg { width/height: dt('sidebar.menu.button.
-         icon.size') } de PrimeNG apunta al tag <svg> dentro de <app-icon>, la
-         vista de OTRO componente -- la encapsulación de vista de Angular le
-         agrega a ese <svg> el atributo de alcance de app-icon, no el de este
-         componente, así que una regla de aquí sin ::ng-deep nunca llega a
-         coincidir con él (no alcanza con solo sumar especificidad vía el
-         tipo "a": el selector compilado buscaba el atributo equivocado). Por
-         eso el primer intento no tuvo efecto: el ícono seguía fijo al
-         tamaño del token de PrimeNG (14px) pese al contenedor de 20x20. */
-      :host ::ng-deep a.p-sidebar-menu-button svg {
-        width: 100%;
-        height: 100%;
-      }
-    `,
-  ],
 })
 export class TenantSidebarComponent {
   private readonly authService = inject(AuthService);
@@ -352,6 +297,23 @@ export class TenantSidebarComponent {
       items: items.filter((i) => i.frame?.group === title),
     })).filter((g) => g.items.length > 0);
   });
+
+  /** Modelo de `p-menu` (HU-012) — un grupo por `TenantNavGroup`, siempre con
+   *  `items` (nunca vacío, por el filtro de `groupedItems()`), así `p-menu`
+   *  siempre toma la rama "con submenús" (`hasSubMenu()`) y renderiza el
+   *  header de grupo vía `#submenuheader`, nunca como acordeón colapsable. */
+  readonly menuModel = computed<MenuItem[]>(() =>
+    this.groupedItems().map((group) => ({
+      label: group.title,
+      items: group.items.map(
+        (item): TenantMenuItem => ({
+          label: item.frame!.label,
+          routerLink: item.route,
+          navItem: item,
+        }),
+      ),
+    })),
+  );
 
   /** FR-008 (Historia 3, Escenario 2): seleccionar un ítem en modo drawer lo cierra. */
   onItemSelected(): void {

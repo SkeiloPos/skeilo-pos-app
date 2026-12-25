@@ -1,5 +1,5 @@
 import { DatePipe } from '@angular/common';
-import { Component, OnDestroy, OnInit, computed, inject, signal, ChangeDetectionStrategy } from '@angular/core';
+import { Component, OnDestroy, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { UserListFilters, UserListItem, UserStatus } from '../interfaces/admin-user.interface';
@@ -54,7 +54,6 @@ const EMPTY_FILTER_FORM: FilterFormState = {
   selector: 'app-super-admin-users-page',
   standalone: true,
   imports: [FormsModule, DatePipe, ButtonComponent, DataTableComponent],
-  changeDetection: ChangeDetectionStrategy.Eager,
   template: `
     <div class="space-y-6">
       <div class="flex items-center justify-between">

@@ -1,4 +1,4 @@
-import { Component, Input, inject, signal, ChangeDetectionStrategy } from '@angular/core';
+import { Component, Input, inject, signal } from '@angular/core';
 import { DinerPaymentMethod, PaymentMethodField } from '../interfaces/diner.interface';
 import { IconComponent } from '../../../shared/atoms/icon/icon.component';
 import { ToastService } from '../../../shared/molecules/feedback/toast.service';
@@ -17,7 +17,6 @@ import { ToastService } from '../../../shared/molecules/feedback/toast.service';
   selector: 'app-payment-methods-info',
   standalone: true,
   imports: [IconComponent],
-  changeDetection: ChangeDetectionStrategy.Eager,
   template: `
     <div class="space-y-4">
       @for (method of methods; track method.id) {
@@ -55,7 +54,7 @@ import { ToastService } from '../../../shared/molecules/feedback/toast.service';
             @for (f of imageFields(method); track f.key) {
               <div class="flex items-center gap-4">
                 <img
-                  [src]="$safeNavigationMigration(method.payment_info?.[f.key])"
+                  [src]="method.payment_info?.[f.key]"
                   [alt]="f.label ?? f.key"
                   class="w-24 h-24 rounded-xl border border-gray-300 object-cover shrink-0"
                 />

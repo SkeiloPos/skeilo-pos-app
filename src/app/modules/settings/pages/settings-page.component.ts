@@ -1,4 +1,4 @@
-import { Component, computed, inject, ChangeDetectionStrategy } from '@angular/core';
+import { Component, computed, inject } from '@angular/core';
 import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { PlanSummaryService } from '../../plan/services/plan-summary.service';
 import { ModuleAccess } from '../../plan/interfaces/plan-summary.interface';
@@ -16,7 +16,6 @@ interface SettingsTab {
   selector: 'app-settings-page',
   standalone: true,
   imports: [RouterLink, RouterLinkActive, RouterOutlet],
-  changeDetection: ChangeDetectionStrategy.Eager,
   template: `
     <div class="ajustes-theme aj-page">
       <div class="flex justify-between items-start gap-4">

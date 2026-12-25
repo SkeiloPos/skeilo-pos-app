@@ -1,4 +1,4 @@
-import { Component, computed, inject, signal, ChangeDetectionStrategy } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
 import {
   AbstractControl,
   FormControl,
@@ -32,7 +32,6 @@ const ROLE_LABEL: Record<UserRole, string> = {
   selector: 'app-account-settings',
   standalone: true,
   imports: [ReactiveFormsModule, PasswordInputComponent, ButtonComponent],
-  changeDetection: ChangeDetectionStrategy.Eager,
   template: `
     <div class="max-w-lg space-y-6">
       <!-- Cuenta -->

@@ -1,4 +1,4 @@
-import { Component, OnInit, computed, inject, signal, ChangeDetectionStrategy } from '@angular/core';
+import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { DinerService } from '../../services/diner.service';
 import { DiningCartService } from '../../services/dining-cart.service';
@@ -19,7 +19,6 @@ import { SoldOutCartAlertComponent } from './sold-out-cart-alert.component';
   selector: 'app-cash-amount-step',
   standalone: true,
   imports: [IconComponent, MoneyPipe, CheckoutStepIndicatorComponent, CheckoutProgressBarComponent, SoldOutCartAlertComponent],
-  changeDetection: ChangeDetectionStrategy.Eager,
   template: `
     <div class="min-h-screen bg-gray-50 flex flex-col">
       <div class="bg-white border-b border-gray-300 sticky top-0 z-10">

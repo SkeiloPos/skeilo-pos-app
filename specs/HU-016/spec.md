@@ -1,5 +1,10 @@
 # Spec: HU-016 — Actualizar Angular y PrimeNG a v22 para adoptar el componente `Sidebar` nuevo
 
+> **Revertida.** Implementada hasta la Fase 3 y luego deshecha: PrimeNG 22 exige license key
+> (`@primeui/license-manager`) incluso en el uso gratuito, mostrando un banner "Invalid PrimeUI
+> License" en runtime. Ver [ADR 0004 — Revocación](../../docs/adr/0004-actualizacion-angular-primeng-v22.md#revocación).
+> El resto de este documento queda como registro de lo que se intentó.
+
 ## 1. Contexto
 
 HU-012 migró `TenantSidebarComponent` (`src/app/modules/dashboard/layout/tenant-sidebar.component.ts`)

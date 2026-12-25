@@ -1,4 +1,4 @@
-import { Component, computed, inject, signal, ChangeDetectionStrategy } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { TenantDatePipe } from '../../../shared/pipes/tenant-date.pipe';
 import { Router, RouterLink, NavigationEnd } from '@angular/router';
@@ -39,7 +39,6 @@ const ROLE_LABELS: Record<UserRole, string> = {
   selector: 'app-tenant-header',
   standalone: true,
   imports: [RouterLink, TenantDatePipe, IconComponent],
-  changeDetection: ChangeDetectionStrategy.Eager,
   template: `
     <header
       class="flex items-center gap-3 justify-between shrink-0 z-10 px-4 md:px-6 py-3

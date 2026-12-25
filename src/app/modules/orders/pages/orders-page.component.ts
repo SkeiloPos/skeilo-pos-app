@@ -1,4 +1,4 @@
-import { Component, OnInit, computed, inject, ChangeDetectionStrategy } from '@angular/core';
+import { Component, OnInit, computed, inject } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { DiningOrder } from '../../tables/interfaces/dining.interface';
 import { TableService } from '../../tables/services/table.service';
@@ -54,7 +54,6 @@ const TYPE_ICON: Record<string, string> = {
     ButtonComponent,
   ],
   providers: [TenantDatePipe],
-  changeDetection: ChangeDetectionStrategy.Eager,
   template: `
     <div class="space-y-6">
       <div class="flex items-center justify-between flex-wrap gap-3">

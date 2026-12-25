@@ -52,7 +52,7 @@ import { fullNameValidator, normalizeFullName } from '../../../shared/validators
             <label class="block text-sm font-medium text-gray-700 mb-1">Correo</label>
             <input
               type="email"
-              [value]="$safeNavigationMigration(user?.email)"
+              [value]="user?.email"
               disabled
               class="w-full px-3 py-2 border border-gray-200 bg-gray-50 text-gray-500 rounded-lg text-sm"
             />

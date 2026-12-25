@@ -1,5 +1,5 @@
 import { DecimalPipe } from '@angular/common';
-import { Component, OnDestroy, OnInit, inject, signal, ChangeDetectionStrategy } from '@angular/core';
+import { Component, OnDestroy, OnInit, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { SalesService } from '../services/sales.service';
 import { Sale, SaleStatus } from '../interfaces/sales.interface';
@@ -35,7 +35,6 @@ const STATUS_CHIP_CLASSES: Record<SaleStatus, string> = {
   selector: 'app-sales-page',
   standalone: true,
   imports: [DecimalPipe, FormsModule, DataTableComponent, TenantDatePipe, ButtonComponent],
-  changeDetection: ChangeDetectionStrategy.Eager,
   template: `
     <div class="space-y-6">
       <div class="flex items-center justify-between">
