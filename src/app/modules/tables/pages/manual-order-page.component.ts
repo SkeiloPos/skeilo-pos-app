@@ -19,6 +19,7 @@ import { ProductSelectPosComponent } from '../components/product-select-pos.comp
 import { QuantityStepperComponent } from '../components/quantity-stepper.component';
 import { IconMiComponent } from '../../../shared/atoms/icon-mi/icon-mi.component';
 import { BillSummaryComponent } from '../components/bill-summary.component';
+import { ButtonComponent } from '../../../shared/atoms/button/button.component';
 import { splitVariantLabel } from '../services/menu-lookup';
 import {
   SearchableSelectComponent,
@@ -101,6 +102,7 @@ import { isProductSoldOut } from '../../../core/availability/availability.util';
     IconMiComponent,
     SearchableSelectComponent,
     BillSummaryComponent,
+    ButtonComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
@@ -122,15 +124,13 @@ import { isProductSoldOut } from '../../../core/availability/availability.util';
                orden" (mockup: una sola franja, sin la barra "Volver a la
                Terminal" aparte que tenía antes esta pantalla). -->
           <div class="h-11 shrink-0 flex items-center gap-3">
-            <button
-              type="button"
-              (click)="backToTerminal()"
-              aria-label="Volver a la Terminal de Mesas"
-              title="Volver a la Terminal de Mesas"
-              class="w-11 h-11 shrink-0 border border-[var(--terminal-color-border,#e5e9ef)] bg-[var(--terminal-color-surface,#fff)] hover:bg-[var(--terminal-color-surface-elevated,#f1f5f9)] text-[var(--terminal-color-text-primary,#090d16)] rounded-[8px] flex items-center justify-center transition-colors"
-            >
-              <app-mi-icon name="arrow_back" [size]="18" />
-            </button>
+            <app-button
+              variant="secondary"
+              icon="arrow_back"
+              ariaLabel="Volver a la Terminal de Mesas"
+              class="w-11 h-11 shrink-0"
+              (clicked)="backToTerminal()"
+            />
             <div class="min-w-0 leading-tight">
               <div
                 class="text-[11px] font-semibold uppercase tracking-wider text-[var(--terminal-color-text-muted,#64748b)]"
@@ -362,15 +362,7 @@ import { isProductSoldOut } from '../../../core/availability/availability.util';
             >
               Tu pedido
             </h2>
-            <button
-              type="button"
-              (click)="viewingCart.set(false)"
-              aria-label="Cerrar"
-              class="w-9 h-9 rounded-full flex items-center justify-center hover:bg-[var(--terminal-color-surface-soft,#edf1f5)]"
-              style="color:var(--terminal-color-text-secondary,#334155)"
-            >
-              <app-mi-icon name="close" [size]="18" />
-            </button>
+            <app-button variant="ghost" size="sm" icon="close" ariaLabel="Cerrar" (clicked)="viewingCart.set(false)" />
           </div>
           <ng-container *ngTemplateOutlet="ticketBody" />
         </div>
@@ -404,16 +396,13 @@ import { isProductSoldOut } from '../../../core/availability/availability.util';
               <b class="text-[18px]" style="color:var(--terminal-color-text-primary,#090d16)">{{ store.fmt(compactTotal()) }}</b>
             </span>
           </button>
-          <button
-            type="button"
-            (click)="confirm()"
+          <app-button
+            variant="primary"
+            icon="check"
+            class="shrink-0 h-12"
             [disabled]="orderDisabled()"
-            class="shrink-0 h-12 px-5 rounded-[10px] font-semibold flex items-center gap-2 text-white disabled:opacity-50 transition-colors"
-            style="background:var(--terminal-color-primary,#7c3aed)"
-          >
-            <app-mi-icon name="check" [size]="18" />
-            Crear orden
-          </button>
+            (clicked)="confirm()"
+          >Crear orden</app-button>
         </div>
       }
     </div>
@@ -666,14 +655,7 @@ import { isProductSoldOut } from '../../../core/availability/availability.util';
                       <span class="text-[12px] font-semibold" style="color:var(--terminal-color-error,#e11d48)"
                         >Agotado: {{ soldOut }}</span
                       >
-                      <button
-                        type="button"
-                        (click)="store.removeDraft(it.key)"
-                        class="text-[12px] font-semibold rounded-[8px] px-2.5 py-1 border"
-                        style="border-color:var(--terminal-color-error,#e11d48);color:var(--terminal-color-error,#e11d48)"
-                      >
-                        Quitar
-                      </button>
+                      <app-button variant="danger" size="sm" (clicked)="store.removeDraft(it.key)">Quitar</app-button>
                     </div>
                   }
                   <div class="flex items-start justify-between gap-2">
@@ -733,14 +715,7 @@ import { isProductSoldOut } from '../../../core/availability/availability.util';
                         class="w-full text-[13px] rounded-[6px] border p-2 focus:outline-none"
                         style="background:var(--terminal-color-surface,#fff);border-color:var(--terminal-color-border,#e5e9ef);color:var(--terminal-color-text-primary,#090d16)"
                       ></textarea>
-                      <button
-                        type="button"
-                        (click)="saveNote(it.key)"
-                        class="self-end h-9 px-4 rounded-[8px] text-white text-[13px] font-semibold"
-                        style="background:var(--terminal-color-primary,#7c3aed)"
-                      >
-                        Listo
-                      </button>
+                      <app-button variant="primary" size="sm" class="self-end" (clicked)="saveNote(it.key)">Listo</app-button>
                     </div>
                   }
 
@@ -761,27 +736,16 @@ import { isProductSoldOut } from '../../../core/availability/availability.util';
                     />
                     <div class="flex items-center gap-1.5">
                       @if (it.kind === 'draft' && !it.comboId && !it.notes && editingNoteKey() !== it.key) {
-                        <button
-                          type="button"
-                          (click)="openNoteEditor(it.key, it.notes)"
-                          class="flex items-center gap-1.5 text-[12px] font-semibold rounded-[8px] px-2.5 py-1.5 border"
-                          style="background:var(--terminal-color-surface-soft,#edf1f5);border-color:var(--terminal-color-border,#e5e9ef);color:var(--terminal-color-text-secondary,#334155)"
-                        >
-                          <app-mi-icon name="sticky_note_2" [size]="16" />
-                          Nota
-                        </button>
+                        <app-button variant="secondary" size="sm" icon="sticky_note_2" (clicked)="openNoteEditor(it.key, it.notes)">Nota</app-button>
                       }
                       @if (it.kind === 'draft' && !it.comboId) {
-                        <button
-                          type="button"
-                          (click)="store.openConfigForEdit(it.key)"
-                          title="Editar sabor, opciones y toppings"
-                          class="flex items-center gap-1.5 text-[12px] font-semibold text-white rounded-[8px] px-2.5 py-1.5"
-                          style="background:var(--terminal-color-primary,#7c3aed)"
-                        >
-                          <app-mi-icon name="tune" [size]="16" />
-                          Editar
-                        </button>
+                        <app-button
+                          variant="primary"
+                          size="sm"
+                          icon="tune"
+                          ariaLabel="Editar sabor, opciones y toppings"
+                          (clicked)="store.openConfigForEdit(it.key)"
+                        >Editar</app-button>
                       }
                     </div>
                   </div>
@@ -863,21 +827,15 @@ import { isProductSoldOut } from '../../../core/availability/availability.util';
                   Revisa el importe y vuelve a pulsar Crear pedido.
                 </div>
               }
-              <button
-                (click)="confirm()"
+              <app-button
+                variant="primary"
+                icon="credit_card"
+                [fullWidth]="true"
+                class="h-12"
                 [disabled]="orderDisabled()"
-                class="w-full h-12 bg-[var(--terminal-color-primary,#7c3aed)] hover:bg-[var(--terminal-color-primary-active,#6d28d9)] text-white font-semibold text-[15px] flex items-center justify-center gap-2 rounded-[8px] disabled:opacity-50 transition-colors"
-              >
-                <app-mi-icon name="credit_card" [size]="20" />
-                <span>{{ store.submitting() ? 'Guardando…' : 'Crear pedido' }}</span>
-              </button>
-              <button
-                type="button"
-                (click)="backToTerminal()"
-                class="w-full h-8 border border-[var(--terminal-color-border,#e5e9ef)] bg-[var(--terminal-color-surface,#fff)] hover:bg-[var(--terminal-color-surface-elevated,#f1f5f9)] text-[var(--terminal-color-text-secondary,#334155)] text-[12px] font-medium flex items-center justify-center gap-1.5 rounded-[6px] transition-colors"
-              >
-                Regresar
-              </button>
+                (clicked)="confirm()"
+              >{{ store.submitting() ? 'Guardando…' : 'Crear pedido' }}</app-button>
+              <app-button variant="secondary" size="sm" [fullWidth]="true" (clicked)="backToTerminal()">Regresar</app-button>
             </div>
           </div>
     </ng-template>

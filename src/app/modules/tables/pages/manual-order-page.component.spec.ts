@@ -1617,7 +1617,7 @@ describe('ManualOrderPageComponent', () => {
     // modal completo de sabor/opciones/toppings -- distinto del enlace/caja
     // "Nota" (edición rápida inline, sin reabrir el modal).
     const editButton = fixture.nativeElement.querySelector(
-      '[title="Editar sabor, opciones y toppings"]',
+      '[aria-label="Editar sabor, opciones y toppings"]',
     ) as HTMLButtonElement;
     expect(editButton).toBeTruthy();
     editButton.click();
