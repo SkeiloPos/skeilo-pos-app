@@ -172,7 +172,7 @@ type ActiveFilter = '' | 'active' | 'inactive';
                 (ngModelChange)="onSearchInput($event)"
                 type="text"
                 placeholder="Buscar por nombre..."
-                class="w-full pl-10 pr-3 py-2 bg-white text-slate-800 placeholder-slate-400 text-sm rounded-lg border border-gray-300 focus:outline-none focus:ring-2 focus:ring-[#4a3aff]/30 focus:border-[#4a3aff] shadow-sm transition-all"
+                class="w-full pl-10 pr-3 py-2 bg-white text-slate-800 placeholder-slate-400 text-sm rounded-lg border border-gray-300 focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)]/30 focus:border-[var(--color-primary)] shadow-sm transition-all"
               />
             </div>
             <div class="flex items-center gap-3 flex-wrap">
@@ -180,7 +180,7 @@ type ActiveFilter = '' | 'active' | 'inactive';
                 <select
                   [ngModel]="service.itemsType()"
                   (ngModelChange)="onTypeFilterChange($event)"
-                  class="appearance-none border border-gray-300 bg-white hover:bg-slate-50 text-slate-700 font-medium pl-3 pr-8 py-2 rounded-lg text-sm cursor-pointer focus:outline-none focus:ring-2 focus:ring-[#4a3aff]/30 focus:border-[#4a3aff] shadow-sm transition-colors"
+                  class="appearance-none border border-gray-300 bg-white hover:bg-slate-50 text-slate-700 font-medium pl-3 pr-8 py-2 rounded-lg text-sm cursor-pointer focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)]/30 focus:border-[var(--color-primary)] shadow-sm transition-colors"
                 >
                   <option value="">Todos los tipos</option>
                   <option value="raw_material">Materia prima</option>
@@ -196,7 +196,7 @@ type ActiveFilter = '' | 'active' | 'inactive';
                 <select
                   [ngModel]="service.itemsActive()"
                   (ngModelChange)="onActiveFilterChange($event)"
-                  class="appearance-none border border-gray-300 bg-white hover:bg-slate-50 text-slate-700 font-medium pl-3 pr-8 py-2 rounded-lg text-sm cursor-pointer focus:outline-none focus:ring-2 focus:ring-[#4a3aff]/30 focus:border-[#4a3aff] shadow-sm transition-colors"
+                  class="appearance-none border border-gray-300 bg-white hover:bg-slate-50 text-slate-700 font-medium pl-3 pr-8 py-2 rounded-lg text-sm cursor-pointer focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)]/30 focus:border-[var(--color-primary)] shadow-sm transition-colors"
                 >
                   <option value="">Activos e inactivos</option>
                   <option value="active">Solo activos</option>
@@ -249,7 +249,7 @@ type ActiveFilter = '' | 'active' | 'inactive';
                     <select
                       [ngModel]="exportType()"
                       (ngModelChange)="exportType.set($event)"
-                      class="w-full border border-gray-300 bg-white text-slate-700 font-medium px-3 py-2 rounded-lg text-sm cursor-pointer focus:outline-none focus:ring-2 focus:ring-[#4a3aff]/30 focus:border-[#4a3aff]"
+                      class="w-full border border-gray-300 bg-white text-slate-700 font-medium px-3 py-2 rounded-lg text-sm cursor-pointer focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)]/30 focus:border-[var(--color-primary)]"
                     >
                       <option value="">Todos los tipos</option>
                       <option value="raw_material">Materia prima</option>

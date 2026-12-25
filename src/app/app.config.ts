@@ -27,11 +27,13 @@ import { provideServiceWorker } from '@angular/service-worker';
 export const appConfig: ApplicationConfig = {
   providers: [
     provideBrowserGlobalErrorListeners(),
-    // ADR 0002 + HU-011: PrimeNG con el preset Lara, ajustado solo en el color
-    // primario (AppLaraPreset) para que coincida con el violeta de la marca
-    // (`--color-primary` de tokens.css). `app-button` (shared/atoms/button) ya
-    // lo usa por dentro; el resto de `shared/` sigue con sus clases Tailwind.
-    providePrimeNG({ theme: { preset: AppLaraPreset, options: { darkModeSelector: false } } }),
+    // ADR 0002 + HU-011 + ADR 0003/HU-015: PrimeNG con el preset Lara, ajustado
+    // solo en el color primario (AppLaraPreset) para que coincida con el
+    // violeta de la marca (`--color-primary` de tokens.css). `darkModeSelector:
+    // '.p-dark'` liga el modo oscuro de Lara a la misma clase que
+    // `PanelThemeService` ya pone en `<html>` para toda la app (antes
+    // `false`: antes de HU-015 PrimeNG nunca cambiaba de modo).
+    providePrimeNG({ theme: { preset: AppLaraPreset, options: { darkModeSelector: '.p-dark' } } }),
     // Spec 134 (FR-007): la vigilancia de la página arranca antes del primer
     // pintado y evalúa de inmediato, así una página que ya llega traducida
     // arranca como "alterada". El ErrorHandler le pasa los errores de DOM.

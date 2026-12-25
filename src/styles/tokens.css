@@ -9,12 +9,25 @@
    valores; los 4 bloques de `styles.css` pasan a ser alias (`var(--color-*)`,
    etc.) de los tokens de aquí, sin redeclarar ningún valor literal.
 
-   Convención de superficie (R5 de la spec): `--color-surface` es el fondo de
-   página y `--color-surface-card` es la tarjeta — la que ya usaba
-   `.panel-theme`, el shell que envuelve a los otros 3 temas. En claro ambas
-   coinciden (#ffffff); solo se distinguen en oscuro. `.terminal-theme` y
-   `.ajustes-theme` usaban el nombre al revés (su `surface` era la tarjeta) y
-   por eso invierten el alias al conectarse — ver styles.css.
+   ADR 0003 / HU-015: desde esta historia, ningún `--color-*` de color declara
+   ya un hex propio — cada uno es un alias de las variables CSS reales que
+   genera el preset Lara de PrimeNG (`--p-*`, ver
+   `src/app/core/primeng/app-theme-preset.ts`), que ya trae sus dos variantes
+   claro/oscuro resueltas (PrimeNG redeclara cada `--p-*` bajo el selector
+   `.p-dark`, ver `darkModeSelector: '.p-dark'` en `app.config.ts`). Por eso
+   este archivo ya no tiene un bloque `[data-theme='dark']` para color: cambia
+   solo, sin una segunda copia de valores aquí. Los tokens que combinan varios
+   `--p-*` con `color-mix()`/`light-dark()` cubren roles (canvas, superficie
+   "soft"/"elevada", estados de éxito/aviso/error/info) que Lara no expone
+   como una única variable ya resuelta; el porqué de cada combinación está
+   junto al bloque.
+
+   Convención de superficie (R5 de la spec HU-005a, vigente): `--color-surface`
+   es el fondo de página y `--color-surface-card` es la tarjeta — la que ya
+   usaba `.panel-theme`, el shell que envuelve a los otros 3 temas. Lara no
+   distingue "fondo de página" de "fondo de tarjeta" (una sola
+   `content.background`), así que ambos alias apuntan a la misma variable de
+   Lara; la distinción visual que antes solo existía en oscuro ya no aplica.
 
    Espaciado (HU-005b, specs/HU-005b/spec.md): NO hay tokens `--space-*` aquí
    a propósito. La escala de espaciado estandarizada del proyecto es la de
@@ -34,44 +47,61 @@
 
 :root {
   /* ── Color: marca y estados ──────────────────────────────────────────── */
-  --color-primary: #7c3aed;
-  --color-primary-active: #6d28d9;
-  --color-primary-soft: rgba(124, 58, 237, 0.1);
-  --color-primary-text: #6d28d9;
-  --color-primary-border: #7c3aed;
-  --color-primary-line: rgba(124, 58, 237, 0.35);
+  /* `--p-primary-*` ya es el violeta de marca (único override del preset,
+     `app-theme-preset.ts`) y ya resuelve claro/oscuro solo. */
+  --color-primary: var(--p-primary-color);
+  --color-primary-active: var(--p-primary-active-color);
+  --color-primary-soft: color-mix(in srgb, var(--p-primary-color) 10%, transparent);
+  --color-primary-text: var(--p-primary-hover-color);
+  --color-primary-border: var(--p-primary-color);
+  --color-primary-line: color-mix(in srgb, var(--p-primary-color) 35%, transparent);
 
-  --color-secondary: #475569;
-  --color-secondary-text: #334155;
-  --color-secondary-soft: #eef1f5;
-  --color-secondary-line: #cbd5e1;
+  /* Neutro (no es el primario): roles de texto de Lara, que ya distinguen
+     intensidad y ya resuelven claro/oscuro. */
+  --color-secondary: var(--p-text-muted-color);
+  --color-secondary-text: var(--p-text-color);
+  --color-secondary-soft: color-mix(in srgb, var(--p-text-muted-color) 12%, transparent);
+  --color-secondary-line: color-mix(in srgb, var(--p-text-muted-color) 35%, transparent);
 
-  --color-success: #6d28d9;
-  --color-success-soft: rgba(124, 58, 237, 0.1);
-  --color-warning: #b45309;
-  --color-warning-soft: #fef3e2;
-  --color-error: #e11d48;
-  --color-error-active: #be123c;
-  --color-error-soft: #fdecef;
-  --color-info: #334155;
-  --color-info-soft: #eef1f5;
+  /* Lara no trae un semantic "éxito/aviso/error/info" (eso lo resuelve cada
+     componente, ej. Tag/Message, con su propio `severity`); para los usos
+     propios de la app (texto/ícono de estado fuera de esos componentes) se
+     usan las paletas fijas que sí expone (`--p-{color}-{escala}`, las mismas
+     de `base/index.mjs` del preset) con `light-dark()` -- función nativa de
+     CSS que ya puede usarse porque PrimeNG declara `color-scheme: light`/
+     `dark` en `:root`/`.p-dark` -- para elegir un tono legible en cada modo. */
+  --color-success: light-dark(var(--p-green-600), var(--p-green-400));
+  --color-success-soft: color-mix(in srgb, var(--color-success) 10%, transparent);
+  --color-warning: light-dark(var(--p-amber-700), var(--p-amber-400));
+  --color-warning-soft: color-mix(in srgb, var(--color-warning) 12%, transparent);
+  --color-error: light-dark(var(--p-rose-600), var(--p-rose-400));
+  --color-error-active: light-dark(var(--p-rose-700), var(--p-rose-300));
+  --color-error-soft: color-mix(in srgb, var(--color-error) 10%, transparent);
+  --color-info: light-dark(var(--p-blue-700), var(--p-blue-300));
+  --color-info-soft: color-mix(in srgb, var(--color-info) 10%, transparent);
 
   /* ── Color: superficies y bordes ─────────────────────────────────────── */
-  --color-canvas: #f4f6f9;
-  --color-surface: #ffffff;
-  --color-surface-card: #ffffff;
-  --color-surface-soft: #edf1f5;
-  --color-surface-elevated: #f1f5f9;
-  --color-border: #e5e9ef;
-  --color-border-strong: #cbd5e1;
-  --color-overlay-hover: rgba(9, 13, 22, 0.05);
+  /* `--p-content-background` ya es "fondo de página/tarjeta" resuelto por
+     Lara (blanco en claro, casi negro en oscuro); Lara no tiene una segunda
+     variable para "un poco más oscuro/claro que el fondo" (soft/elevada) ni
+     para el canvas fuera de la tarjeta, así que se gradúan mezclando con
+     `--p-text-color` -- en claro lo oscurece un poco, en oscuro lo aclara un
+     poco, siempre en la dirección correcta sin necesitar dos fórmulas. */
+  --color-canvas: color-mix(in srgb, var(--p-content-background) 97%, var(--p-text-color) 3%);
+  --color-surface: var(--p-content-background);
+  --color-surface-card: var(--p-content-background);
+  --color-surface-soft: color-mix(in srgb, var(--p-content-background) 95%, var(--p-text-color) 5%);
+  --color-surface-elevated: color-mix(in srgb, var(--p-content-background) 90%, var(--p-text-color) 10%);
+  --color-border: var(--p-content-border-color);
+  --color-border-strong: color-mix(in srgb, var(--p-content-border-color) 60%, var(--p-text-color) 40%);
+  --color-overlay-hover: color-mix(in srgb, var(--p-text-color) 6%, transparent);
 
   /* ── Color: texto ─────────────────────────────────────────────────────── */
-  --color-text-primary: #090d16;
-  --color-text-secondary: #334155;
-  --color-text-muted: #64748b;
-  --color-text-subtle: #94a3b8;
-  --color-on-primary: #ffffff;
+  --color-text-primary: var(--p-text-color);
+  --color-text-secondary: var(--p-text-muted-color);
+  --color-text-muted: color-mix(in srgb, var(--p-text-muted-color) 85%, var(--p-content-background) 15%);
+  --color-text-subtle: color-mix(in srgb, var(--p-text-muted-color) 60%, var(--p-content-background) 40%);
+  --color-on-primary: var(--p-primary-contrast-color);
 
   /* ── Tipografía ───────────────────────────────────────────────────────── */
   --font-display: 'Sora', ui-sans-serif, system-ui, sans-serif;
@@ -130,53 +160,10 @@
   --touch-min: 44px;
 
   /* ── Sombras y foco ───────────────────────────────────────────────────── */
-  --shadow-overlay: 0 12px 32px rgba(15, 23, 42, 0.12), 0 0 0 1px var(--color-border);
-  --shadow-dropdown: 0 8px 20px rgba(15, 23, 42, 0.1);
-  --focus-ring-input: 0 0 0 3px rgba(124, 58, 237, 0.18);
-}
-
-/* Variante oscura — anidada en `.panel-theme[data-theme='dark']` porque es
-   donde `PanelThemeService` ya escribe el atributo hoy (R6 de la spec); no
-   se mueve a `:root[data-theme='dark']` en esta historia. */
-.panel-theme[data-theme='dark'] {
-  --color-primary: #7c3aed;
-  --color-primary-active: #6d28d9;
-  --color-primary-soft: rgba(124, 58, 237, 0.16);
-  --color-primary-text: #a78bfa;
-  --color-primary-border: #8b5cf6;
-  --color-primary-line: rgba(139, 92, 246, 0.45);
-
-  --color-secondary: #64748b;
-  --color-secondary-text: #cbd5e1;
-  --color-secondary-soft: rgba(148, 163, 184, 0.12);
-  --color-secondary-line: rgba(148, 163, 184, 0.35);
-
-  --color-success: #00ff87;
-  --color-success-soft: rgba(0, 255, 135, 0.1);
-  --color-warning: #f59e0b;
-  --color-warning-soft: rgba(245, 158, 11, 0.12);
-  --color-error: #f43f5e;
-  --color-error-active: #e11d48;
-  --color-error-soft: rgba(244, 63, 94, 0.12);
-  --color-info: #60a5fa;
-  --color-info-soft: rgba(96, 165, 250, 0.12);
-
-  --color-canvas: #090d16;
-  --color-surface: #111827;
-  --color-surface-card: #1e293b;
-  --color-surface-soft: #111827;
-  --color-surface-elevated: #263449;
-  --color-border: #334155;
-  --color-border-strong: #475569;
-  --color-overlay-hover: rgba(248, 250, 252, 0.06);
-
-  --color-text-primary: #f8fafc;
-  --color-text-secondary: #cbd5e1;
-  --color-text-muted: #94a3b8;
-  --color-text-subtle: #64748b;
-  --color-on-primary: #ffffff;
-
-  --shadow-overlay: 0 12px 32px rgba(0, 0, 0, 0.45), 0 0 0 1px var(--color-border);
-  --shadow-dropdown: 0 8px 20px rgba(0, 0, 0, 0.35);
-  --focus-ring-input: 0 0 0 3px rgba(139, 92, 246, 0.28);
+  /* `overlay.modal/select.shadow` y `focusRing.shadow` de Lara ya resuelven
+     claro/oscuro (la sombra en sí no cambia de color entre modos en Lara,
+     pero sí lo hace el borde que se le suma). */
+  --shadow-overlay: var(--p-overlay-modal-shadow), 0 0 0 1px var(--color-border);
+  --shadow-dropdown: var(--p-overlay-select-shadow);
+  --focus-ring-input: var(--p-focus-ring-shadow);
 }
