@@ -2099,6 +2099,10 @@ describe('ManualOrderPageComponent — pestaña "Promociones" (spec 115)', () =>
       ) as HTMLButtonElement;
     const toppingPlus = () =>
       fixture.nativeElement.querySelector('app-product-select-pos [data-testid="topping-plus"]') as HTMLButtonElement;
+    // Divulgación progresiva (addition-row.component.ts, commit 6ed190f):
+    // en 0 solo se ve el botón "+" -- el span "topping-qty-value" (y el "−")
+    // no se pintan hasta elegir la primera unidad. "0" adiciones se confirma
+    // por la AUSENCIA de ese span, no por su texto.
     const toppingQtyText = () =>
       (fixture.nativeElement.querySelector('app-product-select-pos [data-testid="topping-qty-value"]') as HTMLElement | null)
         ?.textContent?.trim();
@@ -2121,7 +2125,7 @@ describe('ManualOrderPageComponent — pestaña "Promociones" (spec 115)', () =>
 
     // 3ra unidad: el modal reabierto debe arrancar en 0, sin la adición de la línea ya completa.
     clickCardByName('Ojo de Diablo');
-    expect(toppingQtyText()).toBe('0');
+    expect(toppingQtyText()).toBeUndefined();
     addButton().click();
     fixture.detectChanges();
 
