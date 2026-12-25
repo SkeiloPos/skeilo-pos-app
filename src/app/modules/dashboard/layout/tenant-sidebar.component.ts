@@ -94,17 +94,12 @@ const DESKTOP_COLLAPSED_WIDTH_PX = 72;
           styleClass="app-sidebar-menu"
         >
           <ng-template #submenuheader let-group>
+            <!-- HU-017: clase nativa de p-menu (sin Tailwind propio) -- el color,
+                 fondo y peso de fuente salen de los tokens del preset Lara
+                 (--p-menu-submenu-label-*, ver styles del componente), ya
+                 verificados por PrimeNG para contraste AA. -->
             @if (!collapsed()) {
-              <!-- text-secondary, no text-subtle (research.md R3 solo da los
-                   valores de cada token, no garantiza su contraste en este
-                   uso -- contracts/panel-theme-contract.md §2 lo deja
-                   explícito: "debe confirmarse, no asumirse". text-subtle
-                   mide 2.56:1 (claro) / 3.73:1 (oscuro) contra la superficie,
-                   por debajo del 4.5:1 de WCAG AA para texto normal,
-                   verificado con Lighthouse real -- SC-006 exige 100. -->
-              <p
-                class="px-3 pt-3 pb-1 text-[11px] font-semibold uppercase tracking-wider text-[var(--panel-color-text-secondary)]"
-              >
+              <p class="sidebar-menu-submenu-label">
                 {{ group.label }}
               </p>
             }
@@ -114,10 +109,15 @@ const DESKTOP_COLLAPSED_WIDTH_PX = 72;
                  segmento de ruta, no por substring, así que una subvista sin ítem propio
                  (editar/crear/detalle) sigue resaltando a su módulo padre sin que rutas
                  distintas que comparten prefijo de texto (p. ej. /dashboard/mesas vs.
-                 /dashboard/mesas-sesiones) se confundan entre sí. -->
+                 /dashboard/mesas-sesiones) se confundan entre sí.
+
+                 HU-017: "p-menu-item-link-active" es el nombre de clase que el propio
+                 template por defecto de p-menu usa para routerLinkActive (PrimeNG no la
+                 estiliza -- la deja para que la app lo haga); el fondo/color de hover y
+                 de activo salen de los mismos tokens nativos (--p-menu-item-focus-*). -->
             <a
               [routerLink]="item.navItem.route"
-              routerLinkActive
+              routerLinkActive="p-menu-item-link-active"
               #rla="routerLinkActive"
               [routerLinkActiveOptions]="{ exact: false }"
               (click)="onItemSelected()"
@@ -127,19 +127,19 @@ const DESKTOP_COLLAPSED_WIDTH_PX = 72;
               tooltipPosition="right"
               [tooltipDisabled]="!collapsed()"
               [attr.data-tooltip-disabled]="!collapsed()"
-              class="relative flex items-center gap-3 h-10 px-2.5 rounded-lg text-sm transition-colors"
-              [class]="rla.isActive ? activeClass : inactiveClass"
+              class="sidebar-menu-item-link relative flex items-center gap-3 h-10 px-2.5 rounded-lg text-sm transition-colors"
               [attr.title]="collapsed() ? item.navItem.frame!.label : null"
               [attr.aria-label]="item.navItem.frame!.label"
             >
-              <!-- Barra de acento del ítem activo (SkeiloPOS App.dc.html) -->
+              <!-- Barra de acento del ítem activo (necesaria en modo colapsado
+                   ícono-solo, donde el fondo nativo no alcanza por sí solo) -->
               @if (rla.isActive) {
                 <span
                   class="absolute -left-2 top-2 bottom-2 w-[3px] rounded-r-[3px]"
-                  style="background: var(--panel-color-primary)"
+                  style="background: var(--p-primary-color)"
                 ></span>
               }
-              <span class="w-[18px] h-[18px] flex items-center justify-center shrink-0">
+              <span class="sidebar-menu-item-icon w-[18px] h-[18px] flex items-center justify-center shrink-0">
                 <app-icon [name]="item.navItem.frame!.icon" />
               </span>
               @if (!collapsed()) {
@@ -211,6 +211,35 @@ const DESKTOP_COLLAPSED_WIDTH_PX = 72;
       </p-drawer>
     }
   `,
+  // HU-017: color/fondo del ítem y del header de grupo vía tokens nativos del
+  // componente p-menu (preset Lara, `AppLaraPreset`) -- no una paleta propia.
+  // `--p-menu-item-focus-background`/`-color` ya es el mismo violeta de marca
+  // (`--p-primary-color`, ver tokens.css §HU-015), así que no cambia el tono,
+  // solo cómo se aplica (clases/tokens reales de PrimeNG, no Tailwind suelto).
+  styles: `
+    .sidebar-menu-item-link {
+      color: var(--p-menu-item-color);
+      text-decoration: none;
+    }
+    .sidebar-menu-item-link:hover,
+    .sidebar-menu-item-link.p-menu-item-link-active {
+      background: var(--p-menu-item-focus-background);
+      color: var(--p-menu-item-focus-color);
+    }
+    .sidebar-menu-item-icon {
+      color: var(--p-menu-item-icon-color);
+    }
+    .sidebar-menu-item-link:hover .sidebar-menu-item-icon,
+    .sidebar-menu-item-link.p-menu-item-link-active .sidebar-menu-item-icon {
+      color: var(--p-menu-item-icon-focus-color);
+    }
+    .sidebar-menu-submenu-label {
+      background: var(--p-menu-submenu-label-background);
+      color: var(--p-menu-submenu-label-color);
+      font-weight: var(--p-menu-submenu-label-font-weight);
+      padding: var(--p-menu-submenu-label-padding);
+    }
+  `,
 })
 export class TenantSidebarComponent {
   private readonly authService = inject(AuthService);
@@ -230,14 +259,6 @@ export class TenantSidebarComponent {
   readonly businessName = computed(() =>
     this.isSuperAdmin() ? 'SkeiloPOS' : this.tenantInfo.businessName(),
   );
-
-  // Solo color/peso de fuente -- la estructura (flex, alto, radio, padding)
-  // vive en la clase estática del <a> en el template, para no duplicar
-  // utilidades conflictivas entre ambas.
-  readonly inactiveClass =
-    'font-medium text-[var(--panel-color-text-secondary)] hover:bg-[var(--panel-color-overlay-hover)] hover:text-[var(--panel-color-text-primary)]';
-  readonly activeClass =
-    'font-semibold bg-[var(--panel-color-primary-soft)] text-[var(--panel-color-primary-text)]';
 
   /**
    * Punto de quiebre reactivo (research.md R6) — acotado a este componente,

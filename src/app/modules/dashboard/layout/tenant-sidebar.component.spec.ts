@@ -225,7 +225,7 @@ describe('TenantSidebarComponent (spec 116)', () => {
     const activeLink = (fixture.nativeElement as HTMLElement).querySelector(
       'a[href="/dashboard/caja"]',
     )!;
-    expect(activeLink.className).toContain('var(--panel-color-primary-soft)');
+    expect(activeLink.className).toContain('p-menu-item-link-active');
   });
 
   it('resalta el ítem padre en una subvista sin ítem propio en el Sidebar (FR-004)', async () => {
@@ -239,7 +239,7 @@ describe('TenantSidebarComponent (spec 116)', () => {
     const activeLink = (fixture.nativeElement as HTMLElement).querySelector(
       'a[href="/dashboard/inventario"]',
     )!;
-    expect(activeLink.className).toContain('var(--panel-color-primary-soft)');
+    expect(activeLink.className).toContain('p-menu-item-link-active');
   });
 
   it('no confunde módulos cuyas rutas comparten prefijo de texto (FR-004)', async () => {
@@ -259,8 +259,8 @@ describe('TenantSidebarComponent (spec 116)', () => {
     const sesiones = (fixture.nativeElement as HTMLElement).querySelector(
       'a[href="/dashboard/mesas-sesiones"]',
     )!;
-    expect(mesas.className).not.toContain('var(--panel-color-primary-soft)');
-    expect(sesiones.className).toContain('var(--panel-color-primary-soft)');
+    expect(mesas.className).not.toContain('p-menu-item-link-active');
+    expect(sesiones.className).toContain('p-menu-item-link-active');
   });
 
   // research.md R15 (revierte R13 para este punto): Layout base.dc.html
