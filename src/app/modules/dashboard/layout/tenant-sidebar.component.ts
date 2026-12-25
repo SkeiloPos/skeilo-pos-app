@@ -252,13 +252,15 @@ const DESKTOP_COLLAPSED_WIDTH_PX = 72;
       }
 
       /* .p-sidebar-menu-button svg { width/height: dt('sidebar.menu.button.
-         icon.size') } de PrimeNG apunta al tag <svg> (selector de tipo), que
-         le gana por especificidad a la clase Tailwind w-full/h-full del
-         propio <app-icon> -- el ícono quedaba fijo en el tamaño del token
-         (14px) sin importar el tamaño real de su contenedor (w-5 h-5, 20px).
-         Se agrega el tipo "a" para superar esa especificidad y que el ícono
-         llene el contenedor que le da este componente. */
-      a.p-sidebar-menu-button svg {
+         icon.size') } de PrimeNG apunta al tag <svg> dentro de <app-icon>, la
+         vista de OTRO componente -- la encapsulación de vista de Angular le
+         agrega a ese <svg> el atributo de alcance de app-icon, no el de este
+         componente, así que una regla de aquí sin ::ng-deep nunca llega a
+         coincidir con él (no alcanza con solo sumar especificidad vía el
+         tipo "a": el selector compilado buscaba el atributo equivocado). Por
+         eso el primer intento no tuvo efecto: el ícono seguía fijo al
+         tamaño del token de PrimeNG (14px) pese al contenedor de 20x20. */
+      :host ::ng-deep a.p-sidebar-menu-button svg {
         width: 100%;
         height: 100%;
       }
