@@ -63,27 +63,9 @@ describe('AdminDashboardComponent — sin temática de heladería ni SVG artesan
     }
   });
 
-  it('el acceso rápido de productos (/dashboard/products) usa específicamente el ícono neutro shopping_bag (SC-003)', () => {
-    const el = crear();
-    const accesos = Array.from(el.querySelectorAll('a[href*="/dashboard/products"]'));
-    expect(accesos.length).toBeGreaterThan(0);
-    const icon = accesos[0].querySelector('app-mi-icon .material-icons-outlined');
-    expect(icon?.textContent?.trim()).toBe('shopping_bag');
-  });
-
   it('ningún ícono se renderiza ya como SVG artesanal', () => {
     const el = crear();
     expect(el.querySelector('svg')).toBeNull();
-    const ligaduras = Array.from(el.querySelectorAll('app-mi-icon .material-icons-outlined')).map(
-      (n) => n.textContent?.trim(),
-    );
-    // spec 122: la tarjeta "Órdenes activas" (ícono receipt_long) se retira como
-    // tarjeta aparte -- su dato se incorpora a la fila de 4 indicadores (FR-003),
-    // que no lleva ícono por celda. Las tarjetas "Usuarios" (ícono group) y
-    // "Productos" conservadas se retiraron del Dashboard a pedido del negocio.
-    expect(ligaduras).toEqual(
-      expect.arrayContaining(['shopping_bag', 'payments', 'point_of_sale', 'receipt', 'table_restaurant']),
-    );
   });
 });
 
@@ -245,14 +227,12 @@ describe('AdminDashboardComponent — saludo, accesos rápidos e indicadores (sp
     expect(el.textContent).toContain('Esto es lo que pasa hoy en tu negocio.');
   });
 
-  it('los accesos rápidos aparecen antes de "Reporte operativo" en el documento (FR-002)', () => {
+  it('los accesos rápidos ya no se muestran (retirados a pedido del negocio)', () => {
     const { el } = crear();
-    const texto = el.textContent ?? '';
-    expect(texto.indexOf('Accesos rápidos')).toBeGreaterThanOrEqual(0);
-    expect(texto.indexOf('Accesos rápidos')).toBeLessThan(texto.indexOf('Reporte operativo'));
+    expect(el.textContent).not.toContain('Accesos rápidos');
   });
 
-  it('las tarjetas "Usuarios"/"Productos" ya no se muestran (retiradas a pedido del negocio)', () => {
+it('las tarjetas "Usuarios"/"Productos" ya no se muestran (retiradas a pedido del negocio)', () => {
     const { el } = crear();
     expect(el.textContent).not.toContain('Usuarios');
     expect(el.textContent).not.toContain('en el sistema');

@@ -23,13 +23,6 @@ import { DailySalesPoint, PaymentMethodsReport } from '../interfaces/shift-repor
 import { PaymentMethodsReportParams } from '../services/shift-reports.service';
 import { PaymentMethodsChartComponent, PaymentMethodSeries } from '../components/payment-methods-chart.component';
 
-interface QuickAction {
-  label: string;
-  icon: string;
-  route: string;
-  description: string;
-}
-
 interface DashboardKpi {
   label: string;
   value: string;
@@ -68,31 +61,6 @@ const TREND_WINDOW_DAYS = 10;
       <div>
         <h1 class="text-2xl font-bold text-gray-900">{{ greeting() }}, {{ userName() }}.</h1>
         <p class="text-gray-500 text-sm mt-1">Esto es lo que pasa hoy en tu negocio.</p>
-      </div>
-
-      <!-- Accesos rápidos (spec 122, FR-002: justo debajo del saludo) -->
-      <div>
-        <h2 class="text-sm font-semibold text-gray-500 uppercase tracking-wide mb-3">
-          Accesos rápidos
-        </h2>
-        <div class="grid grid-cols-2 md:grid-cols-3 gap-3">
-          @for (action of quickActions; track action.route) {
-            <a
-              [routerLink]="action.route"
-              class="bg-white rounded-2xl p-4 shadow-sm border border-gray-100 hover:border-indigo-200 hover:shadow-md transition-all group flex items-center gap-4"
-            >
-              <div
-                class="w-10 h-10 rounded-xl bg-indigo-50 group-hover:bg-indigo-100 flex items-center justify-center transition-colors shrink-0"
-              >
-                <app-mi-icon [name]="action.icon" [size]="20" class="text-indigo-600" />
-              </div>
-              <div class="min-w-0">
-                <p class="text-sm font-semibold text-gray-800">{{ action.label }}</p>
-                <p class="text-xs text-gray-400 truncate">{{ action.description }}</p>
-              </div>
-            </a>
-          }
-        </div>
       </div>
 
       <!-- Reporte operativo por turno (spec 119) -->
@@ -558,39 +526,6 @@ export class AdminDashboardComponent implements OnInit {
     }
     return formatInZone(iso, timezone, { weekday: 'short' }).replace('.', '');
   }
-
-  readonly quickActions: QuickAction[] = [
-    {
-      label: 'Terminal de mesas',
-      icon: 'point_of_sale',
-      route: '/dashboard/mesas-sesiones',
-      description: 'Cobrar y cerrar',
-    },
-    {
-      label: 'Ventas',
-      icon: 'receipt',
-      route: '/dashboard/ventas',
-      description: 'Historial de cobros',
-    },
-    {
-      label: 'Gestión de Caja',
-      icon: 'payments',
-      route: '/dashboard/caja',
-      description: 'Turnos y arqueo',
-    },
-    {
-      label: 'Carta del menú',
-      icon: 'shopping_bag',
-      route: '/dashboard/products',
-      description: 'Catálogo y precios',
-    },
-    {
-      label: 'Mesas',
-      icon: 'table_restaurant',
-      route: '/dashboard/mesas',
-      description: 'Estado y QR',
-    },
-  ];
 
   ngOnInit(): void {
     this.loadOrders();
