@@ -174,24 +174,39 @@ describe('TenantSidebarComponent (spec 116)', () => {
     expect(routes).not.toContain('/dashboard/proveedores');
   });
 
-  it('sin el módulo desaparece también el encabezado de sección «Inventario», sin bloque vacío (spec 141, SC-004)', () => {
+  it('sin el módulo, «Inventario»/«Proveedores» desaparecen del encabezado «Control» sin dejarlo vacío (spec 141, SC-004)', () => {
+    // Desde HU-017b «Inventario»/«Proveedores» viven bajo el encabezado «Control»
+    // (ya no tienen su propio grupo) junto con Reportes/Cajas, que no dependen
+    // del módulo -- por eso «Control» nunca queda vacío al apagar el módulo.
     currentUser.set(makeUser({ role: UserRole.ADMIN }));
     planSummary.set(makeSummary({ modules: { inventario: false, promociones: true, cocina: false } }));
     createComponent();
 
-    const titulos = fixture.componentInstance.groupedItems().map((g) => g.title);
-    expect(titulos).not.toContain('Inventario');
+    const grupo = fixture.componentInstance
+      .groupedItems()
+      .find((g) => g.title === 'Control');
+    expect(grupo?.items.map((i) => i.route)).toEqual([
+      '/dashboard/reports',
+      '/dashboard/caja',
+      '/dashboard/users',
+    ]);
     expect(fixture.componentInstance.groupedItems().every((g) => g.items.length > 0)).toBe(true);
     expect((fixture.nativeElement as HTMLElement).textContent).not.toContain('Proveedores');
   });
 
-  it('con el módulo aparecen «Inventario» y «Proveedores» bajo el encabezado «Inventario» (spec 141, US3.2)', () => {
+  it('con el módulo, «Inventario» y «Proveedores» aparecen bajo el encabezado «Control» (spec 141, US3.2)', () => {
     currentUser.set(makeUser({ role: UserRole.ADMIN }));
     planSummary.set(makeSummary({ modules: { inventario: true, promociones: true, cocina: false } }));
     createComponent();
 
-    const grupo = fixture.componentInstance.groupedItems().find((g) => g.title === 'Inventario');
-    expect(grupo?.items.map((i) => i.route)).toEqual(['/dashboard/inventario', '/dashboard/proveedores']);
+    const grupo = fixture.componentInstance.groupedItems().find((g) => g.title === 'Control');
+    expect(grupo?.items.map((i) => i.route)).toEqual([
+      '/dashboard/reports',
+      '/dashboard/inventario',
+      '/dashboard/proveedores',
+      '/dashboard/caja',
+      '/dashboard/users',
+    ]);
   });
 
   it('con el plan desconocido (summary = null) el menú muestra ambos: fail-open (spec 141, edge case)', () => {
@@ -225,7 +240,7 @@ describe('TenantSidebarComponent (spec 116)', () => {
     const activeLink = (fixture.nativeElement as HTMLElement).querySelector(
       'a[href="/dashboard/caja"]',
     )!;
-    expect(activeLink.className).toContain('var(--panel-color-primary-soft)');
+    expect(activeLink.className).toContain('p-menu-item-link-active');
   });
 
   it('resalta el ítem padre en una subvista sin ítem propio en el Sidebar (FR-004)', async () => {
@@ -239,7 +254,7 @@ describe('TenantSidebarComponent (spec 116)', () => {
     const activeLink = (fixture.nativeElement as HTMLElement).querySelector(
       'a[href="/dashboard/inventario"]',
     )!;
-    expect(activeLink.className).toContain('var(--panel-color-primary-soft)');
+    expect(activeLink.className).toContain('p-menu-item-link-active');
   });
 
   it('no confunde módulos cuyas rutas comparten prefijo de texto (FR-004)', async () => {
@@ -259,8 +274,8 @@ describe('TenantSidebarComponent (spec 116)', () => {
     const sesiones = (fixture.nativeElement as HTMLElement).querySelector(
       'a[href="/dashboard/mesas-sesiones"]',
     )!;
-    expect(mesas.className).not.toContain('var(--panel-color-primary-soft)');
-    expect(sesiones.className).toContain('var(--panel-color-primary-soft)');
+    expect(mesas.className).not.toContain('p-menu-item-link-active');
+    expect(sesiones.className).toContain('p-menu-item-link-active');
   });
 
   // research.md R15 (revierte R13 para este punto): Layout base.dc.html

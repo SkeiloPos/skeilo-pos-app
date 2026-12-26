@@ -113,7 +113,7 @@ export const NAV_ITEMS: NavItem[] = [
     group: 'ADMINISTRACIÓN',
     roles: [UserRole.ADMIN],
     moduleKey: 'inventario',
-    frame: { label: 'Inventario', icon: 'package', group: 'Inventario' },
+    frame: { label: 'Inventario', icon: 'package', group: 'Control' },
   },
   {
     label: 'Proveedores',
@@ -122,7 +122,7 @@ export const NAV_ITEMS: NavItem[] = [
     group: 'ADMINISTRACIÓN',
     roles: [UserRole.ADMIN],
     moduleKey: 'inventario',
-    frame: { label: 'Proveedores', icon: 'truck', group: 'Inventario' },
+    frame: { label: 'Proveedores', icon: 'truck', group: 'Control' },
   },
   {
     label: 'Caja',
@@ -138,7 +138,7 @@ export const NAV_ITEMS: NavItem[] = [
     route: '/dashboard/users',
     group: 'ADMINISTRACIÓN',
     roles: [UserRole.ADMIN],
-    frame: { label: 'Usuarios', icon: 'users', group: 'Administración' },
+    frame: { label: 'Usuarios', icon: 'users', group: 'Control' },
   },
   {
     label: 'Ajustes',
@@ -146,7 +146,8 @@ export const NAV_ITEMS: NavItem[] = [
     route: '/dashboard/ajustes',
     group: 'ADMINISTRACIÓN',
     roles: [UserRole.ADMIN],
-    frame: { label: 'Ajustes', icon: 'settings', group: 'Administración' },
+    // Sin `frame`: ya no vive en el sidebar -- se accede desde el menú del
+    // usuario (app-tenant-header), ver tenant-header.component.ts.
   },
 ];
 

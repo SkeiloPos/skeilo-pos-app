@@ -164,7 +164,7 @@ describe('TenantHeaderComponent (spec 116)', () => {
     expect(el.textContent).toContain('3');
   });
 
-  it('el menú de usuario navega a los tres destinos correctos', async () => {
+  it('el menú de usuario navega a los cuatro destinos correctos (incluye Ajustes, HU-017c)', async () => {
     const { fixture } = createComponent({ role: UserRole.ADMIN });
     const router = TestBed.inject(Router);
     const navigateSpy = vi.spyOn(router, 'navigate');
@@ -173,10 +173,22 @@ describe('TenantHeaderComponent (spec 116)', () => {
     fixture.detectChanges();
     const el = fixture.nativeElement as HTMLElement;
     const links = Array.from(el.querySelectorAll('a')).map((a) => a.getAttribute('href'));
-    expect(links).toEqual(expect.arrayContaining(['/dashboard/mi-plan', '/dashboard/mi-cuenta']));
+    expect(links).toEqual(
+      expect.arrayContaining(['/dashboard/mi-plan', '/dashboard/mi-cuenta', '/dashboard/ajustes']),
+    );
 
     await fixture.componentInstance.logout();
     expect(navigateSpy).toHaveBeenCalledWith(['/login']);
+  });
+
+  it('el menú de usuario NO ofrece Ajustes a un CASHIER (HU-017c, mismo rol que exigía el sidebar)', () => {
+    const { fixture } = createComponent({ role: UserRole.CASHIER });
+
+    fixture.componentInstance.dropdownOpen.set(true);
+    fixture.detectChanges();
+    const el = fixture.nativeElement as HTMLElement;
+    const links = Array.from(el.querySelectorAll('a')).map((a) => a.getAttribute('href'));
+    expect(links).not.toContain('/dashboard/ajustes');
   });
 
   it('logout() llama AuthService.logout() y navega a /login', async () => {

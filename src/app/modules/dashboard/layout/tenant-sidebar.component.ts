@@ -57,8 +57,8 @@ const DESKTOP_COLLAPSED_WIDTH_PX = 72;
            R15 revierte el ajuste de R13: Layout base.dc.html vuelve a ser la
            fuente de verdad, y ahí ese botón vive en app-tenant-header, único y
            siempre visible (ver tenant-header.component.ts). -->
-      <div class="flex items-center gap-2 px-2 pb-4 min-h-11" [class.justify-center]="collapsed()">
-        <div class="flex items-center gap-2.5 min-w-0 pt-2" [class.flex-1]="!collapsed()">
+      <div class="flex items-center gap-2 px-2 pt-4 min-h-11" [class.justify-center]="collapsed()">
+        <div class="flex items-center gap-2.5 min-w-0" [class.flex-1]="!collapsed()">
           @if (logoUrl()) {
             <img
               [src]="logoUrl()"
@@ -87,38 +87,40 @@ const DESKTOP_COLLAPSED_WIDTH_PX = 72;
       <!-- Navegación: 6 grupos (contracts/navigation-grouping-contract.md), vía
            p-menu -- grupos siempre visibles (submenuheader), nunca acordeón
            (se descarta p-panelmenu a propósito, ver specs/HU-012/spec.md §2). -->
-      <nav class="flex-1 min-h-0 overflow-y-auto px-2 py-3">
+      <nav class="flex-1 min-h-0 overflow-y-auto px-2">
         <p-menu
           [model]="menuModel()"
-          [style]="{ width: '100%', border: 'none', background: 'transparent', padding: '0' }"
+          [style]="{
+            width: '100%',
+            minWidth: '0',
+            border: 'none',
+            background: 'transparent',
+            padding: '0',
+          }"
           styleClass="app-sidebar-menu"
         >
+          <!-- HU-017 (ajuste): cero clases/CSS propios -- el <li> que envuelve
+               este template ya trae la clase nativa "p-menu-submenu-label"
+               (puesta por el propio p-menu), así que el texto no necesita
+               envoltorio ni clase adicional, igual que en la documentación. -->
           <ng-template #submenuheader let-group>
             @if (!collapsed()) {
-              <!-- text-secondary, no text-subtle (research.md R3 solo da los
-                   valores de cada token, no garantiza su contraste en este
-                   uso -- contracts/panel-theme-contract.md §2 lo deja
-                   explícito: "debe confirmarse, no asumirse". text-subtle
-                   mide 2.56:1 (claro) / 3.73:1 (oscuro) contra la superficie,
-                   por debajo del 4.5:1 de WCAG AA para texto normal,
-                   verificado con Lighthouse real -- SC-006 exige 100. -->
-              <p
-                class="px-3 pt-3 pb-1 text-[11px] font-semibold uppercase tracking-wider text-[var(--panel-color-text-secondary)]"
-              >
-                {{ group.label }}
-              </p>
+              {{ group.label }}
             }
           </ng-template>
+          <!-- Mismo template por defecto que usa p-menu para un ítem con
+               routerLink (clases "p-menu-item-link"/"-icon"/"-label" y
+               routerLinkActive="p-menu-item-link-active" tal cual su propio
+               código fuente) -- la única diferencia obligada es app-icon
+               (SVG propio) en el slot de ícono, porque MenuItem.icon solo
+               admite una clase de fuente de íconos (pi pi-*), que este
+               proyecto no usa. exact: false (FR-004): el Router resalta por
+               segmento de ruta, no por substring, así que una subvista sin
+               ítem propio sigue resaltando a su módulo padre. -->
           <ng-template #item let-item>
-            <!-- exact: false (FR-004, spec.md Session 2026-10-14): el Router compara por
-                 segmento de ruta, no por substring, así que una subvista sin ítem propio
-                 (editar/crear/detalle) sigue resaltando a su módulo padre sin que rutas
-                 distintas que comparten prefijo de texto (p. ej. /dashboard/mesas vs.
-                 /dashboard/mesas-sesiones) se confundan entre sí. -->
             <a
               [routerLink]="item.navItem.route"
-              routerLinkActive
-              #rla="routerLinkActive"
+              routerLinkActive="p-menu-item-link-active"
               [routerLinkActiveOptions]="{ exact: false }"
               (click)="onItemSelected()"
               pTooltip
@@ -127,23 +129,19 @@ const DESKTOP_COLLAPSED_WIDTH_PX = 72;
               tooltipPosition="right"
               [tooltipDisabled]="!collapsed()"
               [attr.data-tooltip-disabled]="!collapsed()"
-              class="relative flex items-center gap-3 h-10 px-2.5 rounded-lg text-sm transition-colors"
-              [class]="rla.isActive ? activeClass : inactiveClass"
+              class="p-menu-item-link"
               [attr.title]="collapsed() ? item.navItem.frame!.label : null"
               [attr.aria-label]="item.navItem.frame!.label"
             >
-              <!-- Barra de acento del ítem activo (SkeiloPOS App.dc.html) -->
-              @if (rla.isActive) {
-                <span
-                  class="absolute -left-2 top-2 bottom-2 w-[3px] rounded-r-[3px]"
-                  style="background: var(--panel-color-primary)"
-                ></span>
-              }
-              <span class="w-[18px] h-[18px] flex items-center justify-center shrink-0">
+              <!-- w-/h-[18px]: no es estilo de marca, es tamaño obligatorio --
+                   app-icon es host: { class: 'inline-flex w-full h-full' }
+                   (ver icon.component.ts), así que sin un contenedor con medida
+                   explícita el SVG colapsa a 0. -->
+              <span class="p-menu-item-icon w-[18px] h-[18px] inline-flex">
                 <app-icon [name]="item.navItem.frame!.icon" />
               </span>
               @if (!collapsed()) {
-                <span class="truncate">{{ item.navItem.frame!.label }}</span>
+                <span class="p-menu-item-label">{{ item.navItem.frame!.label }}</span>
               }
             </a>
           </ng-template>
@@ -230,14 +228,6 @@ export class TenantSidebarComponent {
   readonly businessName = computed(() =>
     this.isSuperAdmin() ? 'SkeiloPOS' : this.tenantInfo.businessName(),
   );
-
-  // Solo color/peso de fuente -- la estructura (flex, alto, radio, padding)
-  // vive en la clase estática del <a> en el template, para no duplicar
-  // utilidades conflictivas entre ambas.
-  readonly inactiveClass =
-    'font-medium text-[var(--panel-color-text-secondary)] hover:bg-[var(--panel-color-overlay-hover)] hover:text-[var(--panel-color-text-primary)]';
-  readonly activeClass =
-    'font-semibold bg-[var(--panel-color-primary-soft)] text-[var(--panel-color-primary-text)]';
 
   /**
    * Punto de quiebre reactivo (research.md R6) — acotado a este componente,
