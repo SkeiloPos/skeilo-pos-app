@@ -4,7 +4,8 @@ import { Router } from '@angular/router';
 import { Product } from '../interfaces/product.interface';
 import { ProductService } from '../services/product.service';
 import { ToastService } from '../../../shared/molecules/feedback/toast.service';
-import { DataTableComponent } from '../../../shared/organisms/data-table/data-table.component';
+import { ConfirmService } from '../../../shared/molecules/feedback/confirm.service';
+import { DataTableComponent, DataTablePageEvent } from '../../../shared/organisms/data-table/data-table.component';
 import { PaginationBarComponent } from '../../../shared/molecules/pagination/pagination-bar.component';
 import { IconMiComponent } from '../../../shared/atoms/icon-mi/icon-mi.component';
 import { RelativeTimePipe } from '../../../shared/relative-time.pipe';
@@ -24,12 +25,7 @@ import { LiveStatusIndicatorComponent } from '../../../core/availability/live-st
 import { ButtonComponent } from '../../../shared/atoms/button/button.component';
 import { SearchFieldComponent } from '../../../shared/atoms/search-field/search-field.component';
 import { SelectComponent, SelectOption } from '../../../shared/atoms/select/select.component';
-
-const STATUS_FILTER_OPTIONS: SelectOption[] = [
-  { value: 'all', label: 'Todos' },
-  { value: 'active', label: 'Activos' },
-  { value: 'inactive', label: 'Inactivos' },
-];
+import { TagComponent } from '../../../shared/atoms/tag/tag.component';
 
 const AVAILABILITY_FILTER_OPTIONS: SelectOption[] = [
   { value: 'all', label: 'Todos' },
@@ -53,6 +49,7 @@ const AVAILABILITY_FILTER_OPTIONS: SelectOption[] = [
     ButtonComponent,
     SearchFieldComponent,
     SelectComponent,
+    TagComponent,
   ],
   template: `
     <div class="space-y-6">
@@ -107,7 +104,9 @@ const AVAILABILITY_FILTER_OPTIONS: SelectOption[] = [
           [class.flex]="showFilters()"
           [class.hidden]="!showFilters()"
         >
-          <div class="w-full sm:w-auto sm:flex-1 sm:min-w-48 flex flex-col gap-1">
+          <!-- En escritorio (>= 1024px) el buscador vive dentro de la tabla (ver más
+               abajo); aquí solo queda para la cuadrícula móvil/tablet. -->
+          <div class="w-full sm:w-auto sm:flex-1 sm:min-w-48 flex flex-col gap-1 lg:hidden">
             <label for="f-search" class="text-xs font-medium text-gray-500">Buscar</label>
             <app-search-field
               id="f-search"
@@ -117,19 +116,10 @@ const AVAILABILITY_FILTER_OPTIONS: SelectOption[] = [
               placeholder="Buscar por nombre..."
             />
           </div>
-          @if (isAdmin()) {
-            <div class="w-full sm:w-auto flex flex-col gap-1">
-              <label for="f-status" class="text-xs font-medium text-gray-500">Estado</label>
-              <app-select
-                id="f-status"
-                class="w-full"
-                [options]="statusFilterOptions"
-                [ngModel]="statusFilterValue"
-                (ngModelChange)="onStatusFilterChange($event)"
-              />
-            </div>
-          }
-          <div class="w-full sm:w-auto flex flex-col gap-1">
+          <!-- En escritorio (>= 1024px) estos 2 filtros se alinean con el buscador,
+               dentro de la barra de la tabla (ver más abajo); aquí solo quedan para
+               la cuadrícula móvil/tablet. -->
+          <div class="w-full sm:w-auto flex flex-col gap-1 lg:hidden">
             <label for="f-availability" class="text-xs font-medium text-gray-500">Disponibilidad</label>
             <app-select
               id="f-availability"
@@ -141,7 +131,7 @@ const AVAILABILITY_FILTER_OPTIONS: SelectOption[] = [
           </div>
           <!-- spec 152 (US2, FR-003/FR-004): filtro de categoría, server-side, AND con
                el resto de filtros. -->
-          <div class="w-full sm:w-auto flex flex-col gap-1">
+          <div class="w-full sm:w-auto flex flex-col gap-1 lg:hidden">
             <label for="f-category" class="text-xs font-medium text-gray-500">Categoría</label>
             <app-select
               id="f-category"
@@ -178,11 +168,35 @@ const AVAILABILITY_FILTER_OPTIONS: SelectOption[] = [
         </div>
       } @else {
         <div class="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
+          <!-- Buscador + filtros de la tabla (escritorio): mismos signals/handlers que
+               sus equivalentes del panel de arriba (visible solo en móvil/tablet) --
+               alineados en una sola fila, siempre visibles (también en el estado
+               vacío, para poder cambiar los filtros sin encogerse la ventana). -->
+          <div class="hidden lg:flex items-center gap-3 flex-wrap px-5 py-3 border-b border-gray-100">
+            <app-search-field
+              class="block flex-1 min-w-48 max-w-sm"
+              [ngModel]="searchSignal()"
+              (ngModelChange)="onSearchInput($event)"
+              placeholder="Buscar por nombre..."
+            />
+            <app-select
+              class="block w-40 shrink-0"
+              [options]="availabilityFilterOptions"
+              [ngModel]="availabilityFilterValue"
+              (ngModelChange)="onAvailabilityFilterChange($event)"
+            />
+            <app-select
+              class="block w-48 shrink-0"
+              [options]="categoryFilterOptions()"
+              [ngModel]="categoryFilterValue"
+              (ngModelChange)="onCategoryFilterChange($event)"
+            />
+          </div>
           @if (productService.products().length === 0) {
             <!-- Empty state -->
             <div class="flex flex-col items-center justify-center py-16 text-center px-4">
               <app-mi-icon name="shopping_bag" [size]="48" class="mb-4" />
-              @if (searchSignal() || statusFilterValue !== 'all' || availabilityFilterValue !== 'all' || categoryFilterValue) {
+              @if (searchSignal() || availabilityFilterValue !== 'all' || categoryFilterValue) {
                 <p class="text-gray-600 font-medium">No hay productos que coincidan</p>
                 <p class="text-gray-400 text-sm mt-1">Intenta cambiar los filtros</p>
               } @else {
@@ -208,7 +222,15 @@ const AVAILABILITY_FILTER_OPTIONS: SelectOption[] = [
             </div>
             <!-- Tabla: escritorio (>= 1024px) -->
             <div class="hidden lg:block">
-              <app-data-table [card]="false" [value]="productService.products()">
+              <app-data-table
+                [card]="false"
+                [value]="productService.products()"
+                [lazy]="true"
+                [totalRecords]="productService.total()"
+                [rows]="productService.size()"
+                [first]="(productService.page() - 1) * productService.size()"
+                (load)="onTableLoad($event)"
+              >
                 <ng-template #header>
                   <tr class="border-b border-gray-100 bg-gray-50">
                     <th
@@ -220,11 +242,6 @@ const AVAILABILITY_FILTER_OPTIONS: SelectOption[] = [
                       class="text-left text-xs font-semibold text-gray-500 uppercase tracking-wide px-5 py-3"
                     >
                       Categoría
-                    </th>
-                    <th
-                      class="text-left text-xs font-semibold text-gray-500 uppercase tracking-wide px-5 py-3"
-                    >
-                      Preparación
                     </th>
                     <th
                       class="text-right text-xs font-semibold text-gray-500 uppercase tracking-wide px-5 py-3"
@@ -286,18 +303,6 @@ const AVAILABILITY_FILTER_OPTIONS: SelectOption[] = [
                       <td class="px-5 py-4">
                         <span class="text-sm text-gray-500">{{ product.category_name ?? 'Sin categoría' }}</span>
                       </td>
-                      <td class="px-5 py-4">
-                        <span
-                          class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium"
-                          [class]="
-                            product.preparation_type === 'packaged'
-                              ? 'bg-blue-100 text-blue-700'
-                              : 'bg-purple-100 text-purple-700'
-                          "
-                        >
-                          {{ product.preparation_type === 'packaged' ? 'Empacado' : 'Preparado' }}
-                        </span>
-                      </td>
                       <td class="px-5 py-4 text-right">
                         <span class="text-sm font-medium text-gray-900 whitespace-nowrap">{{
                           priceText(product)
@@ -306,21 +311,12 @@ const AVAILABILITY_FILTER_OPTIONS: SelectOption[] = [
                       <td class="px-5 py-4">
                         <div class="flex items-center gap-1.5 flex-wrap">
                           @if (product.active) {
-                            <span
-                              class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-700"
-                              >Activo</span
-                            >
+                            <app-tag label="Activo" severity="success" />
                           } @else {
-                            <span
-                              class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-gray-100 text-gray-500"
-                              >Inactivo</span
-                            >
+                            <app-tag label="Inactivo" severity="secondary" />
                           }
                           @if (!product.available) {
-                            <span
-                              class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-red-100 text-red-700"
-                              >Agotado</span
-                            >
+                            <app-tag label="Agotado" severity="warn" />
                             @if (product.available_changed_at) {
                               <span class="text-xs text-gray-400">{{
                                 product.available_changed_at | relativeTime
@@ -342,21 +338,22 @@ const AVAILABILITY_FILTER_OPTIONS: SelectOption[] = [
                       <td class="px-5 py-4" (click)="$event.stopPropagation()">
                         <div class="flex items-center justify-center gap-2">
                           <app-button
-                            [variant]="product.available ? 'danger' : 'success'"
+                            variant="secondary"
                             size="sm"
                             [disabled]="!product.active"
-                            [icon]="product.available ? 'block' : 'check_circle'"
+                            [icon]="product.available ? 'lock_open' : 'lock'"
+                            [iconClass]="product.available ? '' : 'text-amber-600'"
                             [ariaLabel]="
                               !product.active
-                                ? 'Un producto inactivo no se puede marcar como agotado'
+                                ? 'Un producto inactivo no se puede bloquear'
                                 : product.available
-                                  ? 'Marcar agotado'
-                                  : 'Marcar disponible'
+                                  ? 'Bloquear'
+                                  : 'Desbloquear'
                             "
                             (clicked)="onToggleAvailable(product)"
                           ></app-button>
                           @if (isAdmin()) {
-                            <app-button variant="ghost" size="sm" icon="edit" ariaLabel="Editar" (clicked)="openEdit(product)"></app-button>
+                            <app-button variant="secondary" size="sm" icon="edit" ariaLabel="Editar" (clicked)="openEdit(product)"></app-button>
                             <app-button
                               [variant]="product.active ? 'danger' : 'success'"
                               size="sm"
@@ -374,7 +371,10 @@ const AVAILABILITY_FILTER_OPTIONS: SelectOption[] = [
               </app-data-table>
             </div>
           }
+          <!-- Solo gobierna la cuadrícula móvil/tablet: en escritorio pagina
+               <app-data-table> con el paginador nativo de p-table ([lazy]). -->
           <app-pagination-bar
+            class="lg:hidden"
             [page]="productService.page()"
             [size]="productService.size()"
             [total]="productService.total()"
@@ -393,6 +393,7 @@ export class ProductsPageComponent implements OnInit, OnDestroy, AvailabilityTar
   readonly categoryService = inject(CategoryService);
   private readonly router = inject(Router);
   private readonly toast = inject(ToastService);
+  private readonly confirm = inject(ConfirmService);
   private readonly auth = inject(AuthService);
   private readonly availabilitySync = inject(AvailabilitySyncService);
   private unregisterAvailabilityTarget: (() => void) | null = null;
@@ -405,12 +406,10 @@ export class ProductsPageComponent implements OnInit, OnDestroy, AvailabilityTar
   readonly searchSignal = signal('');
   private searchDebounce: ReturnType<typeof setTimeout> | null = null;
 
-  statusFilterValue: 'all' | 'active' | 'inactive' = 'all';
   availabilityFilterValue: 'all' | 'available' | 'sold_out' = 'all';
   /** `''` = "Todas las categorías" (spec 152, US2). */
   categoryFilterValue = '';
 
-  readonly statusFilterOptions = STATUS_FILTER_OPTIONS;
   readonly availabilityFilterOptions = AVAILABILITY_FILTER_OPTIONS;
 
   /** spec 152 (US2): opciones del filtro de categoría, con `''` = "Todas las categorías". */
@@ -495,12 +494,6 @@ export class ProductsPageComponent implements OnInit, OnDestroy, AvailabilityTar
     this.searchDebounce = setTimeout(() => this.productService.setSearch(value), 300);
   }
 
-  onStatusFilterChange(value: string): void {
-    const typed = value as 'all' | 'active' | 'inactive';
-    this.statusFilterValue = typed;
-    this.productService.setActiveFilter(typed === 'all' ? '' : typed);
-  }
-
   onAvailabilityFilterChange(value: string): void {
     const typed = value as 'all' | 'available' | 'sold_out';
     this.availabilityFilterValue = typed;
@@ -511,6 +504,12 @@ export class ProductsPageComponent implements OnInit, OnDestroy, AvailabilityTar
   onCategoryFilterChange(categoryId: string): void {
     this.categoryFilterValue = categoryId;
     this.productService.setCategoryFilter(categoryId);
+  }
+
+  /** Paginador nativo de `<app-data-table>` (modo `lazy`), para la tabla de
+   *  escritorio -- mismo servicio/firma que ya usa `app-pagination-bar`. */
+  onTableLoad(event: DataTablePageEvent): void {
+    this.productService.loadProducts(event.page, event.size);
   }
 
   openCreate(): void {
@@ -529,10 +528,32 @@ export class ProductsPageComponent implements OnInit, OnDestroy, AvailabilityTar
   }
 
   async onToggle(product: Product): Promise<void> {
+    if (product.active) {
+      const ok = await this.confirm.ask({
+        title: `Desactivar "${product.name}"`,
+        message:
+          'El producto dejará de aparecer en el menú y en el POS. ' +
+          'Las ventas anteriores no se ven afectadas y puedes reactivarlo cuando quieras.',
+        confirmText: 'Desactivar',
+        tone: 'danger',
+      });
+      if (!ok) return;
+    }
     await this.productService.toggleActive(product.id, product.active);
   }
 
   async onToggleAvailable(product: Product): Promise<void> {
+    if (product.available) {
+      const ok = await this.confirm.ask({
+        title: `Bloquear "${product.name}"`,
+        message:
+          'No podrá agregarse a nuevos pedidos hasta que lo desbloquees. ' +
+          'Las ventas anteriores no se ven afectadas.',
+        confirmText: 'Bloquear',
+        tone: 'danger',
+      });
+      if (!ok) return;
+    }
     const ok = await this.productService.toggleAvailable(product.id, product.available);
     if (ok)
       // Escenario 3: texto exacto de la spec ("Fresa boom marcado como agotado").
