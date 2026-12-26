@@ -200,7 +200,7 @@ describe('AdminDashboardComponent — reporte operativo por turno (spec 119)', (
   });
 });
 
-describe('AdminDashboardComponent — saludo, accesos rápidos e indicadores (spec 122, US1)', () => {
+describe('AdminDashboardComponent — saludo e indicadores (spec 122, US1)', () => {
   function crear(user: User | null = null) {
     TestBed.configureTestingModule({
       imports: [AdminDashboardComponent],
