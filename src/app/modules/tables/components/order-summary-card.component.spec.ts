@@ -22,8 +22,11 @@ describe('OrderSummaryCardComponent', () => {
     fixture.componentRef.setInput('totalLabel', '$25.000');
   });
 
-  function cardButton(): HTMLButtonElement {
-    return fixture.nativeElement.querySelector('button');
+  // Rediseño visual: el contenedor raíz pasó de un `<button>` nativo a
+  // `p-card` (PrimeNG) con `role="button"` -- se consulta por rol, no por
+  // tag, para que la prueba no dependa del elemento HTML concreto.
+  function cardButton(): HTMLElement {
+    return fixture.nativeElement.querySelector('[role="button"]');
   }
 
   it('renderiza título, insignia, línea secundaria, hora y total recibidos por input', () => {
