@@ -62,11 +62,21 @@ import { TagComponent, TagSeverity } from '../../../shared/atoms/tag/tag.compone
              una segunda línea en tarjetas angostas, sin desalinear el título. -->
         <div class="shrink-0 flex items-start justify-between gap-2 min-h-[22px] sm:min-h-[26px]">
           <b
-            class="truncate text-[14px] sm:text-[18px]"
+            class="truncate text-sm sm:text-lg"
             style="font-family:Sora,ui-sans-serif,system-ui,sans-serif;color:var(--terminal-color-text-primary)"
             >{{ title }}</b
           >
-          <div class="flex items-center gap-1 sm:gap-1.5 flex-wrap justify-end shrink-0">
+          <!-- bugfix (jerarquía visual móvil): los badges de app-tag/p-tag
+               traen de fábrica font-size 14px en negrita + fondo de color
+               (preset Lara, dt('tag.font.size'/'tag.padding')), igualando o
+               superando en peso visual al título/total de al lado -- en
+               móvil se reduce su tamaño/padding reales vía las custom
+               properties que su propio CSS ya consume (--p-tag-font-size/
+               --p-tag-padding), no con clases de texto en este div (esas
+               solo tocarían el contenedor, nunca el <p-tag> de adentro). -->
+          <div
+            class="flex items-center gap-1 sm:gap-1.5 flex-wrap justify-end shrink-0 [--p-tag-font-size:0.75rem] [--p-tag-padding:0.125rem_0.375rem] sm:[--p-tag-font-size:0.875rem] sm:[--p-tag-padding:0.25rem_0.5rem]"
+          >
             <app-tag [label]="statusLabel" [severity]="statusSeverity" />
             @if (paymentStatusLabel) {
               <!-- spec 146 (FR-002/FR-008, A-150): con exactamente una orden, se
@@ -93,7 +103,7 @@ import { TagComponent, TagSeverity } from '../../../shared/atoms/tag/tag.compone
                      "Atendido por"/"Cliente" -- el atributo title conserva esa
                      distinción como texto accesible, sin mostrarla visualmente. -->
                 <div
-                  class="flex items-center gap-1.5 truncate text-[11px] sm:text-[12px]"
+                  class="flex items-center gap-1.5 truncate text-sm"
                   style="color:var(--terminal-color-text-secondary)"
                   [attr.title]="attendedByLabel"
                 >
@@ -105,7 +115,7 @@ import { TagComponent, TagSeverity } from '../../../shared/atoms/tag/tag.compone
                 <!-- Jerarquía a pedido del usuario: ícono de caja/QR + etiqueta
                      corta ("Caja"/"Menú QR") en vez de la frase completa. -->
                 <div
-                  class="flex items-center gap-1.5 truncate text-[11px] sm:text-[12px]"
+                  class="flex items-center gap-1.5 truncate text-sm"
                   style="color:var(--terminal-color-text-muted)"
                 >
                   <app-lucide-icon [name]="channelIcon ?? 'info'" [size]="12" />
@@ -114,7 +124,7 @@ import { TagComponent, TagSeverity } from '../../../shared/atoms/tag/tag.compone
               }
             </div>
           } @else {
-            <p class="text-[11px] sm:text-[13px]" style="color:var(--terminal-color-text-muted)">
+            <p class="text-sm" style="color:var(--terminal-color-text-muted)">
               Sin pedidos activos
             </p>
           }
@@ -124,7 +134,7 @@ import { TagComponent, TagSeverity } from '../../../shared/atoms/tag/tag.compone
                los estados. Antigüedad con menor peso visual que el conteo de
                productos, sin perder legibilidad. -->
           <div
-            class="mt-auto flex items-center justify-between gap-2 text-[11px] sm:text-[13px]"
+            class="mt-auto flex items-center justify-between gap-2 text-sm"
             style="color:var(--terminal-color-text-secondary)"
           >
             <span class="truncate"
@@ -132,7 +142,7 @@ import { TagComponent, TagSeverity } from '../../../shared/atoms/tag/tag.compone
             >
             @if (ordersCount && ordersCount > 1) {
               <span
-                class="shrink-0 px-1.5 py-0.5 rounded-[6px] text-[10px] sm:text-[11px]"
+                class="shrink-0 px-1.5 py-0.5 rounded-[6px] text-xs"
                 style="background:var(--terminal-color-surface-elevated);color:var(--terminal-color-text-secondary)"
               >{{ ordersCount }} pedidos</span>
             }
@@ -146,11 +156,11 @@ import { TagComponent, TagSeverity } from '../../../shared/atoms/tag/tag.compone
           style="border-color:var(--terminal-color-border)"
         >
           <span
-            class="text-[10px] sm:text-[13px] uppercase tracking-[.08em] font-semibold"
+            class="text-xs sm:text-sm uppercase tracking-[.08em] font-semibold"
             style="color:var(--terminal-color-text-muted)"
           >Total</span>
           <b
-            class="tabular-nums text-[15px] sm:text-[21px]"
+            class="tabular-nums text-base sm:text-xl"
             style="font-family:Sora,ui-sans-serif,system-ui,sans-serif"
             [style.color]="totalLabel === '—' ? 'var(--terminal-color-text-muted)' : 'var(--terminal-color-text-primary)'"
           >

@@ -16,11 +16,15 @@ export type TagSeverity = 'success' | 'secondary' | 'info' | 'warn' | 'danger' |
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [Tag],
   host: { class: 'inline-flex' },
-  template: `<p-tag [value]="label" [severity]="severity" [rounded]="rounded" />`,
+  template: `<p-tag [value]="displayLabel" [severity]="severity" />`,
 })
 export class TagComponent {
   @Input({ required: true }) label = '';
   @Input() severity: TagSeverity = 'secondary';
-  /** Forma de píldora (`border-radius` completo), igual que los badges que reemplaza. */
-  @Input() rounded = true;
+
+  /** Normaliza el texto a mayúscula inicial (p. ej. "NO PAGADO" / "entregada" -> "No pagado" / "Entregada") para que todas las etiquetas se vean consistentes sin importar cómo llega el texto desde el origen. */
+  get displayLabel(): string {
+    const normalized = this.label.toLowerCase();
+    return normalized.charAt(0).toUpperCase() + normalized.slice(1);
+  }
 }

@@ -92,34 +92,52 @@ import { ButtonComponent } from '../../../shared/atoms/button/button.component';
                        texto solo se muestra desde el breakpoint "sm" -- en móvil
                        el mockup no lo ofrece en esta franja (se llega a él con
                        el atajo F2); el ancho estrecho lo prioriza para las
-                       pestañas. -->
-                    <p-iconfield class="shrink-0 hidden sm:block" iconPosition="left">
-                      <p-inputicon style="color:var(--terminal-color-text-muted)">
-                        <app-lucide-icon name="search" [size]="16" />
-                      </p-inputicon>
-                      <input
-                        #searchInput
-                        pInputText
-                        type="text"
-                        [value]="store.search()"
-                        (input)="store.search.set($any($event.target).value)"
-                        placeholder="Buscar mesa…"
-                        class="w-44 sm:w-52 h-9 pr-12 text-[14px]"
-                        style="background:var(--terminal-color-surface);border-color:var(--terminal-color-border-strong);color:var(--terminal-color-text-primary)"
-                      />
-                      <span
-                        class="hidden sm:inline absolute right-2.5 top-1/2 -translate-y-1/2 px-1.5 py-0.5 border text-[11px] font-semibold rounded-[4px] pointer-events-none"
-                        style="border-color:var(--terminal-color-border-strong);color:var(--terminal-color-text-muted)"
-                      >
-                        F2
-                      </span>
-                    </p-iconfield>
+                       pestañas.
+                       bugfix: "hidden"/"sm:block" no pueden ir en el propio
+                       p-iconfield -- su hoja de estilos (@primeuix/styles)
+                       define ".p-iconfield { display: block }" con la misma
+                       especificidad que la utilidad de Tailwind y se inyecta
+                       después en el head, así que siempre ganaba y el buscador
+                       quedaba visible (duplicado) también en móvil. La
+                       visibilidad ahora vive en un div envolvente plano, sin
+                       clase de PrimeNG que compita. -->
+                    <div class="shrink-0 hidden sm:block">
+                      <p-iconfield iconPosition="left">
+                        <p-inputicon style="color:var(--terminal-color-text-muted)">
+                          <app-lucide-icon name="search" [size]="16" />
+                        </p-inputicon>
+                        <input
+                          #searchInput
+                          pInputText
+                          type="text"
+                          [value]="store.search()"
+                          (input)="store.search.set($any($event.target).value)"
+                          placeholder="Buscar mesa…"
+                          class="w-44 sm:w-52 h-9 pr-12 text-[14px]"
+                          style="background:var(--terminal-color-surface);border-color:var(--terminal-color-border-strong);color:var(--terminal-color-text-primary)"
+                        />
+                        <span
+                          class="absolute right-2.5 top-1/2 -translate-y-1/2 px-1.5 py-0.5 border text-[11px] font-semibold rounded-[4px] pointer-events-none"
+                          style="border-color:var(--terminal-color-border-strong);color:var(--terminal-color-text-muted)"
+                        >
+                          F2
+                        </span>
+                      </p-iconfield>
+                    </div>
                   }
                   <!-- Pestañas: ocupan todo el ancho de su propia fila en móvil
                      (mismo patrón que el mockup de referencia en pantallas
-                     angostas), auto-ancho desde sm. -->
+                     angostas), auto-ancho desde sm.
+                     bugfix: "w-full" en <p-selectbutton> solo estira su propio
+                     contenedor (invisible, sin borde) -- cada pestaña real es
+                     un <p-togglebutton> hijo con ancho propio de contenido
+                     (".p-togglebutton" no tiene flex-grow por defecto), así
+                     que sobraba espacio en blanco a la derecha del grupo. Se
+                     fuerza cada pestaña a repartirse el ancho en partes
+                     iguales en móvil (mismo resultado que el input nativo
+                     fluid de PrimeNG, aplicado solo bajo "sm" vía Tailwind). -->
                   <p-selectbutton
-                    class="shrink-0 w-full sm:w-auto overflow-x-auto sm:overflow-visible"
+                    class="shrink-0 w-full sm:w-auto overflow-x-auto sm:overflow-visible [&_.p-togglebutton]:flex-1 sm:[&_.p-togglebutton]:flex-none"
                     [options]="orderTypeTabs"
                     optionLabel="label"
                     optionValue="key"
@@ -133,16 +151,21 @@ import { ButtonComponent } from '../../../shared/atoms/button/button.component';
                        móvil -- su versión compacta (solo ícono) vive junto al
                        CTA "Crear pedido nuevo", como en el mockup de referencia
                        a ese ancho. -->
-                    <p-select
-                      class="shrink-0 hidden sm:block"
-                      aria-label="Filtrar por estado"
-                      appendTo="self"
-                      [options]="filterOptions()"
-                      optionLabel="label"
-                      optionValue="key"
-                      [ngModel]="store.filter()"
-                      (ngModelChange)="store.filter.set($event)"
-                    />
+                    <!-- bugfix: misma colisión de especificidad que el buscador
+                       de arriba (".p-select { display: inline-flex }" vs.
+                       "hidden"/"sm:block" en el mismo elemento) -- la
+                       visibilidad va en el div envolvente, no en p-select. -->
+                    <div class="shrink-0 hidden sm:block">
+                      <p-select
+                        aria-label="Filtrar por estado"
+                        appendTo="self"
+                        [options]="filterOptions()"
+                        optionLabel="label"
+                        optionValue="key"
+                        [ngModel]="store.filter()"
+                        (ngModelChange)="store.filter.set($event)"
+                      />
+                    </div>
                   }
               </div>
 
@@ -153,7 +176,10 @@ import { ButtonComponent } from '../../../shared/atoms/button/button.component';
                  dentro de pos-order-panel.component.ts) ahora es una ruta
                  aparte (table-order-detail.component.ts), así que aquí
                  siempre se muestra. -->
-                <div data-testid="sub-bar-new-order-cta" class="flex items-center gap-2 shrink-0">
+                <div
+                  data-testid="sub-bar-new-order-cta"
+                  class="flex items-center gap-2 shrink-0 w-full sm:w-auto"
+                >
                   @if (store.orderTypeTab() === 'mesas') {
                     <!-- Botón "Filtros" (solo ícono) en móvil (spec 131,
                        fidelidad responsive): despliega el buscador + el
@@ -177,7 +203,20 @@ import { ButtonComponent } from '../../../shared/atoms/button/button.component';
                       <app-lucide-icon name="list-filter" [size]="20" />
                     </button>
                   }
-                  <app-button variant="primary" icon="add" class="flex-1 sm:flex-none" (clicked)="goToNewOrder()">
+                  <!-- bugfix: "flex-1"/"sm:flex-none" en <app-button> solo
+                     estiran el HOST del componente (custom element) -- Angular
+                     aplica ese atributo class directamente al host, nunca al
+                     <button> nativo de adentro (ButtonComponent arma el suyo
+                     propio con [class]="hostClass()"); el <button> real
+                     quedaba con su ancho de contenido, dejando el hueco en
+                     blanco a la derecha dentro del host ya estirado. Se fuerza
+                     también el <button> interno con un selector Tailwind. -->
+                  <app-button
+                    variant="primary"
+                    icon="add"
+                    class="flex-1 sm:flex-none [&>button]:w-full sm:[&>button]:w-auto"
+                    (clicked)="goToNewOrder()"
+                  >
                     <span>Crear pedido nuevo</span>
                     <span
                       class="hidden md:inline px-1.5 py-0.5 bg-white/20 rounded-[6px] text-[10px] font-semibold uppercase tracking-wider"
