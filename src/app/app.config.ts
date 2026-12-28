@@ -9,7 +9,6 @@ import {
 import { provideRouter, withComponentInputBinding } from '@angular/router';
 import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import { QueryClient, provideTanStackQuery } from '@tanstack/angular-query-experimental';
-import { provideCharts, withDefaultRegisterables } from 'ng2-charts';
 import { providePrimeNG } from 'primeng/config';
 
 import { routes } from './app.routes';
@@ -57,9 +56,9 @@ export const appConfig: ApplicationConfig = {
       ]),
     ),
     provideRouter(routes, withComponentInputBinding()),
-    // Registra los controladores de Chart.js una sola vez para toda la app; las
-    // gráficas de `shared/charts` asumen que ya está hecho.
-    provideCharts(withDefaultRegisterables()),
+    // Chart.js ya no se registra aquí: solo lo usan las vistas del módulo
+    // `dashboard` (admin, reports), así que se registra en sus rutas
+    // (`modules/dashboard/routes.ts`) para no inflar el bundle inicial.
     provideTanStackQuery(
       new QueryClient({
         defaultOptions: {
