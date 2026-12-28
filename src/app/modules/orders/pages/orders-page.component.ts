@@ -2,7 +2,11 @@ import { Component, OnInit, computed, inject } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { DiningOrder } from '../../tables/interfaces/dining.interface';
 import { TableService } from '../../tables/services/table.service';
-import { OrdersListService, OrdersStatusFilter, OrdersTypeFilter } from '../services/orders-list.service';
+import {
+  OrdersListService,
+  OrdersStatusFilter,
+  OrdersTypeFilter,
+} from '../services/orders-list.service';
 import {
   orderDisplayCode,
   orderLocationLabel,
@@ -22,7 +26,7 @@ import { ButtonComponent } from '../../../shared/atoms/button/button.component';
 const ESTADOS: { value: OrdersStatusFilter; label: string }[] = [
   { value: '', label: 'Todos' },
   { value: 'pendiente', label: 'Pendiente' },
-  { value: 'entregada', label: 'Entregada' },
+  { value: 'entregado', label: 'entregado' },
   { value: 'cancelada', label: 'Cancelada' },
 ];
 
@@ -59,11 +63,17 @@ const TYPE_ICON: Record<string, string> = {
       <div class="flex items-center justify-between flex-wrap gap-3">
         <div>
           <h1 class="text-2xl font-bold text-gray-900">Órdenes</h1>
-          <p class="text-gray-500 text-sm mt-1">Comandas de la operación. Filtra por estado, tipo o cliente.</p>
+          <p class="text-gray-500 text-sm mt-1">
+            Comandas de la operación. Filtra por estado, tipo o cliente.
+          </p>
         </div>
         <div class="flex items-center gap-2">
-          <app-button variant="secondary" icon="autorenew" (clicked)="reload()">Actualizar</app-button>
-          <app-button variant="primary" icon="add" (clicked)="goToNewOrder()">Nueva orden</app-button>
+          <app-button variant="secondary" icon="autorenew" (clicked)="reload()"
+            >Actualizar</app-button
+          >
+          <app-button variant="primary" icon="add" (clicked)="goToNewOrder()"
+            >Nueva orden</app-button
+          >
         </div>
       </div>
 
@@ -95,7 +105,9 @@ const TYPE_ICON: Record<string, string> = {
                 [class.text-white]="svc.orderType() === t.value"
                 [class.text-gray-600]="svc.orderType() !== t.value"
                 [class.hover:bg-gray-100]="svc.orderType() !== t.value"
-              >{{ t.label }}</button>
+              >
+                {{ t.label }}
+              </button>
             }
           </div>
         </div>
@@ -112,7 +124,7 @@ const TYPE_ICON: Record<string, string> = {
             [value]="svc.search()"
             (input)="svc.setSearch($any($event.target).value)"
             class="h-11 pl-9 pr-3 border border-gray-200 rounded-xl bg-white text-sm focus:outline-none focus:ring-2 focus:ring-indigo-400"
-          >
+          />
         </label>
 
         <div class="flex flex-col gap-1 text-xs font-semibold text-gray-500">
@@ -126,15 +138,15 @@ const TYPE_ICON: Record<string, string> = {
       </div>
 
       <!-- Spec 147 (FR-014/SC-003): independiente del selector ESTADO -- acota a
-           entregada + sin cobrar, el mismo criterio que bloquea liberar la mesa (FR-016). -->
+           entregado + sin cobrar, el mismo criterio que bloquea liberar la mesa (FR-016). -->
       <label class="flex items-center gap-2 text-sm font-medium text-gray-700">
         <input
           type="checkbox"
-          [checked]="svc.entregadasSinCobrar()"
-          (change)="svc.setEntregadasSinCobrar($any($event.target).checked)"
+          [checked]="svc.entregadosSinCobrar()"
+          (change)="svc.setentregadosSinCobrar($any($event.target).checked)"
           class="h-4 w-4 rounded border-gray-300 text-indigo-600 focus:ring-indigo-400"
-        >
-        Entregadas sin cobrar
+        />
+        entregados sin cobrar
       </label>
 
       <div aria-live="polite" class="text-sm text-gray-500">{{ ordCount() }}</div>
@@ -142,7 +154,9 @@ const TYPE_ICON: Record<string, string> = {
       @if (svc.loading() && svc.orders().length === 0) {
         <div class="grid gap-4" style="grid-template-columns:repeat(auto-fill,minmax(260px,1fr))">
           @for (i of [1, 2, 3, 4]; track i) {
-            <div class="bg-white rounded-2xl p-4 shadow-sm border border-gray-100 animate-pulse h-36">
+            <div
+              class="bg-white rounded-2xl p-4 shadow-sm border border-gray-100 animate-pulse h-36"
+            >
               <div class="flex items-center justify-between">
                 <div class="space-y-2 flex-1">
                   <div class="h-3 bg-gray-200 rounded w-24"></div>
@@ -154,11 +168,17 @@ const TYPE_ICON: Record<string, string> = {
           }
         </div>
       } @else if (svc.error()) {
-        <div class="bg-red-50 border border-red-200 rounded-2xl p-4 text-sm text-red-700">{{ svc.error() }}</div>
+        <div class="bg-red-50 border border-red-200 rounded-2xl p-4 text-sm text-red-700">
+          {{ svc.error() }}
+        </div>
       } @else if (svc.orders().length === 0) {
-        <div class="bg-white rounded-2xl p-10 shadow-sm border border-gray-100 text-center text-gray-400">
+        <div
+          class="bg-white rounded-2xl p-10 shadow-sm border border-gray-100 text-center text-gray-400"
+        >
           <app-mi-icon name="receipt_long" [size]="40" class="mb-3" />
-          <p class="font-medium">{{ hasFilters() ? 'No hay órdenes con estos filtros' : 'No hay órdenes' }}</p>
+          <p class="font-medium">
+            {{ hasFilters() ? 'No hay órdenes con estos filtros' : 'No hay órdenes' }}
+          </p>
         </div>
       } @else {
         <div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-5">
@@ -173,30 +193,43 @@ const TYPE_ICON: Record<string, string> = {
                   <b class="text-sm font-semibold text-gray-800 truncate">
                     {{ order.customer_name?.trim() || 'Cliente sin nombre' }}
                   </b>
-                  <span class="text-xs text-gray-400 shrink-0 font-variant-numeric-tabular">{{ code(order) }}</span>
+                  <span class="text-xs text-gray-400 shrink-0 font-variant-numeric-tabular">{{
+                    code(order)
+                  }}</span>
                 </div>
 
                 <div class="flex flex-col gap-1.5 text-xs text-gray-500">
                   <div class="flex items-center gap-1.5">
                     <app-mi-icon name="schedule" [size]="14" />
-                    {{ order.created_at | tenantDate: 'HH:mm' | to12HourTime }} · {{ itemCount(order) }} ítem(s)
+                    {{ order.created_at | tenantDate: 'HH:mm' | to12HourTime }} ·
+                    {{ itemCount(order) }} ítem(s)
                   </div>
                   <div class="flex items-center gap-1.5">
                     <app-mi-icon [name]="typeIcon(order)" [size]="14" />
                     <span class="truncate">{{ cardLocation(order) }}</span>
                     <span
-                      class="ml-auto shrink-0 px-2 py-0.5 rounded-[9999px] text-[11px] font-semibold"
-                      [class]="order.paid ? 'bg-green-100 text-green-700' : 'bg-amber-100 text-amber-700'"
-                    >{{ order.paid ? 'Pagado' : 'Pendiente' }}</span>
+                      class="ml-auto shrink-0 px-2 py-0.5 rounded-[9999px] text-sm font-semibold"
+                      [class]="
+                        order.paid ? 'bg-green-100 text-green-700' : 'bg-amber-100 text-amber-700'
+                      "
+                      >{{ order.paid ? 'Pagado' : 'Pendiente' }}</span
+                    >
                   </div>
                 </div>
 
-                <div class="mt-auto pt-2 border-t border-gray-50 flex items-center justify-between gap-2">
-                  <span class="text-xs px-2.5 py-1 rounded-[9999px] font-semibold" [class]="statusClass(order.status)">
+                <div
+                  class="mt-auto pt-2 border-t border-gray-50 flex items-center justify-between gap-2"
+                >
+                  <span
+                    class="text-xs px-2.5 py-1 rounded-[9999px] font-semibold"
+                    [class]="statusClass(order.status)"
+                  >
                     {{ statusLabel(order.status) }}
                   </span>
                   @if (order.total != null) {
-                    <span class="text-sm font-bold text-gray-900 shrink-0">{{ order.total | money }}</span>
+                    <span class="text-sm font-bold text-gray-900 shrink-0">{{
+                      order.total | money
+                    }}</span>
                   }
                 </div>
               </a>
@@ -305,7 +338,9 @@ export class OrdersPageComponent implements OnInit {
 
   /** Mesa/"Mostrador" cuando aplica; para domicilio, el tipo (spec 120, data-model.md). */
   cardLocation(order: DiningOrder): string {
-    const tableLabel = order.dining_table_id ? (this.tableLabels().get(order.dining_table_id) ?? null) : null;
+    const tableLabel = order.dining_table_id
+      ? (this.tableLabels().get(order.dining_table_id) ?? null)
+      : null;
     return orderLocationLabel(order, tableLabel) || orderTypeLabel(order.order_type);
   }
 

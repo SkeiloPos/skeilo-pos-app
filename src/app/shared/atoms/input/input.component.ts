@@ -6,7 +6,7 @@ export type InputFieldSize = 'sm' | 'md' | 'lg';
 export type InputFieldType = 'text' | 'number' | 'email';
 
 const SIZE_CLASS: Record<InputFieldSize, string> = {
-  sm: 'h-8 px-2.5 text-[13px]',
+  sm: 'h-8 px-2.5 text-sm',
   md: 'h-10 px-3 text-sm',
   lg: 'h-12 px-3.5 text-[15px]',
 };
@@ -25,7 +25,10 @@ const SIZE_CLASS: Record<InputFieldSize, string> = {
   template: `
     <div>
       @if (label) {
-        <label [for]="fieldId" class="block mb-1 text-sm font-medium text-[var(--color-text-secondary)]">
+        <label
+          [for]="fieldId"
+          class="block mb-1 text-sm font-medium text-[var(--color-text-secondary)]"
+        >
           {{ label }}
         </label>
       }
@@ -45,9 +48,9 @@ const SIZE_CLASS: Record<InputFieldSize, string> = {
         [style.border-radius]="'var(--radius-md)'"
       />
       @if (errorMessage) {
-        <p [id]="messageId" class="mt-1 text-[13px] text-[var(--color-error)]">{{ errorMessage }}</p>
+        <p [id]="messageId" class="mt-1 text-sm text-[var(--color-error)]">{{ errorMessage }}</p>
       } @else if (helperText) {
-        <p [id]="messageId" class="mt-1 text-[13px] text-[var(--color-text-muted)]">{{ helperText }}</p>
+        <p [id]="messageId" class="mt-1 text-sm text-[var(--color-text-muted)]">{{ helperText }}</p>
       }
     </div>
   `,

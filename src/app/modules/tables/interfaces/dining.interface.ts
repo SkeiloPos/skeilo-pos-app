@@ -21,16 +21,21 @@ export type OrderType = 'DINE_IN' | 'TAKEAWAY' | 'DELIVERY';
  * `pendiente` es el estado inicial de toda orden nueva, de cualquier canal;
  * "Recibir" (`POST /orders/{id}/confirm`, idempotente) la pasa a
  * `confirmado` -- el cajero la vio, sin tocar cocina ni pago. La única
- * acción "Entregar" (`POST /orders/{id}/deliver`) la pasa a `entregada`
+ * acción "Entregar" (`POST /orders/{id}/deliver`) la pasa a `entregado`
  * junto con todos sus ítems (acepta tanto `pendiente` como `confirmado` como
  * origen). No hay paso intermedio por ítem.
  */
-export type DiningOrderStatus = 'pendiente' | 'confirmado' | 'entregada' | 'cancelada';
+export type DiningOrderStatus =
+  | 'pendiente'
+  | 'confirmado'
+  | 'entregado'
+  | 'entregada'
+  | 'cancelada';
 
 /**
  * Estado de preparación por ítem (spec 147: colapso de 4 a 3). Sin acción
  * propia: siempre sigue el de su pedido (FR-022), salvo un ítem agregado
- * después de que el pedido ya está `entregada` (FR-002a), que nace
+ * después de que el pedido ya está `entregado` (FR-002a), que nace
  * `pendiente` hasta la siguiente "Entregar".
  */
 export type KitchenStatus = 'pendiente' | 'entregado' | 'cancelado';
@@ -536,7 +541,7 @@ export type SidebarMode = 'resumen' | 'terminal-pos';
  *
  * `null`/`undefined` (mesa libre, sin pedido seleccionado todavía) cae en
  * `'terminal-pos'`: es justo donde se arma un pedido manual nuevo. Un pedido
- * YA PAGADO (`paid`, spec 029) va siempre a `'resumen'` —solo lectura—, sea
+ * Pagado (`paid`, spec 029) va siempre a `'resumen'` —solo lectura—, sea
  * cual sea su canal: `status` nunca llega a `'pagada'` en los caminos QR ni
  * mostrador (research.md D2), así que sin este chequeo un pedido de
  * mostrador cobrado se quedaba editable para siempre (dividir cuenta,
@@ -544,7 +549,7 @@ export type SidebarMode = 'resumen' | 'terminal-pos';
  *
  * A pedido del usuario (segunda vuelta): la pantalla de cobro ya no espera a
  * "Entregar" para aparecer -- un pedido QR sin pagar cae en `'terminal-pos'`
- * desde que llega (`'pendiente'`), no solo una vez `'entregada'`. Cobrar de
+ * desde que llega (`'pendiente'`), no solo una vez `'entregado'`. Cobrar de
  * verdad sigue dependiendo del backend (`_assert_closable`,
  * `table_sessions/service.py`, que sigue exigiendo el pedido entregado); el
  * botón "Cobrar" puede estar visible antes de eso y fallar con su mensaje

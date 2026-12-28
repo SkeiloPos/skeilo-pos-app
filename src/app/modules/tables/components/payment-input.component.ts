@@ -44,7 +44,13 @@ import { ConfirmService } from '../../../shared/molecules/feedback/confirm.servi
 @Component({
   selector: 'app-payment-input',
   standalone: true,
-  imports: [FormsModule, MoneyInputComponent, SelectableButtonComponent, IconMiComponent, ButtonComponent],
+  imports: [
+    FormsModule,
+    MoneyInputComponent,
+    SelectableButtonComponent,
+    IconMiComponent,
+    ButtonComponent,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="space-y-3">
@@ -56,7 +62,10 @@ import { ConfirmService } from '../../../shared/molecules/feedback/confirm.servi
           [style.border-color]="i > 0 ? 'var(--terminal-color-border, #e5e7eb)' : null"
         >
           <div class="flex items-center justify-between">
-            <label class="block text-[13px] font-semibold" style="color:var(--terminal-color-text-secondary,#4b5563)">
+            <label
+              class="block text-sm font-semibold"
+              style="color:var(--terminal-color-text-secondary,#4b5563)"
+            >
               {{ draft().length > 1 ? 'Método de pago ' + (i + 1) : 'Método de pago' }}
             </label>
             @if (draft().length > 1) {
@@ -79,12 +88,16 @@ import { ConfirmService } from '../../../shared/molecules/feedback/confirm.servi
                 [icon]="methodIcon(m)"
                 testId="payment-method-option"
                 (selected)="setMethod(i, m.id)"
-              >{{ m.name }}</app-selectable-button>
+                >{{ m.name }}</app-selectable-button
+              >
             }
           </div>
 
           @if (line.methodId) {
-            <label class="block text-[13px] font-semibold" style="color:var(--terminal-color-text-secondary,#4b5563)">
+            <label
+              class="block text-sm font-semibold"
+              style="color:var(--terminal-color-text-secondary,#4b5563)"
+            >
               {{ isCash(line.methodId) ? 'Con cuánto paga' : 'Importe' }}
             </label>
             <app-money-input
@@ -99,7 +112,10 @@ import { ConfirmService } from '../../../shared/molecules/feedback/confirm.servi
                    de ellos (A-135 revertida a pedido del usuario): el campo ya nace con el saldo
                    pendiente precargado (ver setMethod), así que ofrecerlo también aquí como botón
                    sería redundante. -->
-              <p class="text-[12px] font-medium mt-2 mb-1.5" style="color:var(--terminal-color-text-muted,#64748b)">
+              <p
+                class="text-[12px] font-medium mt-2 mb-1.5"
+                style="color:var(--terminal-color-text-muted,#64748b)"
+              >
                 Billetes rápidos
               </p>
               <div class="flex flex-wrap gap-2">
@@ -108,7 +124,7 @@ import { ConfirmService } from '../../../shared/molecules/feedback/confirm.servi
                     type="button"
                     data-testid="sugerencia-monto"
                     (click)="setAmount(i, sugerencia)"
-                    class="quick-amount-chip min-h-9 px-3 py-1.5 rounded-[8px] text-[13px] font-semibold border flex items-center gap-1.5"
+                    class="quick-amount-chip min-h-9 px-3 py-1.5 rounded-[8px] text-sm font-semibold border flex items-center gap-1.5"
                     [class.quick-amount-chip--active]="sugerencia === line.amount"
                     [class.border-dashed]="sugerencia !== line.amount"
                   >
@@ -124,8 +140,16 @@ import { ConfirmService } from '../../../shared/molecules/feedback/confirm.servi
                 class="flex items-center justify-between rounded-[8px] px-3 py-2"
                 style="background:var(--terminal-color-success-soft,#ecfdf5)"
               >
-                <span class="text-[13px] font-medium" style="color:var(--terminal-color-success,#065f46)">Cambio</span>
-                <span class="text-[18px] font-bold" style="color:var(--terminal-color-success,#047857)">{{ money(change(i)) }}</span>
+                <span
+                  class="text-sm font-medium"
+                  style="color:var(--terminal-color-success,#065f46)"
+                  >Cambio</span
+                >
+                <span
+                  class="text-[18px] font-bold"
+                  style="color:var(--terminal-color-success,#047857)"
+                  >{{ money(change(i)) }}</span
+                >
               </div>
             }
           }
@@ -139,7 +163,9 @@ import { ConfirmService } from '../../../shared/molecules/feedback/confirm.servi
       }
 
       @if (issue(); as problema) {
-        <p class="text-[13px] font-medium" style="color:var(--terminal-color-error,#dc2626)">{{ problema }}</p>
+        <p class="text-sm font-medium" style="color:var(--terminal-color-error,#dc2626)">
+          {{ problema }}
+        </p>
       }
     </div>
   `,
@@ -205,7 +231,9 @@ export class PaymentInputComponent implements OnChanges {
    * ocurriera (p. ej. al eliminar y reordenar líneas). */
   availableMethods(index: number): PaymentMethodCheckoutOption[] {
     const usedByOtherLines = new Set(
-      this.draft().filter((_line, i) => i !== index).map((line) => line.methodId),
+      this.draft()
+        .filter((_line, i) => i !== index)
+        .map((line) => line.methodId),
     );
     return this.methods.filter((m) => !usedByOtherLines.has(m.id));
   }
@@ -291,7 +319,10 @@ export class PaymentInputComponent implements OnChanges {
     return Math.max(0, Number(value) || 0);
   }
 
-  private patchLine(index: number, update: (line: PaymentDraft[number]) => PaymentDraft[number]): void {
+  private patchLine(
+    index: number,
+    update: (line: PaymentDraft[number]) => PaymentDraft[number],
+  ): void {
     this.draft.update((d) => d.map((line, i) => (i === index ? update(line) : line)));
     this.changed.emit(this.draft());
   }

@@ -23,6 +23,7 @@ import { TagSeverity } from '../../shared/atoms/tag/tag.component';
 export const KNOWN_ORDER_STATUSES: readonly DiningOrderStatus[] = [
   'pendiente',
   'confirmado',
+  'entregado',
   'entregada',
   'cancelada',
 ];
@@ -46,6 +47,7 @@ export function orderStatusLabel(status: string): string {
 const ORDER_STATUS_CLASSES: Record<DiningOrderStatus, string> = {
   pendiente: 'bg-violet-100 text-violet-700 uppercase',
   confirmado: 'bg-sky-100 text-sky-700 uppercase',
+  entregado: 'bg-green-100 text-green-700 uppercase',
   entregada: 'bg-green-100 text-green-700 uppercase',
   cancelada: 'bg-gray-100 text-gray-500 uppercase',
 };
@@ -59,6 +61,7 @@ export function orderStatusClass(status: string): string {
 const ORDER_STATUS_SEVERITY: Record<DiningOrderStatus, TagSeverity> = {
   pendiente: 'warn',
   confirmado: 'info',
+  entregado: 'success',
   entregada: 'success',
   cancelada: 'secondary',
 };
@@ -171,11 +174,12 @@ export function orderAttendedBy(
  * "Sin especificar" y queda fuera al filtrar por un tipo concreto (spec 079,
  * FR-017/FR-018, data-model.md §5) — nunca se rellena.
  */
-const ORDER_TYPE: Record<'DINE_IN' | 'TAKEAWAY' | 'DELIVERY', { label: string; classes: string }> = {
-  DINE_IN: { label: 'En mesa', classes: 'bg-sky-100 text-sky-700' },
-  TAKEAWAY: { label: 'Para llevar', classes: 'bg-teal-100 text-teal-700' },
-  DELIVERY: { label: 'Domicilio', classes: 'bg-fuchsia-100 text-fuchsia-700' },
-};
+const ORDER_TYPE: Record<'DINE_IN' | 'TAKEAWAY' | 'DELIVERY', { label: string; classes: string }> =
+  {
+    DINE_IN: { label: 'En mesa', classes: 'bg-sky-100 text-sky-700' },
+    TAKEAWAY: { label: 'Para llevar', classes: 'bg-teal-100 text-teal-700' },
+    DELIVERY: { label: 'Domicilio', classes: 'bg-fuchsia-100 text-fuchsia-700' },
+  };
 
 export function orderTypeLabel(orderType: string | null | undefined): string {
   if (!orderType) return 'Sin especificar';
@@ -219,7 +223,7 @@ export function orderLocationLabel(
 
 /**
  * Único status realmente terminal (spec 147: ya no existe `'pagada'`, el
- * pago es independiente de `status`). Un pedido "cerrado" (`'entregada'`+
+ * pago es independiente de `status`). Un pedido "cerrado" (`'entregado'`+
  * `'PAID'`) no es terminal por `status` solo — ver `payment_status` por
  * separado (FR-012).
  */
@@ -253,6 +257,21 @@ const KITCHEN_STATUS_CLASSES: Record<KitchenStatus, string> = {
 
 export function kitchenStatusClass(status: string): string {
   return KITCHEN_STATUS_CLASSES[status as KitchenStatus] ?? 'bg-gray-100 text-gray-500';
+}
+
+/** Severidad semántica de `estado_cocina` para `app-tag` (rediseño de tarjetas
+ *  de producto) -- mismo criterio de color que `KITCHEN_STATUS_CLASSES`, en el
+ *  vocabulario de PrimeNG. Reemplaza el `severity="secondary"` fijo que usaba
+ *  antes el tag de estado por línea en `pos-order-panel.component.ts`, que no
+ *  distinguía pendiente/entregado/cancelado por color. */
+const KITCHEN_STATUS_SEVERITY: Record<KitchenStatus, TagSeverity> = {
+  pendiente: 'warn',
+  entregado: 'success',
+  cancelado: 'secondary',
+};
+
+export function kitchenStatusSeverity(status: string): TagSeverity {
+  return KITCHEN_STATUS_SEVERITY[status as KitchenStatus] ?? 'secondary';
 }
 
 // ── Reglas que la UI necesita (spec 147) ───────────────────────────────────
@@ -307,7 +326,11 @@ export function puedeCancelarComensal(order: Pick<DiningOrder, 'status' | 'items
 export function canSendToKitchen(
   order: Pick<
     DiningOrder,
-    'status' | 'payment_status' | 'kitchen_status' | 'dining_table_id' | 'qr_payment_instruction_mode'
+    | 'status'
+    | 'payment_status'
+    | 'kitchen_status'
+    | 'dining_table_id'
+    | 'qr_payment_instruction_mode'
   >,
   cocinaAccess: boolean,
 ): boolean {
@@ -331,7 +354,7 @@ export function canSendToKitchen(
  * `kitchen_status === 'LISTO'` solo aplicaba a pedidos de mesa
  * (`dining_table_id` no nulo) -- TAKEAWAY/DELIVERY (`dining_table_id`
  * nulo) siempre devolvía `false` sin mirar `cocinaAccess`, porque
- * `checkout_and_send` los despachaba directo a `'entregada'` al cobrar, sin
+ * `checkout_and_send` los despachaba directo a `'entregado'` al cobrar, sin
  * pasar por el tablero. Ahora que, con el módulo activo, TAKEAWAY/DELIVERY
  * también sigue su propio ciclo de cocina (igual que una mesa), el mismo
  * criterio de `kitchen_status` aplica sin importar si hay mesa o no. Sin
@@ -342,7 +365,7 @@ export function canDeliverOrder(
   order: Pick<DiningOrder, 'status' | 'dining_table_id' | 'items' | 'kitchen_status'>,
   cocinaAccess: boolean,
 ): boolean {
-  if (order.status === 'entregada') return false;
+  if (order.status === 'entregado') return false;
   if (cocinaAccess) return order.kitchen_status === 'LISTO';
   if (!order.dining_table_id) return false;
   return (order.items ?? []).some((it) => it.estado_cocina === 'pendiente');

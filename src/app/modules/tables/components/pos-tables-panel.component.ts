@@ -21,9 +21,7 @@ import { IconLucideComponent } from '../../../shared/atoms/icon-lucide/icon-luci
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [OrderSummaryCardComponent, IconLucideComponent],
   template: `
-    <div
-      class="w-full min-w-0 h-full flex flex-col bg-[var(--terminal-color-canvas,#f4f6f9)] sm:bg-[var(--terminal-color-surface)]"
-    >
+    <div class="w-full min-w-0 h-full flex flex-col bg-[var(--terminal-color-canvas,#f4f6f9)]">
       @if (store.orderTypeTab() === 'mesas') {
         <!-- Grilla que envuelve y hace scroll vertical (no un carrusel de una
              sola fila): auto-fill con celdas de 240px mínimo (mismo patrón que
@@ -62,7 +60,9 @@ import { IconLucideComponent } from '../../../shared/atoms/icon-lucide/icon-luci
             }
           </div>
           @if (store.noTablesFound()) {
-            <p class="text-center text-[13px] py-8" style="color:var(--terminal-color-text-muted)">Sin resultados</p>
+            <p class="text-center text-sm py-8" style="color:var(--terminal-color-text-muted)">
+              Sin resultados
+            </p>
           }
         </div>
       } @else if (store.ordersByType(store.orderTypeTab()).length > 0) {
@@ -101,9 +101,12 @@ import { IconLucideComponent } from '../../../shared/atoms/icon-lucide/icon-luci
       } @else {
         <!-- FR-003/FR-009: listado vacío con mensaje claro, no un error ni
              una grilla en blanco sin explicación. -->
-        <div class="flex flex-col items-center justify-center text-center p-8 gap-3" style="color:var(--terminal-color-text-muted)">
+        <div
+          class="flex flex-col items-center justify-center text-center p-8 gap-3"
+          style="color:var(--terminal-color-text-muted)"
+        >
           <app-lucide-icon name="receipt" [size]="40" />
-          <p class="text-[13px] max-w-xs">
+          <p class="text-sm max-w-xs">
             Todavía no hay ningún pedido de
             {{ store.orderTypeTab() === 'domicilios' ? 'domicilio' : 'para llevar' }} pendiente de
             cobro.

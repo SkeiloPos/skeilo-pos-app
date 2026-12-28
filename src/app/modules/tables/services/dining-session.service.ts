@@ -42,26 +42,27 @@ export class DiningSessionService {
    * anterior con la sesión activa de la misma mesa física — ver
    * `orders/service.py::list_orders` en el backend.
    */
-  async listOrders(status?: DiningOrderStatus, activeSessionsOnly?: boolean): Promise<DiningOrder[]> {
+  async listOrders(
+    status?: DiningOrderStatus,
+    activeSessionsOnly?: boolean,
+  ): Promise<DiningOrder[]> {
     const params: Record<string, string> = {};
     if (status) params['status'] = status;
     if (activeSessionsOnly) params['active_sessions_only'] = 'true';
-    return firstValueFrom(
-      this.http.get<DiningOrder[]>(`${this.api}/orders`, { params }),
-    );
+    return firstValueFrom(this.http.get<DiningOrder[]>(`${this.api}/orders`, { params }));
   }
 
   /**
-   * Cuenta las órdenes `entregada`+`UNPAID` (el KPI "Órdenes activas" del
+   * Cuenta las órdenes `entregado`+`UNPAID` (el KPI "Órdenes activas" del
    * Dashboard) sin traer el listado completo con items/options/toppings de
    * TODO el negocio -- reusa la rama paginada de `GET /orders`
-   * (`entregadas_sin_cobrar`, spec 147 FR-014/SC-003) con `size=1` y lee
+   * (`entregados_sin_cobrar`, spec 147 FR-014/SC-003) con `size=1` y lee
    * `total` del `Page`, en vez de `listOrders()` + filtrar en el cliente.
    */
-  async countEntregadasSinCobrar(): Promise<number> {
+  async countentregadosSinCobrar(): Promise<number> {
     const result = await firstValueFrom(
       this.http.get<Page<DiningOrder>>(`${this.api}/orders`, {
-        params: { entregadas_sin_cobrar: 'true', page: 1, size: 1 },
+        params: { entregados_sin_cobrar: 'true', page: 1, size: 1 },
       }),
     );
     return result.total;
@@ -167,9 +168,7 @@ export class DiningSessionService {
    * inventario, exige un pago ya confirmado).
    */
   async receiveOrder(orderId: string): Promise<DiningOrder> {
-    return firstValueFrom(
-      this.http.post<DiningOrder>(`${this.api}/orders/${orderId}/receive`, {}),
-    );
+    return firstValueFrom(this.http.post<DiningOrder>(`${this.api}/orders/${orderId}/receive`, {}));
   }
 
   /**
@@ -181,9 +180,7 @@ export class DiningSessionService {
    * cobrar".
    */
   async deliverOrder(orderId: string): Promise<DiningOrder> {
-    return firstValueFrom(
-      this.http.post<DiningOrder>(`${this.api}/orders/${orderId}/deliver`, {}),
-    );
+    return firstValueFrom(this.http.post<DiningOrder>(`${this.api}/orders/${orderId}/deliver`, {}));
   }
 
   /**
@@ -217,10 +214,9 @@ export class DiningSessionService {
    */
   async approvePaymentAttempt(attemptId: string, cashShiftId: string): Promise<PaymentAttempt> {
     return firstValueFrom(
-      this.http.post<PaymentAttempt>(
-        `${this.api}/orders/payment-attempts/${attemptId}/approve`,
-        { cash_shift_id: cashShiftId },
-      ),
+      this.http.post<PaymentAttempt>(`${this.api}/orders/payment-attempts/${attemptId}/approve`, {
+        cash_shift_id: cashShiftId,
+      }),
     );
   }
 
@@ -228,10 +224,9 @@ export class DiningSessionService {
    *  cerrado (spec 132, FR-015) — `422` si no pertenece a `RejectionReason`. */
   async rejectPaymentAttempt(attemptId: string, reason: RejectionReason): Promise<PaymentAttempt> {
     return firstValueFrom(
-      this.http.post<PaymentAttempt>(
-        `${this.api}/orders/payment-attempts/${attemptId}/reject`,
-        { reason },
-      ),
+      this.http.post<PaymentAttempt>(`${this.api}/orders/payment-attempts/${attemptId}/reject`, {
+        reason,
+      }),
     );
   }
 
@@ -289,9 +284,7 @@ export class DiningSessionService {
    *  the order implicitly by table; parallel orders per table make that
    *  resolution ambiguous). Deducts inventory. Returns the updated order. */
   async addOrderItems(orderId: string, item: OrderItemPayload): Promise<DiningOrder> {
-    return firstValueFrom(
-      this.http.post<DiningOrder>(`${this.api}/orders/${orderId}/items`, item),
-    );
+    return firstValueFrom(this.http.post<DiningOrder>(`${this.api}/orders/${orderId}/items`, item));
   }
 
   /** Void (and optionally replace) an order item. Reverses inventory if pendiente. */
@@ -319,12 +312,14 @@ export class DiningSessionService {
    * total nuevo (no un delta); el backend rechaza repetir la misma cantidad.
    */
   async updateAdditionQuantity(
-    itemId: string, optionId: string, quantity: number,
+    itemId: string,
+    optionId: string,
+    quantity: number,
   ): Promise<DiningOrder> {
     return firstValueFrom(
-      this.http.patch<DiningOrder>(
-        `${this.api}/orders/items/${itemId}/additions/${optionId}`, { quantity },
-      ),
+      this.http.patch<DiningOrder>(`${this.api}/orders/items/${itemId}/additions/${optionId}`, {
+        quantity,
+      }),
     );
   }
 
@@ -356,7 +351,8 @@ export class DiningSessionService {
    * modificar la factura original. Siempre un único método de pago (FR-018).
    */
   async settleComplementaryPayment(
-    orderId: string, body: ComplementaryPaymentPayload,
+    orderId: string,
+    body: ComplementaryPaymentPayload,
   ): Promise<Sale> {
     return firstValueFrom(
       this.http.post<Sale>(`${this.api}/orders/${orderId}/complementary-payment`, body),

@@ -8,7 +8,7 @@ import { DiningOrder } from '../../tables/interfaces/dining.interface';
 
 /** Los 4 valores del filtro de estado de "Órdenes" (spec 079, FR-008; spec
  *  147: colapsado de 6 a 4). `''` = Todos. */
-export type OrdersStatusFilter = '' | 'pendiente' | 'entregada' | 'cancelada';
+export type OrdersStatusFilter = '' | 'pendiente' | 'entregado' | 'cancelada';
 /** Los 4 valores del filtro de tipo de orden (spec 079, FR-009). `''` = Todos. */
 export type OrdersTypeFilter = '' | 'DINE_IN' | 'TAKEAWAY' | 'DELIVERY';
 
@@ -36,8 +36,8 @@ export class OrdersListService {
   /** Filtro de fecha (spec 120, FR-005), inclusive en ambos extremos — mismo patrón que `SalesService`. */
   readonly dateFrom = signal('');
   readonly dateTo = signal('');
-  /** Spec 147 (FR-014/SC-003): "Entregadas sin cobrar" -- independiente del filtro `status`. */
-  readonly entregadasSinCobrar = signal(false);
+  /** Spec 147 (FR-014/SC-003): "entregados sin cobrar" -- independiente del filtro `status`. */
+  readonly entregadosSinCobrar = signal(false);
   private readonly wantsPage = signal(false);
 
   private readonly ordersQuery = injectPagedQuery<DiningOrder>({
@@ -52,13 +52,19 @@ export class OrdersListService {
         search: this.search().trim(),
         dateFrom: this.dateFrom(),
         dateTo: this.dateTo(),
-        entregadasSinCobrar: this.entregadasSinCobrar(),
+        entregadosSinCobrar: this.entregadosSinCobrar(),
       },
     ],
     queryFn: (signal) =>
       this.fetchOrdersPage(
-        this.page(), this.size(), this.status(), this.orderType(),
-        this.search().trim(), this.dateFrom(), this.dateTo(), this.entregadasSinCobrar(),
+        this.page(),
+        this.size(),
+        this.status(),
+        this.orderType(),
+        this.search().trim(),
+        this.dateFrom(),
+        this.dateTo(),
+        this.entregadosSinCobrar(),
         signal,
       ),
     enabled: () => this.wantsPage(),
@@ -82,7 +88,7 @@ export class OrdersListService {
     search: string,
     dateFrom: string,
     dateTo: string,
-    entregadasSinCobrar: boolean,
+    entregadosSinCobrar: boolean,
     signal?: AbortSignal,
   ): Promise<Page<DiningOrder>> {
     let params = new HttpParams().set('page', page).set('size', size);
@@ -91,8 +97,11 @@ export class OrdersListService {
     if (search) params = params.set('q', search);
     if (dateFrom) params = params.set('date_from', dateFrom);
     if (dateTo) params = params.set('date_to', dateTo);
-    if (entregadasSinCobrar) params = params.set('entregadas_sin_cobrar', 'true');
-    return abortableFirstValueFrom(this.http.get<Page<DiningOrder>>(this.baseUrl, { params }), signal);
+    if (entregadosSinCobrar) params = params.set('entregados_sin_cobrar', 'true');
+    return abortableFirstValueFrom(
+      this.http.get<Page<DiningOrder>>(this.baseUrl, { params }),
+      signal,
+    );
   }
 
   /** Setter síncrono: dispara (o re-dispara) la query paginada. */
@@ -143,9 +152,9 @@ export class OrdersListService {
     this.list(1);
   }
 
-  /** Spec 147 (FR-014/SC-003): alterna el filtro "Entregadas sin cobrar". */
-  setEntregadasSinCobrar(value: boolean): void {
-    this.entregadasSinCobrar.set(value);
+  /** Spec 147 (FR-014/SC-003): alterna el filtro "entregados sin cobrar". */
+  setentregadosSinCobrar(value: boolean): void {
+    this.entregadosSinCobrar.set(value);
     this.list(1);
   }
 

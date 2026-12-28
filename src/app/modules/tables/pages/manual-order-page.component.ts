@@ -133,7 +133,7 @@ import { isProductSoldOut } from '../../../core/availability/availability.util';
             />
             <div class="min-w-0 leading-tight">
               <div
-                class="text-[11px] font-semibold uppercase tracking-wider text-[var(--terminal-color-text-muted,#64748b)]"
+                class="text-sm font-semibold uppercase tracking-wider text-[var(--terminal-color-text-muted,#64748b)]"
               >
                 Terminal de mesas
               </div>
@@ -150,16 +150,20 @@ import { isProductSoldOut } from '../../../core/availability/availability.util';
           <div
             class="h-11 shrink-0 bg-[var(--terminal-color-surface,#fff)] border border-[var(--terminal-color-border,#e5e9ef)] rounded-[8px] px-3 flex items-center gap-2"
           >
-            <app-mi-icon name="search" [size]="18" class="text-[var(--terminal-color-text-muted,#64748b)] shrink-0" />
+            <app-mi-icon
+              name="search"
+              [size]="18"
+              class="text-[var(--terminal-color-text-muted,#64748b)] shrink-0"
+            />
             <input
               type="text"
               [value]="store.catalogSearchText()"
               (input)="store.setCatalogSearchText($any($event.target).value)"
               placeholder="Buscar producto, sabor o código…"
-              class="flex-1 min-w-0 bg-transparent border-none text-[13px] text-[var(--terminal-color-text-primary,#090d16)] placeholder-[var(--terminal-color-text-muted,#64748b)] focus:outline-none h-full"
+              class="flex-1 min-w-0 bg-transparent border-none text-sm text-[var(--terminal-color-text-primary,#090d16)] placeholder-[var(--terminal-color-text-muted,#64748b)] focus:outline-none h-full"
             />
             <kbd
-              class="font-mono text-[11px] font-semibold text-[var(--terminal-color-text-muted,#64748b)] bg-[var(--terminal-color-surface-soft,#edf1f5)] px-1.5 py-0.5 border border-[var(--terminal-color-border,#e5e9ef)] rounded-[6px] shrink-0"
+              class="font-mono text-sm font-semibold text-[var(--terminal-color-text-muted,#64748b)] bg-[var(--terminal-color-surface-soft,#edf1f5)] px-1.5 py-0.5 border border-[var(--terminal-color-border,#e5e9ef)] rounded-[6px] shrink-0"
               >F2</kbd
             >
           </div>
@@ -172,7 +176,7 @@ import { isProductSoldOut } from '../../../core/availability/availability.util';
             <button
               type="button"
               (click)="selectAllCategories()"
-              class="h-full px-3.5 text-[13px] whitespace-nowrap rounded-[6px] flex items-center transition-colors"
+              class="h-full px-3.5 text-sm whitespace-nowrap rounded-[6px] flex items-center transition-colors"
               [class]="
                 showingAllCategories()
                   ? 'bg-[var(--terminal-color-surface-soft,#edf1f5)] text-[var(--terminal-color-text-primary,#090d16)] font-semibold'
@@ -184,7 +188,7 @@ import { isProductSoldOut } from '../../../core/availability/availability.util';
             <button
               type="button"
               (click)="selectPromotions()"
-              class="h-full px-3.5 text-[13px] whitespace-nowrap rounded-[6px] flex items-center transition-colors"
+              class="h-full px-3.5 text-sm whitespace-nowrap rounded-[6px] flex items-center transition-colors"
               [class]="
                 showingPromotions()
                   ? 'bg-[var(--terminal-color-surface-soft,#edf1f5)] text-[var(--terminal-color-text-primary,#090d16)] font-semibold'
@@ -197,9 +201,11 @@ import { isProductSoldOut } from '../../../core/availability/availability.util';
               <button
                 type="button"
                 (click)="selectCategory(c.id)"
-                class="h-full px-3.5 text-[13px] whitespace-nowrap rounded-[6px] flex items-center transition-colors"
+                class="h-full px-3.5 text-sm whitespace-nowrap rounded-[6px] flex items-center transition-colors"
                 [class]="
-                  !showingAllCategories() && !showingPromotions() && store.catalogCategoryId() === c.id
+                  !showingAllCategories() &&
+                  !showingPromotions() &&
+                  store.catalogCategoryId() === c.id
                     ? 'bg-[var(--terminal-color-surface-soft,#edf1f5)] text-[var(--terminal-color-text-primary,#090d16)] font-semibold'
                     : 'bg-transparent hover:bg-[var(--terminal-color-surface-soft,#edf1f5)] text-[var(--terminal-color-text-secondary,#334155)] font-medium'
                 "
@@ -251,69 +257,83 @@ import { isProductSoldOut } from '../../../core/availability/availability.util';
                     >
                   }
                   <span class="flex-1 flex items-start gap-3">
-                  <span
-                    class="relative w-[52px] h-[52px] shrink-0 rounded-[10px] overflow-hidden flex items-center justify-center bg-[var(--terminal-color-surface-soft,#edf1f5)]"
-                  >
-                    @if (p.image_url) {
-                      <img [src]="p.image_url" [alt]="p.name" class="w-full h-full object-cover" />
-                    } @else {
-                      <app-mi-icon
-                        name="image-off"
-                        [size]="22"
-                        ariaLabel="Sin imagen"
-                        class="text-[var(--terminal-color-text-subtle,#94a3b8)]"
-                      />
-                    }
-                  </span>
-                  @if (cartQtyByProduct().get(p.id); as qty) {
-                    <!-- Cuántas unidades de este producto ya hay en el carrito
+                    <span
+                      class="relative w-[52px] h-[52px] shrink-0 rounded-[10px] overflow-hidden flex items-center justify-center bg-[var(--terminal-color-surface-soft,#edf1f5)]"
+                    >
+                      @if (p.image_url) {
+                        <img
+                          [src]="p.image_url"
+                          [alt]="p.name"
+                          class="w-full h-full object-cover"
+                        />
+                      } @else {
+                        <app-mi-icon
+                          name="image-off"
+                          [size]="22"
+                          ariaLabel="Sin imagen"
+                          class="text-[var(--terminal-color-text-subtle,#94a3b8)]"
+                        />
+                      }
+                    </span>
+                    @if (cartQtyByProduct().get(p.id); as qty) {
+                      <!-- Cuántas unidades de este producto ya hay en el carrito
                          (suma de todas sus líneas/variantes) -- va sobre la
                          tarjeta (relative), no dentro del ícono: ese contenedor
                          tiene overflow-hidden para recortar la foto, y recortaba
                          también la mitad del contador al tener offset negativo. -->
-                    <span
-                      class="absolute top-1 left-1 z-10 min-w-[20px] h-5 px-1 rounded-full flex items-center justify-center text-[11px] font-bold text-white bg-[var(--terminal-color-primary,#7c3aed)] border-2 border-[var(--terminal-color-surface,#fff)]"
-                      >{{ qty }}</span
-                    >
-                  }
-                  <span class="flex-1 min-w-0 flex flex-col gap-1">
-                    <span
-                      class="text-[14px] font-semibold text-[var(--terminal-color-text-primary,#090d16)] tracking-tight leading-tight line-clamp-2"
-                      >{{ p.name }}</span
-                    >
-                    @if (store.cardPromotionText(p.variants); as promo) {
-                      <!-- spec 073, FR-016: condición legible del backend (spec 066). -->
-                      <span class="flex flex-col leading-tight">
-                        <span class="text-[11px] text-[var(--terminal-color-text-muted,#64748b)] leading-none">desde</span>
-                        <span class="font-mono font-bold text-[15px] text-[var(--terminal-color-primary-text,#6d28d9)]">{{
-                          promo
-                        }}</span>
-                      </span>
-                    } @else {
-                      <span class="flex items-baseline gap-1.5 whitespace-nowrap">
-                        <span class="text-[11px] text-[var(--terminal-color-text-muted,#64748b)] leading-none">Desde</span>
-                        <span class="font-mono font-bold text-[15px] text-[var(--terminal-color-primary-text,#6d28d9)]">{{
-                          store.fmt(minPrice(p))
-                        }}</span>
-                      </span>
+                      <span
+                        class="absolute top-1 left-1 z-10 min-w-[20px] h-5 px-1 rounded-full flex items-center justify-center text-sm font-bold text-white bg-[var(--terminal-color-primary,#7c3aed)] border-2 border-[var(--terminal-color-surface,#fff)]"
+                        >{{ qty }}</span
+                      >
                     }
-                  </span>
-                  <!-- Solo decorativo: el click de agregar es el de toda la
+                    <span class="flex-1 min-w-0 flex flex-col gap-1">
+                      <span
+                        class="text-[14px] font-semibold text-[var(--terminal-color-text-primary,#090d16)] tracking-tight leading-tight line-clamp-2"
+                        >{{ p.name }}</span
+                      >
+                      @if (store.cardPromotionText(p.variants); as promo) {
+                        <!-- spec 073, FR-016: condición legible del backend (spec 066). -->
+                        <span class="flex flex-col leading-tight">
+                          <span
+                            class="text-sm text-[var(--terminal-color-text-muted,#64748b)] leading-none"
+                            >desde</span
+                          >
+                          <span
+                            class="font-mono font-bold text-[15px] text-[var(--terminal-color-primary-text,#6d28d9)]"
+                            >{{ promo }}</span
+                          >
+                        </span>
+                      } @else {
+                        <span class="flex items-baseline gap-1.5 whitespace-nowrap">
+                          <span
+                            class="text-sm text-[var(--terminal-color-text-muted,#64748b)] leading-none"
+                            >Desde</span
+                          >
+                          <span
+                            class="font-mono font-bold text-[15px] text-[var(--terminal-color-primary-text,#6d28d9)]"
+                            >{{ store.fmt(minPrice(p)) }}</span
+                          >
+                        </span>
+                      }
+                    </span>
+                    <!-- Solo decorativo: el click de agregar es el de toda la
                        tarjeta, no un botón anidado (evita <button> dentro
                        de <button>). self-end + mt-auto: con el nombre a 2
                        líneas la tarjeta crece, pero el "+" se queda pegado
                        al fondo en vez de centrarse con el bloque entero. -->
-                  <span
-                    class="w-9 h-9 mt-auto rounded-[8px] flex items-center justify-center bg-[var(--terminal-color-primary,#7c3aed)] text-white shrink-0 self-end"
-                    aria-hidden="true"
-                  >
-                    <app-mi-icon name="add" [size]="18" />
-                  </span>
+                    <span
+                      class="w-9 h-9 mt-auto rounded-[8px] flex items-center justify-center bg-[var(--terminal-color-primary,#7c3aed)] text-white shrink-0 self-end"
+                      aria-hidden="true"
+                    >
+                      <app-mi-icon name="add" [size]="18" />
+                    </span>
                   </span>
                 </button>
               }
               @if (catalogProducts().length === 0) {
-                <p class="col-span-full text-center text-[13px] text-[var(--terminal-color-text-subtle,#94a3b8)] py-10">
+                <p
+                  class="col-span-full text-center text-sm text-[var(--terminal-color-text-subtle,#94a3b8)] py-10"
+                >
                   @if (showingPromotions()) {
                     <span>No hay promociones activas en este momento.</span>
                   } @else {
@@ -323,7 +343,6 @@ import { isProductSoldOut } from '../../../core/availability/availability.util';
               }
             </div>
           </div>
-
         </div>
 
         <!-- Barra lateral fija desde lg (misma tarjeta de siempre); por debajo
@@ -353,7 +372,10 @@ import { isProductSoldOut } from '../../../core/availability/availability.util';
           style="background:var(--terminal-color-surface,#fff)"
         >
           <div class="shrink-0 flex justify-center pt-2">
-            <span class="w-10 h-1 rounded-full" style="background:var(--terminal-color-border-strong,#cbd5e1)"></span>
+            <span
+              class="w-10 h-1 rounded-full"
+              style="background:var(--terminal-color-border-strong,#cbd5e1)"
+            ></span>
           </div>
           <div class="shrink-0 flex items-center justify-between px-4 py-2">
             <h2
@@ -362,7 +384,13 @@ import { isProductSoldOut } from '../../../core/availability/availability.util';
             >
               Tu pedido
             </h2>
-            <app-button variant="ghost" size="sm" icon="close" ariaLabel="Cerrar" (clicked)="viewingCart.set(false)" />
+            <app-button
+              variant="ghost"
+              size="sm"
+              icon="close"
+              ariaLabel="Cerrar"
+              (clicked)="viewingCart.set(false)"
+            />
           </div>
           <ng-container *ngTemplateOutlet="ticketBody" />
         </div>
@@ -380,7 +408,9 @@ import { isProductSoldOut } from '../../../core/availability/availability.util';
           <button
             type="button"
             (click)="viewingCart.set(true)"
-            [attr.aria-label]="'Ver pedido, ' + store.cartView().length + ' ítems, ' + store.fmt(compactTotal())"
+            [attr.aria-label]="
+              'Ver pedido, ' + store.cartView().length + ' ítems, ' + store.fmt(compactTotal())
+            "
             class="flex-1 min-w-0 flex items-center gap-3 text-left"
           >
             <span
@@ -390,10 +420,15 @@ import { isProductSoldOut } from '../../../core/availability/availability.util';
               {{ store.cartView().length }}
             </span>
             <span class="min-w-0 flex flex-col leading-tight">
-              <span class="flex items-center gap-1 text-[13px]" style="color:var(--terminal-color-text-secondary,#334155)">
+              <span
+                class="flex items-center gap-1 text-sm"
+                style="color:var(--terminal-color-text-secondary,#334155)"
+              >
                 Ver pedido <app-mi-icon name="expand_less" [size]="16" />
               </span>
-              <b class="text-[18px]" style="color:var(--terminal-color-text-primary,#090d16)">{{ store.fmt(compactTotal()) }}</b>
+              <b class="text-[18px]" style="color:var(--terminal-color-text-primary,#090d16)">{{
+                store.fmt(compactTotal())
+              }}</b>
             </span>
           </button>
           <app-button
@@ -402,7 +437,8 @@ import { isProductSoldOut } from '../../../core/availability/availability.util';
             class="shrink-0 h-12"
             [disabled]="orderDisabled()"
             (clicked)="confirm()"
-          >Crear orden</app-button>
+            >Crear orden</app-button
+          >
         </div>
       }
     </div>
@@ -412,222 +448,258 @@ import { isProductSoldOut } from '../../../core/availability/availability.util';
          formulario, misma lista de líneas, mismo resumen, un solo origen de
          verdad para no duplicar ~400 líneas de plantilla. -->
     <ng-template #ticketBody>
-          <!-- Encabezado + tipo de orden + campos (mockup: una sola sección). -->
-          <div class="border-b border-[var(--terminal-color-border,#e5e9ef)] bg-[var(--terminal-color-surface,#fff)] shrink-0 p-3 flex flex-col gap-2.5">
-            <div class="grid grid-cols-3 p-0.5 bg-[var(--terminal-color-surface-soft,#edf1f5)] border border-[var(--terminal-color-border,#e5e9ef)] rounded-[8px]">
-              <button
-                type="button"
-                (click)="setOrderTypeTab('mesas')"
-                [disabled]="mesaConPedidoExistente()"
-                [title]="
-                  mesaConPedidoExistente()
-                    ? 'Esta mesa ya tiene otro pedido: el tipo de orden no se puede cambiar.'
-                    : ''
-                "
-                class="h-11 text-[13px] rounded-[6px] flex items-center justify-center gap-1 transition-all disabled:opacity-40 disabled:cursor-not-allowed"
-                [class]="
-                  store.orderTypeTab() === 'mesas'
-                    ? 'bg-[var(--terminal-color-surface,#fff)] text-[var(--terminal-color-text-primary,#090d16)] font-semibold shadow-[0_1px_2px_rgba(15,23,42,.08)]'
-                    : 'text-[var(--terminal-color-text-secondary,#334155)] font-medium'
-                "
-              >
-                <app-mi-icon
-                  name="table_restaurant"
-                  [size]="18"
-                  [class]="store.orderTypeTab() === 'mesas' ? 'text-[var(--terminal-color-primary-text,#6d28d9)]' : ''"
-                />
-                Mesa
-              </button>
-              <button
-                type="button"
-                (click)="setOrderTypeTab('para-llevar')"
-                [disabled]="mesaConPedidoExistente()"
-                [title]="
-                  mesaConPedidoExistente()
-                    ? 'Esta mesa ya tiene otro pedido: el tipo de orden no se puede cambiar.'
-                    : ''
-                "
-                class="h-11 text-[13px] rounded-[6px] flex items-center justify-center gap-1 transition-all disabled:opacity-40 disabled:cursor-not-allowed"
-                [class]="
-                  store.orderTypeTab() === 'para-llevar'
-                    ? 'bg-[var(--terminal-color-surface,#fff)] text-[var(--terminal-color-text-primary,#090d16)] font-semibold shadow-[0_1px_2px_rgba(15,23,42,.08)]'
-                    : 'text-[var(--terminal-color-text-secondary,#334155)] font-medium'
-                "
-              >
-                <app-mi-icon
-                  name="shopping_bag"
-                  [size]="18"
-                  [class]="store.orderTypeTab() === 'para-llevar' ? 'text-[var(--terminal-color-primary-text,#6d28d9)]' : ''"
-                />
-                Para llevar
-              </button>
-              <button
-                type="button"
-                (click)="setOrderTypeTab('domicilios')"
-                [disabled]="mesaConPedidoExistente()"
-                [title]="
-                  mesaConPedidoExistente()
-                    ? 'Esta mesa ya tiene otro pedido: el tipo de orden no se puede cambiar.'
-                    : ''
-                "
-                class="h-11 text-[13px] rounded-[6px] flex items-center justify-center gap-1 transition-all disabled:opacity-40 disabled:cursor-not-allowed"
-                [class]="
-                  store.orderTypeTab() === 'domicilios'
-                    ? 'bg-[var(--terminal-color-surface,#fff)] text-[var(--terminal-color-text-primary,#090d16)] font-semibold shadow-[0_1px_2px_rgba(15,23,42,.08)]'
-                    : 'text-[var(--terminal-color-text-secondary,#334155)] font-medium'
-                "
-              >
-                <app-mi-icon
-                  name="delivery_dining"
-                  [size]="18"
-                  [class]="store.orderTypeTab() === 'domicilios' ? 'text-[var(--terminal-color-primary-text,#6d28d9)]' : ''"
-                />
-                Domicilio
-              </button>
-            </div>
+      <!-- Encabezado + tipo de orden + campos (mockup: una sola sección). -->
+      <div
+        class="border-b border-[var(--terminal-color-border,#e5e9ef)] bg-[var(--terminal-color-surface,#fff)] shrink-0 p-3 flex flex-col gap-2.5"
+      >
+        <div
+          class="grid grid-cols-3 p-0.5 bg-[var(--terminal-color-surface-soft,#edf1f5)] border border-[var(--terminal-color-border,#e5e9ef)] rounded-[8px]"
+        >
+          <button
+            type="button"
+            (click)="setOrderTypeTab('mesas')"
+            [disabled]="mesaConPedidoExistente()"
+            [title]="
+              mesaConPedidoExistente()
+                ? 'Esta mesa ya tiene otro pedido: el tipo de orden no se puede cambiar.'
+                : ''
+            "
+            class="h-11 text-sm rounded-[6px] flex items-center justify-center gap-1 transition-all disabled:opacity-40 disabled:cursor-not-allowed"
+            [class]="
+              store.orderTypeTab() === 'mesas'
+                ? 'bg-[var(--terminal-color-surface,#fff)] text-[var(--terminal-color-text-primary,#090d16)] font-semibold shadow-[0_1px_2px_rgba(15,23,42,.08)]'
+                : 'text-[var(--terminal-color-text-secondary,#334155)] font-medium'
+            "
+          >
+            <app-mi-icon
+              name="table_restaurant"
+              [size]="18"
+              [class]="
+                store.orderTypeTab() === 'mesas'
+                  ? 'text-[var(--terminal-color-primary-text,#6d28d9)]'
+                  : ''
+              "
+            />
+            Mesa
+          </button>
+          <button
+            type="button"
+            (click)="setOrderTypeTab('para-llevar')"
+            [disabled]="mesaConPedidoExistente()"
+            [title]="
+              mesaConPedidoExistente()
+                ? 'Esta mesa ya tiene otro pedido: el tipo de orden no se puede cambiar.'
+                : ''
+            "
+            class="h-11 text-sm rounded-[6px] flex items-center justify-center gap-1 transition-all disabled:opacity-40 disabled:cursor-not-allowed"
+            [class]="
+              store.orderTypeTab() === 'para-llevar'
+                ? 'bg-[var(--terminal-color-surface,#fff)] text-[var(--terminal-color-text-primary,#090d16)] font-semibold shadow-[0_1px_2px_rgba(15,23,42,.08)]'
+                : 'text-[var(--terminal-color-text-secondary,#334155)] font-medium'
+            "
+          >
+            <app-mi-icon
+              name="shopping_bag"
+              [size]="18"
+              [class]="
+                store.orderTypeTab() === 'para-llevar'
+                  ? 'text-[var(--terminal-color-primary-text,#6d28d9)]'
+                  : ''
+              "
+            />
+            Para llevar
+          </button>
+          <button
+            type="button"
+            (click)="setOrderTypeTab('domicilios')"
+            [disabled]="mesaConPedidoExistente()"
+            [title]="
+              mesaConPedidoExistente()
+                ? 'Esta mesa ya tiene otro pedido: el tipo de orden no se puede cambiar.'
+                : ''
+            "
+            class="h-11 text-sm rounded-[6px] flex items-center justify-center gap-1 transition-all disabled:opacity-40 disabled:cursor-not-allowed"
+            [class]="
+              store.orderTypeTab() === 'domicilios'
+                ? 'bg-[var(--terminal-color-surface,#fff)] text-[var(--terminal-color-text-primary,#090d16)] font-semibold shadow-[0_1px_2px_rgba(15,23,42,.08)]'
+                : 'text-[var(--terminal-color-text-secondary,#334155)] font-medium'
+            "
+          >
+            <app-mi-icon
+              name="delivery_dining"
+              [size]="18"
+              [class]="
+                store.orderTypeTab() === 'domicilios'
+                  ? 'text-[var(--terminal-color-primary-text,#6d28d9)]'
+                  : ''
+              "
+            />
+            Domicilio
+          </button>
+        </div>
 
-            @if (store.orderTypeTab() === 'mesas') {
-              <!-- Solo las mesas libres se pueden elegir: esta vista arma un
+        @if (store.orderTypeTab() === 'mesas') {
+          <!-- Solo las mesas libres se pueden elegir: esta vista arma un
                    pedido nuevo, no edita una mesa ya ocupada (spec 053: mesas
                    ocupadas siguen visibles en el select, no seleccionables). -->
-              <div class="grid grid-cols-[repeat(auto-fit,minmax(150px,1fr))] gap-1.5">
-                <div class="flex flex-col gap-0.5">
-                  <label class="text-[10px] font-semibold text-[var(--terminal-color-text-muted,#64748b)] uppercase tracking-wider"
-                    >Cliente</label
-                  >
-                  <input
-                    type="text"
-                    [value]="store.customerName()"
-                    (input)="store.customerName.set($any($event.target).value)"
-                    (focus)="$any($event.target).select()"
-                    placeholder="Ej: Juan Pérez"
-                    class="h-11 px-3 bg-[var(--terminal-color-surface-soft,#edf1f5)] border border-[var(--terminal-color-border,#e5e9ef)] rounded-[8px] text-[13px] text-[var(--terminal-color-text-primary,#090d16)] font-medium focus:outline-none focus:border-[var(--terminal-color-primary-border,#7c3aed)] focus:bg-[var(--terminal-color-surface,#fff)]"
-                  />
-                  @if (mostrarErrorNombre()) {
-                    <span class="text-[11px] text-[var(--terminal-color-error,#e11d48)]">El nombre del cliente es obligatorio.</span>
-                  }
-                </div>
-                <div class="flex flex-col gap-0.5">
-                  <label class="text-[10px] font-semibold text-[var(--terminal-color-text-muted,#64748b)] uppercase tracking-wider"
-                    >Mesa asignada</label
-                  >
-                  <app-searchable-select
-                    placeholder="Buscar mesa…"
-                    [options]="mesaOptions()"
-                    [ngModel]="store.selectedTableId()"
-                    [disabled]="mesaConPedidoExistente()"
-                    (ngModelChange)="selectTable($event)"
-                  />
-                </div>
-              </div>
-            }
+          <div class="grid grid-cols-[repeat(auto-fit,minmax(150px,1fr))] gap-1.5">
+            <div class="flex flex-col gap-0.5">
+              <label
+                class="text-[10px] font-semibold text-[var(--terminal-color-text-muted,#64748b)] uppercase tracking-wider"
+                >Cliente</label
+              >
+              <input
+                type="text"
+                [value]="store.customerName()"
+                (input)="store.customerName.set($any($event.target).value)"
+                (focus)="$any($event.target).select()"
+                placeholder="Ej: Juan Pérez"
+                class="h-11 px-3 bg-[var(--terminal-color-surface-soft,#edf1f5)] border border-[var(--terminal-color-border,#e5e9ef)] rounded-[8px] text-sm text-[var(--terminal-color-text-primary,#090d16)] font-medium focus:outline-none focus:border-[var(--terminal-color-primary-border,#7c3aed)] focus:bg-[var(--terminal-color-surface,#fff)]"
+              />
+              @if (mostrarErrorNombre()) {
+                <span class="text-sm text-[var(--terminal-color-error,#e11d48)]"
+                  >El nombre del cliente es obligatorio.</span
+                >
+              }
+            </div>
+            <div class="flex flex-col gap-0.5">
+              <label
+                class="text-[10px] font-semibold text-[var(--terminal-color-text-muted,#64748b)] uppercase tracking-wider"
+                >Mesa asignada</label
+              >
+              <app-searchable-select
+                placeholder="Buscar mesa…"
+                [options]="mesaOptions()"
+                [ngModel]="store.selectedTableId()"
+                [disabled]="mesaConPedidoExistente()"
+                (ngModelChange)="selectTable($event)"
+              />
+            </div>
+          </div>
+        }
 
-            @if (store.orderTypeTab() === 'para-llevar') {
-              <!-- Cliente de la orden (spec 091, A-99): precargado con "Consumidor final" y
+        @if (store.orderTypeTab() === 'para-llevar') {
+          <!-- Cliente de la orden (spec 091, A-99): precargado con "Consumidor final" y
                    seleccionado por completo al enfocarlo, pero siempre editable -- a diferencia
                    de "Domicilio", si queda vacío se guarda con ese valor por defecto. -->
-              <div class="flex flex-col gap-0.5">
-                <label class="text-[10px] font-semibold text-[var(--terminal-color-text-muted,#64748b)] uppercase tracking-wider"
-                  >Cliente / Para llevar</label
-                >
-                <input
-                  type="text"
-                  [value]="store.customerName()"
-                  (input)="store.customerName.set($any($event.target).value)"
-                  (focus)="$any($event.target).select()"
-                  placeholder="Ej: Juan Pérez"
-                  class="h-11 px-3 bg-[var(--terminal-color-surface-soft,#edf1f5)] border border-[var(--terminal-color-border,#e5e9ef)] rounded-[8px] text-[13px] text-[var(--terminal-color-text-primary,#090d16)] font-medium focus:outline-none focus:border-[var(--terminal-color-primary-border,#7c3aed)] focus:bg-[var(--terminal-color-surface,#fff)]"
-                />
-                @if (mostrarErrorNombre()) {
-                  <span class="text-[11px] text-[var(--terminal-color-error,#e11d48)]">El nombre del cliente es obligatorio.</span>
-                }
-              </div>
+          <div class="flex flex-col gap-0.5">
+            <label
+              class="text-[10px] font-semibold text-[var(--terminal-color-text-muted,#64748b)] uppercase tracking-wider"
+              >Cliente / Para llevar</label
+            >
+            <input
+              type="text"
+              [value]="store.customerName()"
+              (input)="store.customerName.set($any($event.target).value)"
+              (focus)="$any($event.target).select()"
+              placeholder="Ej: Juan Pérez"
+              class="h-11 px-3 bg-[var(--terminal-color-surface-soft,#edf1f5)] border border-[var(--terminal-color-border,#e5e9ef)] rounded-[8px] text-sm text-[var(--terminal-color-text-primary,#090d16)] font-medium focus:outline-none focus:border-[var(--terminal-color-primary-border,#7c3aed)] focus:bg-[var(--terminal-color-surface,#fff)]"
+            />
+            @if (mostrarErrorNombre()) {
+              <span class="text-sm text-[var(--terminal-color-error,#e11d48)]"
+                >El nombre del cliente es obligatorio.</span
+              >
             }
+          </div>
+        }
 
-            @if (store.orderTypeTab() === 'domicilios') {
-              <!-- "Domicilio" (spec 056): a diferencia de "En Mesa"/"Para
+        @if (store.orderTypeTab() === 'domicilios') {
+          <!-- "Domicilio" (spec 056): a diferencia de "En Mesa"/"Para
                    Llevar", el cliente NO tiene valor por defecto — campo
                    simple siempre editable, sin el toggle de solo-lectura
                    (no hay nada que proteger, FR-003). Dirección y valor del
                    domicilio son obligatorios (FR-004, FR-006); teléfono
                    siempre opcional (FR-008). -->
-              <div class="grid grid-cols-[repeat(auto-fit,minmax(150px,1fr))] gap-1.5">
-                <div class="flex flex-col gap-0.5">
-                  <label class="text-[10px] font-semibold text-[var(--terminal-color-text-muted,#64748b)] uppercase tracking-wider"
-                    >Nombre cliente</label
-                  >
-                  <input
-                    type="text"
-                    [value]="store.customerName()"
-                    (input)="store.customerName.set($any($event.target).value)"
-                    placeholder="Ej: Juan Pérez"
-                    class="h-11 px-3 bg-[var(--terminal-color-surface-soft,#edf1f5)] border border-[var(--terminal-color-border,#e5e9ef)] rounded-[8px] text-[13px] text-[var(--terminal-color-text-primary,#090d16)] font-medium focus:outline-none focus:border-[var(--terminal-color-primary-border,#7c3aed)] focus:bg-[var(--terminal-color-surface,#fff)]"
-                  />
-                  @if (mostrarErrorNombre()) {
-                    <span class="text-[11px] text-[var(--terminal-color-error,#e11d48)]">El nombre del cliente es obligatorio.</span>
-                  }
-                </div>
-                <div class="flex flex-col gap-0.5">
-                  <label class="text-[10px] font-semibold text-[var(--terminal-color-text-muted,#64748b)] uppercase tracking-wider"
-                    >Teléfono</label
-                  >
-                  <input
-                    type="text"
-                    [value]="store.deliveryPhone()"
-                    (input)="store.deliveryPhone.set($any($event.target).value)"
-                    placeholder="Ej: 300 123 4567"
-                    class="h-11 px-3 bg-[var(--terminal-color-surface-soft,#edf1f5)] border border-[var(--terminal-color-border,#e5e9ef)] rounded-[8px] text-[13px] font-mono text-[var(--terminal-color-text-primary,#090d16)] focus:outline-none focus:border-[var(--terminal-color-primary-border,#7c3aed)] focus:bg-[var(--terminal-color-surface,#fff)]"
-                  />
-                </div>
-              </div>
-              <div class="grid grid-cols-[repeat(auto-fit,minmax(150px,1fr))] gap-1.5">
-                <div class="flex flex-col gap-0.5">
-                  <label class="text-[10px] font-semibold text-[var(--terminal-color-text-muted,#64748b)] uppercase tracking-wider"
-                    >Dirección de entrega</label
-                  >
-                  <input
-                    type="text"
-                    [value]="store.deliveryAddress()"
-                    (input)="store.deliveryAddress.set($any($event.target).value)"
-                    placeholder="Ej: Calle 45 # 22-10"
-                    class="h-11 px-3 bg-[var(--terminal-color-surface-soft,#edf1f5)] border border-[var(--terminal-color-border,#e5e9ef)] rounded-[8px] text-[13px] text-[var(--terminal-color-text-primary,#090d16)] focus:outline-none focus:border-[var(--terminal-color-primary-border,#7c3aed)] focus:bg-[var(--terminal-color-surface,#fff)]"
-                  />
-                </div>
-                <div class="flex flex-col gap-0.5">
-                  <label class="text-[10px] font-semibold text-[var(--terminal-color-text-muted,#64748b)] uppercase tracking-wider"
-                    >Tarifa Domicilio</label
-                  >
-                  <input
-                    type="number"
-                    min="0"
-                    [value]="store.deliveryFee()"
-                    (input)="onDeliveryFeeInput($any($event.target).value)"
-                    placeholder="$5.000"
-                    class="h-11 px-3 bg-[var(--terminal-color-surface-soft,#edf1f5)] border border-[var(--terminal-color-border,#e5e9ef)] rounded-[8px] text-[13px] font-mono font-semibold text-[var(--terminal-color-text-primary,#090d16)] focus:outline-none focus:border-[var(--terminal-color-primary-border,#7c3aed)] focus:bg-[var(--terminal-color-surface,#fff)]"
-                  />
-                </div>
-              </div>
-            }
+          <div class="grid grid-cols-[repeat(auto-fit,minmax(150px,1fr))] gap-1.5">
+            <div class="flex flex-col gap-0.5">
+              <label
+                class="text-[10px] font-semibold text-[var(--terminal-color-text-muted,#64748b)] uppercase tracking-wider"
+                >Nombre cliente</label
+              >
+              <input
+                type="text"
+                [value]="store.customerName()"
+                (input)="store.customerName.set($any($event.target).value)"
+                placeholder="Ej: Juan Pérez"
+                class="h-11 px-3 bg-[var(--terminal-color-surface-soft,#edf1f5)] border border-[var(--terminal-color-border,#e5e9ef)] rounded-[8px] text-sm text-[var(--terminal-color-text-primary,#090d16)] font-medium focus:outline-none focus:border-[var(--terminal-color-primary-border,#7c3aed)] focus:bg-[var(--terminal-color-surface,#fff)]"
+              />
+              @if (mostrarErrorNombre()) {
+                <span class="text-sm text-[var(--terminal-color-error,#e11d48)]"
+                  >El nombre del cliente es obligatorio.</span
+                >
+              }
+            </div>
+            <div class="flex flex-col gap-0.5">
+              <label
+                class="text-[10px] font-semibold text-[var(--terminal-color-text-muted,#64748b)] uppercase tracking-wider"
+                >Teléfono</label
+              >
+              <input
+                type="text"
+                [value]="store.deliveryPhone()"
+                (input)="store.deliveryPhone.set($any($event.target).value)"
+                placeholder="Ej: 300 123 4567"
+                class="h-11 px-3 bg-[var(--terminal-color-surface-soft,#edf1f5)] border border-[var(--terminal-color-border,#e5e9ef)] rounded-[8px] text-sm font-mono text-[var(--terminal-color-text-primary,#090d16)] focus:outline-none focus:border-[var(--terminal-color-primary-border,#7c3aed)] focus:bg-[var(--terminal-color-surface,#fff)]"
+              />
+            </div>
           </div>
+          <div class="grid grid-cols-[repeat(auto-fit,minmax(150px,1fr))] gap-1.5">
+            <div class="flex flex-col gap-0.5">
+              <label
+                class="text-[10px] font-semibold text-[var(--terminal-color-text-muted,#64748b)] uppercase tracking-wider"
+                >Dirección de entrega</label
+              >
+              <input
+                type="text"
+                [value]="store.deliveryAddress()"
+                (input)="store.deliveryAddress.set($any($event.target).value)"
+                placeholder="Ej: Calle 45 # 22-10"
+                class="h-11 px-3 bg-[var(--terminal-color-surface-soft,#edf1f5)] border border-[var(--terminal-color-border,#e5e9ef)] rounded-[8px] text-sm text-[var(--terminal-color-text-primary,#090d16)] focus:outline-none focus:border-[var(--terminal-color-primary-border,#7c3aed)] focus:bg-[var(--terminal-color-surface,#fff)]"
+              />
+            </div>
+            <div class="flex flex-col gap-0.5">
+              <label
+                class="text-[10px] font-semibold text-[var(--terminal-color-text-muted,#64748b)] uppercase tracking-wider"
+                >Tarifa Domicilio</label
+              >
+              <input
+                type="number"
+                min="0"
+                [value]="store.deliveryFee()"
+                (input)="onDeliveryFeeInput($any($event.target).value)"
+                placeholder="$5.000"
+                class="h-11 px-3 bg-[var(--terminal-color-surface-soft,#edf1f5)] border border-[var(--terminal-color-border,#e5e9ef)] rounded-[8px] text-sm font-mono font-semibold text-[var(--terminal-color-text-primary,#090d16)] focus:outline-none focus:border-[var(--terminal-color-primary-border,#7c3aed)] focus:bg-[var(--terminal-color-surface,#fff)]"
+              />
+            </div>
+          </div>
+        }
+      </div>
 
-          <!-- Detalle del pedido: encabezado + tabla de líneas, con scroll
+      <!-- Detalle del pedido: encabezado + tabla de líneas, con scroll
                propio -- tanto en la barra lateral de escritorio como en la
                hoja inferior de móvil, el contenedor que lo envuelve tiene
                alto acotado (lg:overflow-hidden / max-h-[88vh]), así que
                esta es la única pieza que scrollea; el encabezado de tabs/
                campos y el footer de totales/botones quedan fijos arriba y
                abajo. -->
-          <div class="flex-1 overflow-y-auto px-4 py-3 flex flex-col bg-[var(--terminal-color-surface,#fff)]">
-            <div class="flex items-center gap-2 flex-wrap pb-3 border-b border-[var(--terminal-color-border,#e5e9ef)]">
-              <span
-                class="px-2 py-0.5 text-[12px] font-medium text-[var(--terminal-color-text-secondary,#334155)] bg-[var(--terminal-color-surface-soft,#edf1f5)] border border-[var(--terminal-color-border,#e5e9ef)] rounded-[6px] whitespace-nowrap"
-                >Ítems: {{ store.cartView().length }}</span
-              >
-            </div>
+      <div
+        class="flex-1 overflow-y-auto px-4 py-3 flex flex-col bg-[var(--terminal-color-surface,#fff)]"
+      >
+        <div
+          class="flex items-center gap-2 flex-wrap pb-3 border-b border-[var(--terminal-color-border,#e5e9ef)]"
+        >
+          <span
+            class="px-2 py-0.5 text-[12px] font-medium text-[var(--terminal-color-text-secondary,#334155)] bg-[var(--terminal-color-surface-soft,#edf1f5)] border border-[var(--terminal-color-border,#e5e9ef)] rounded-[6px] whitespace-nowrap"
+            >Ítems: {{ store.cartView().length }}</span
+          >
+        </div>
 
-            <div class="flex flex-col divide-y" style="border-color:var(--terminal-color-border,#e5e9ef)">
-              @for (it of store.cartView(); track it.key) {
-                <!-- Rediseño (design/nueva-orden.html): una sola fila apilada
+        <div
+          class="flex flex-col divide-y"
+          style="border-color:var(--terminal-color-border,#e5e9ef)"
+        >
+          @for (it of store.cartView(); track it.key) {
+            <!-- Rediseño (design/nueva-orden.html): una sola fila apilada
                      para cualquier ancho -- ya no una tabla de 12 columnas
                      desde sm y una tarjeta aparte por debajo (el carrito
                      vive siempre en una columna angosta, sea la barra lateral
@@ -636,208 +708,257 @@ import { isProductSoldOut } from '../../../core/availability/availability.util';
                      elegidas se resumen en una sola línea muted junto al
                      nombre (cartLineDetail) en vez de la insignia de
                      presentación + app-cart-item-options en caja aparte. -->
-                @let parts = splitVariantLabel(it.name);
-                @let detail = cartLineDetail(it.options, parts.variant);
-                @let soldOut = rowSoldOut(it);
-                <div
-                  class="py-3 flex flex-col gap-2"
-                  [class]="soldOut ? '-mx-2 px-2' : it.promo ? '-mx-2 px-2' : ''"
-                  [style]="
-                    soldOut
-                      ? 'background:var(--terminal-color-error-soft,#fee2e2);border-left:2px solid var(--terminal-color-error,#e11d48)'
-                      : it.promo
-                        ? 'background:var(--terminal-color-warning-soft,#fef3e2);border-left:2px solid var(--terminal-color-warning,#b45309)'
-                        : ''
-                  "
-                >
-                  @if (soldOut) {
-                    <div class="flex items-center justify-between gap-2">
-                      <span class="text-[12px] font-semibold" style="color:var(--terminal-color-error,#e11d48)"
-                        >Agotado: {{ soldOut }}</span
-                      >
-                      <app-button variant="danger" size="sm" (clicked)="store.removeDraft(it.key)">Quitar</app-button>
-                    </div>
+            @let parts = splitVariantLabel(it.name);
+            @let detail = cartLineDetail(it.options, parts.variant);
+            @let soldOut = rowSoldOut(it);
+            <div
+              class="py-3 flex flex-col gap-2"
+              [class]="soldOut ? '-mx-2 px-2' : it.promo ? '-mx-2 px-2' : ''"
+              [style]="
+                soldOut
+                  ? 'background:var(--terminal-color-error-soft,#fee2e2);border-left:2px solid var(--terminal-color-error,#e11d48)'
+                  : it.promo
+                    ? 'background:var(--terminal-color-warning-soft,#fef3e2);border-left:2px solid var(--terminal-color-warning,#b45309)'
+                    : ''
+              "
+            >
+              @if (soldOut) {
+                <div class="flex items-center justify-between gap-2">
+                  <span
+                    class="text-[12px] font-semibold"
+                    style="color:var(--terminal-color-error,#e11d48)"
+                    >Agotado: {{ soldOut }}</span
+                  >
+                  <app-button variant="danger" size="sm" (clicked)="store.removeDraft(it.key)"
+                    >Quitar</app-button
+                  >
+                </div>
+              }
+              <div class="flex items-start justify-between gap-2">
+                <div class="min-w-0 flex-1">
+                  <span
+                    class="text-[14px] font-semibold text-[var(--terminal-color-text-primary,#090d16)] leading-tight"
+                    >{{ parts.product }}</span
+                  >
+                  @if (detail) {
+                    <span class="text-sm text-[var(--terminal-color-text-secondary,#334155)]">
+                      · {{ detail }}</span
+                    >
                   }
-                  <div class="flex items-start justify-between gap-2">
-                    <div class="min-w-0 flex-1">
-                      <span class="text-[14px] font-semibold text-[var(--terminal-color-text-primary,#090d16)] leading-tight">{{
-                        parts.product
-                      }}</span>
-                      @if (detail) {
-                        <span class="text-[13px] text-[var(--terminal-color-text-secondary,#334155)]"> · {{ detail }}</span>
-                      }
-                    </div>
-                    @if (it.promo; as promo) {
-                      <div class="shrink-0 flex flex-col items-end gap-1">
-                        <span
-                          class="text-[11px] font-bold px-2 py-1 rounded-[4px] leading-none border"
-                          style="background:var(--terminal-color-warning-soft,#fef3e2);color:var(--terminal-color-warning,#b45309);border-color:var(--terminal-color-warning,#b45309)"
-                          >{{ promo.badge }}</span
-                        >
-                        <b class="font-mono text-[16px] text-[var(--terminal-color-primary-text,#6d28d9)]">{{
-                          store.fmt(promo.discountedAmount)
-                        }}</b>
-                      </div>
-                    } @else {
-                      <b class="shrink-0 font-mono text-[16px] text-[var(--terminal-color-text-primary,#090d16)]">{{ store.fmt(it.subtotal) }}</b>
-                    }
+                </div>
+                @if (it.promo; as promo) {
+                  <div class="shrink-0 flex flex-col items-end gap-1">
+                    <span
+                      class="text-sm font-bold px-2 py-1 rounded-[4px] leading-none border"
+                      style="background:var(--terminal-color-warning-soft,#fef3e2);color:var(--terminal-color-warning,#b45309);border-color:var(--terminal-color-warning,#b45309)"
+                      >{{ promo.badge }}</span
+                    >
+                    <b
+                      class="font-mono text-[16px] text-[var(--terminal-color-primary-text,#6d28d9)]"
+                      >{{ store.fmt(promo.discountedAmount) }}</b
+                    >
                   </div>
+                } @else {
+                  <b
+                    class="shrink-0 font-mono text-[16px] text-[var(--terminal-color-text-primary,#090d16)]"
+                    >{{ store.fmt(it.subtotal) }}</b
+                  >
+                }
+              </div>
 
-                  @if (it.notes && editingNoteKey() !== it.key) {
-                    <!-- Nota ya guardada: caja resaltada con "Editar" -- tocarla reabre el textarea de abajo.
+              @if (it.notes && editingNoteKey() !== it.key) {
+                <!-- Nota ya guardada: caja resaltada con "Editar" -- tocarla reabre el textarea de abajo.
                          Ícono de nota (sticky_note_2), distinto del lápiz "edit" que usa el botón "Editar"
                          de abajo (reabre el modal completo) -- antes ambos usaban el mismo ícono y
                          confundían, a pesar de llevar textos distintos. -->
-                    <button
-                      type="button"
-                      (click)="openNoteEditor(it.key, it.notes)"
-                      class="flex items-center gap-2 w-full text-left px-3 py-2 rounded-[8px] border"
-                      style="background:var(--terminal-color-warning-soft,#fef3e2);border-color:var(--terminal-color-warning,#b45309)"
-                    >
-                      <app-mi-icon name="sticky_note_2" [size]="14" style="color:var(--terminal-color-warning,#b45309)" />
-                      <span class="flex-1 min-w-0 text-[13px] truncate" style="color:var(--terminal-color-text-primary,#090d16)">{{
-                        it.notes
-                      }}</span>
-                      <span class="shrink-0 text-[13px] font-semibold" style="color:var(--terminal-color-primary-text,#6d28d9)">Editar</span>
-                    </button>
-                  }
+                <button
+                  type="button"
+                  (click)="openNoteEditor(it.key, it.notes)"
+                  class="flex items-center gap-2 w-full text-left px-3 py-2 rounded-[8px] border"
+                  style="background:var(--terminal-color-warning-soft,#fef3e2);border-color:var(--terminal-color-warning,#b45309)"
+                >
+                  <app-mi-icon
+                    name="sticky_note_2"
+                    [size]="14"
+                    style="color:var(--terminal-color-warning,#b45309)"
+                  />
+                  <span
+                    class="flex-1 min-w-0 text-sm truncate"
+                    style="color:var(--terminal-color-text-primary,#090d16)"
+                    >{{ it.notes }}</span
+                  >
+                  <span
+                    class="shrink-0 text-sm font-semibold"
+                    style="color:var(--terminal-color-primary-text,#6d28d9)"
+                    >Editar</span
+                  >
+                </button>
+              }
 
-                  @if (editingNoteKey() === it.key) {
-                    <div
-                      class="flex flex-col gap-2 p-2 rounded-[8px] border"
-                      style="background:var(--terminal-color-surface-soft,#edf1f5);border-color:var(--terminal-color-border,#e5e9ef)"
-                    >
-                      <textarea
-                        rows="2"
-                        [value]="noteDraft()"
-                        (input)="noteDraft.set($any($event.target).value)"
-                        placeholder="Observación para preparación…"
-                        class="w-full text-[13px] rounded-[6px] border p-2 focus:outline-none"
-                        style="background:var(--terminal-color-surface,#fff);border-color:var(--terminal-color-border,#e5e9ef);color:var(--terminal-color-text-primary,#090d16)"
-                      ></textarea>
-                      <app-button variant="primary" size="sm" class="self-end" (clicked)="saveNote(it.key)">Listo</app-button>
-                    </div>
-                  }
+              @if (editingNoteKey() === it.key) {
+                <div
+                  class="flex flex-col gap-2 p-2 rounded-[8px] border"
+                  style="background:var(--terminal-color-surface-soft,#edf1f5);border-color:var(--terminal-color-border,#e5e9ef)"
+                >
+                  <textarea
+                    rows="2"
+                    [value]="noteDraft()"
+                    (input)="noteDraft.set($any($event.target).value)"
+                    placeholder="Observación para preparación…"
+                    class="w-full text-sm rounded-[6px] border p-2 focus:outline-none"
+                    style="background:var(--terminal-color-surface,#fff);border-color:var(--terminal-color-border,#e5e9ef);color:var(--terminal-color-text-primary,#090d16)"
+                  ></textarea>
+                  <app-button
+                    variant="primary"
+                    size="sm"
+                    class="self-end"
+                    (clicked)="saveNote(it.key)"
+                    >Listo</app-button
+                  >
+                </div>
+              }
 
-                  <div class="flex items-center justify-between gap-2">
-                    <!-- A pedido del usuario: sin botón de eliminar aparte --
+              <div class="flex items-center justify-between gap-2">
+                <!-- A pedido del usuario: sin botón de eliminar aparte --
                          al llegar a 1, "−" quita la línea (store.decDraft ya
                          filtra las líneas en 0, ver pos-terminal.store.ts) --
                          nunca se deshabilita, por eso no hay minusDisabled.
                          El título/aria-label del "−" lo dice explícito en ese
                          punto ("Eliminar ítem" en vez de "Quitar uno"). -->
-                    <app-quantity-stepper
-                      size="md"
-                      [value]="it.qty"
-                      [minusLabel]="it.qty === 1 ? 'Eliminar ítem' : 'Quitar uno'"
-                      plusLabel="Añadir uno"
-                      (decrement)="store.decDraft(it.key)"
-                      (increment)="store.incDraft(it.key)"
-                    />
-                    <div class="flex items-center gap-1.5">
-                      @if (it.kind === 'draft' && !it.comboId && !it.notes && editingNoteKey() !== it.key) {
-                        <app-button variant="secondary" size="sm" icon="sticky_note_2" (clicked)="openNoteEditor(it.key, it.notes)">Nota</app-button>
-                      }
-                      @if (it.kind === 'draft' && !it.comboId) {
-                        <app-button
-                          variant="primary"
-                          size="sm"
-                          icon="tune"
-                          ariaLabel="Editar sabor, opciones y toppings"
-                          (clicked)="store.openConfigForEdit(it.key)"
-                        >Editar</app-button>
-                      }
-                    </div>
-                  </div>
+                <app-quantity-stepper
+                  size="md"
+                  [value]="it.qty"
+                  [minusLabel]="it.qty === 1 ? 'Eliminar ítem' : 'Quitar uno'"
+                  plusLabel="Añadir uno"
+                  (decrement)="store.decDraft(it.key)"
+                  (increment)="store.incDraft(it.key)"
+                />
+                <div class="flex items-center gap-1.5">
+                  @if (
+                    it.kind === 'draft' && !it.comboId && !it.notes && editingNoteKey() !== it.key
+                  ) {
+                    <app-button
+                      variant="secondary"
+                      size="sm"
+                      icon="sticky_note_2"
+                      (clicked)="openNoteEditor(it.key, it.notes)"
+                      >Nota</app-button
+                    >
+                  }
+                  @if (it.kind === 'draft' && !it.comboId) {
+                    <app-button
+                      variant="primary"
+                      size="sm"
+                      icon="tune"
+                      ariaLabel="Editar sabor, opciones y toppings"
+                      (clicked)="store.openConfigForEdit(it.key)"
+                      >Editar</app-button
+                    >
+                  }
                 </div>
-              }
-            </div>
-            @if (store.cartEmpty()) {
-              <div class="text-center text-[var(--terminal-color-text-subtle,#94a3b8)] py-10 text-[13px]">
-                Agrega productos desde el catálogo.
               </div>
-            }
+            </div>
+          }
+        </div>
+        @if (store.cartEmpty()) {
+          <div class="text-center text-[var(--terminal-color-text-subtle,#94a3b8)] py-10 text-sm">
+            Agrega productos desde el catálogo.
           </div>
+        }
+      </div>
 
-          <div class="border-t border-[var(--terminal-color-border,#e5e9ef)] bg-[var(--terminal-color-surface,#fff)] shrink-0 flex flex-col">
-            <div class="p-3 bg-[var(--terminal-color-surface-soft,#edf1f5)] border-b border-[var(--terminal-color-border,#e5e9ef)] flex flex-col gap-1">
-              @let tot = store.totals();
-              @if (store.draftPreview(); as p) {
-                <!-- spec 073, FR-013/FR-014: el desglose (con descuento por
+      <div
+        class="border-t border-[var(--terminal-color-border,#e5e9ef)] bg-[var(--terminal-color-surface,#fff)] shrink-0 flex flex-col"
+      >
+        <div
+          class="p-3 bg-[var(--terminal-color-surface-soft,#edf1f5)] border-b border-[var(--terminal-color-border,#e5e9ef)] flex flex-col gap-1"
+        >
+          @let tot = store.totals();
+          @if (store.draftPreview(); as p) {
+            <!-- spec 073, FR-013/FR-014: el desglose (con descuento por
                      promoción) lo calcula el backend sobre el borrador. -->
-                <!-- spec 087, FR-016: los combos no pasan por el endpoint; se
+            <!-- spec 087, FR-016: los combos no pasan por el endpoint; se
                      suman a su precio de combo, sin descuento adicional. -->
-                <!-- spec 115, A-127: "Subtotal" se muestra ya neto (sin el
+            <!-- spec 115, A-127: "Subtotal" se muestra ya neto (sin el
                      descuento), para que coincida con el precio que cada línea
                      en promoción ya muestra tachado/con descuento (A-125) —
                      sin la fila "Descuento" (A-125), un Subtotal bruto se veía
                      inconsistente con las líneas y con el Total. -->
-                <app-bill-summary
-                  [subtotal]="+p.subtotal - +p.discount + store.combosSubtotal() + store.toppingsSubtotal()"
-                  [deliveryFee]="+p.delivery_fee"
-                  deliveryFeeLabel="Costo de domicilio"
-                  [showDeliveryIcon]="true"
-                  [total]="+p.total + store.combosSubtotal() + store.toppingsSubtotal()"
-                  totalLabel="TOTAL ORDEN"
-                  size="lg"
-                />
-              } @else {
-                <!-- FR-015: sin descuento verificado (cargando o sin conexión) —
+            <app-bill-summary
+              [subtotal]="
+                +p.subtotal - +p.discount + store.combosSubtotal() + store.toppingsSubtotal()
+              "
+              [deliveryFee]="+p.delivery_fee"
+              deliveryFeeLabel="Costo de domicilio"
+              [showDeliveryIcon]="true"
+              [total]="+p.total + store.combosSubtotal() + store.toppingsSubtotal()"
+              totalLabel="TOTAL ORDEN"
+              size="lg"
+            />
+          } @else {
+            <!-- FR-015: sin descuento verificado (cargando o sin conexión) —
                      subtotal sin descuento + aviso; NO bloquea confirmar. -->
-                <app-bill-summary
-                  [subtotal]="tot.subtotal"
-                  [deliveryFee]="store.orderTypeTab() === 'domicilios' ? tot.deliveryFee : 0"
-                  deliveryFeeLabel="Costo de domicilio"
-                  [showDeliveryIcon]="true"
-                  [total]="tot.total"
-                  totalLabel="TOTAL ORDEN"
-                  size="lg"
-                />
-                @if (store.draftPreviewError()) {
-                  <p class="text-[11px] text-[var(--terminal-color-warning,#b45309)]">El descuento se confirma al cobrar.</p>
-                } @else if (store.draftPreviewLoading()) {
-                  <p class="text-[11px] text-[var(--terminal-color-text-subtle,#94a3b8)]">Calculando el descuento…</p>
-                }
-              }
-            </div>
+            <app-bill-summary
+              [subtotal]="tot.subtotal"
+              [deliveryFee]="store.orderTypeTab() === 'domicilios' ? tot.deliveryFee : 0"
+              deliveryFeeLabel="Costo de domicilio"
+              [showDeliveryIcon]="true"
+              [total]="tot.total"
+              totalLabel="TOTAL ORDEN"
+              size="lg"
+            />
+            @if (store.draftPreviewError()) {
+              <p class="text-sm text-[var(--terminal-color-warning,#b45309)]">
+                El descuento se confirma al cobrar.
+              </p>
+            } @else if (store.draftPreviewLoading()) {
+              <p class="text-sm text-[var(--terminal-color-text-subtle,#94a3b8)]">
+                Calculando el descuento…
+              </p>
+            }
+          }
+        </div>
 
-            <div class="p-2 flex flex-col gap-1.5">
-              @if (store.affectedDraftMessage(); as soldOutMsg) {
-                <!-- Spec 148 (US2, T048, FR-024): mientras haya líneas agotadas, "Crear
+        <div class="p-2 flex flex-col gap-1.5">
+          @if (store.affectedDraftMessage(); as soldOutMsg) {
+            <!-- Spec 148 (US2, T048, FR-024): mientras haya líneas agotadas, "Crear
                      pedido" queda deshabilitado y este aviso explica cuáles y qué hacer. -->
-                <div
-                  role="alert"
-                  data-testid="sold-out-cart-alert"
-                  class="rounded-[6px] border border-[var(--terminal-color-error,#e11d48)] bg-[var(--terminal-color-error-soft,#fee2e2)] px-3 py-2 text-[12px]"
-                  style="color:var(--terminal-color-error,#e11d48)"
-                >
-                  {{ soldOutMsg }}
-                </div>
-              }
-              @if (totalChangeNotice(); as n) {
-                <!-- spec 089 (A-96, FR-028): el total del pedido cambió al pulsar "Crear pedido".
+            <div
+              role="alert"
+              data-testid="sold-out-cart-alert"
+              class="rounded-[6px] border border-[var(--terminal-color-error,#e11d48)] bg-[var(--terminal-color-error-soft,#fee2e2)] px-3 py-2 text-[12px]"
+              style="color:var(--terminal-color-error,#e11d48)"
+            >
+              {{ soldOutMsg }}
+            </div>
+          }
+          @if (totalChangeNotice(); as n) {
+            <!-- spec 089 (A-96, FR-028): el total del pedido cambió al pulsar "Crear pedido".
                      Aviso NO bloqueante, sin diálogo: no se creó; el siguiente clic lo crea por
                      el importe que se ve ahora. -->
-                <div
-                  data-testid="total-cambio-aviso"
-                  role="status"
-                  class="rounded-[6px] border border-[var(--terminal-color-warning,#b45309)] bg-[var(--terminal-color-warning-soft,#fef3e2)] px-3 py-2 text-[12px] text-[var(--terminal-color-text-primary,#78350f)]"
-                >
-                  El total cambió: ahora es {{ store.fmt(n.now) }} (antes {{ store.fmt(n.before) }}).
-                  Revisa el importe y vuelve a pulsar Crear pedido.
-                </div>
-              }
-              <app-button
-                variant="primary"
-                icon="credit_card"
-                [fullWidth]="true"
-                class="h-12"
-                [disabled]="orderDisabled()"
-                (clicked)="confirm()"
-              >{{ store.submitting() ? 'Guardando…' : 'Crear pedido' }}</app-button>
-              <app-button variant="secondary" size="sm" [fullWidth]="true" (clicked)="backToTerminal()">Regresar</app-button>
+            <div
+              data-testid="total-cambio-aviso"
+              role="status"
+              class="rounded-[6px] border border-[var(--terminal-color-warning,#b45309)] bg-[var(--terminal-color-warning-soft,#fef3e2)] px-3 py-2 text-[12px] text-[var(--terminal-color-text-primary,#78350f)]"
+            >
+              El total cambió: ahora es {{ store.fmt(n.now) }} (antes {{ store.fmt(n.before) }}).
+              Revisa el importe y vuelve a pulsar Crear pedido.
             </div>
-          </div>
+          }
+          <app-button
+            variant="primary"
+            icon="credit_card"
+            [fullWidth]="true"
+            class="h-12"
+            [disabled]="orderDisabled()"
+            (clicked)="confirm()"
+            >{{ store.submitting() ? 'Guardando…' : 'Crear pedido' }}</app-button
+          >
+          <app-button variant="secondary" size="sm" [fullWidth]="true" (clicked)="backToTerminal()"
+            >Regresar</app-button
+          >
+        </div>
+      </div>
     </ng-template>
 
     @if (store.configuringProduct()) {
@@ -1210,7 +1331,9 @@ export class ManualOrderPageComponent implements OnInit, AfterViewInit, OnDestro
     }
     const tableId = this.store.selectedTableId();
     if (tableId) {
-      await this.router.navigate(['/dashboard/mesas-sesiones', tableId], { queryParams: { pedido: id } });
+      await this.router.navigate(['/dashboard/mesas-sesiones', tableId], {
+        queryParams: { pedido: id },
+      });
     } else {
       await this.router.navigate(['/dashboard/mesas-sesiones', 'pedido', id]);
     }

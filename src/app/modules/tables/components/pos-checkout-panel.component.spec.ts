@@ -1,9 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
-import {
-  HttpTestingController,
-  provideHttpClientTesting,
-} from '@angular/common/http/testing';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { QueryClient, provideTanStackQuery } from '@tanstack/angular-query-experimental';
 import { environment } from '../../../../environments/environment';
 import { PosCheckoutPanelComponent } from './pos-checkout-panel.component';
@@ -16,7 +13,11 @@ import { ToastService } from '../../../shared/molecules/feedback/toast.service';
 import { ConfirmService } from '../../../shared/molecules/feedback/confirm.service';
 import { DiningOrder } from '../interfaces/dining.interface';
 import { CashShift } from '../../cash-register/interfaces/cash.interface';
-import { PaymentMethod, PaymentMethodCheckoutOption, Sale } from '../../sales/interfaces/sales.interface';
+import {
+  PaymentMethod,
+  PaymentMethodCheckoutOption,
+  Sale,
+} from '../../sales/interfaces/sales.interface';
 import { TenantInfoService } from '../../../core/tenant/tenant-info.service';
 import { PlanSummaryService } from '../../plan/services/plan-summary.service';
 
@@ -33,20 +34,46 @@ function manualOrder(): DiningOrder {
     dining_table_id: 't1',
     customer_name: null,
     created_at: '2026-08-20T10:00:00',
-    items: [{ id: 'i1', product_variant_id: 'v1', quantity: 1, unit_price: '10000', estado_cocina: 'pendiente' }],
+    items: [
+      {
+        id: 'i1',
+        product_variant_id: 'v1',
+        quantity: 1,
+        unit_price: '10000',
+        estado_cocina: 'pendiente',
+      },
+    ],
   } as DiningOrder;
 }
 
 const methods: PaymentMethod[] = [
-  { id: 'pm-cash', catalog_id: null, name: 'Efectivo', type: 'cash', is_cash: true, active: true, is_complete: true },
-  { id: 'pm-transfer', catalog_id: null, name: 'Datáfono', type: 'card', is_cash: false, active: true, is_complete: true },
+  {
+    id: 'pm-cash',
+    catalog_id: null,
+    name: 'Efectivo',
+    type: 'cash',
+    is_cash: true,
+    active: true,
+    is_complete: true,
+  },
+  {
+    id: 'pm-transfer',
+    catalog_id: null,
+    name: 'Datáfono',
+    type: 'card',
+    is_cash: false,
+    active: true,
+    is_complete: true,
+  },
 ];
 
 /** Spec 032: lo que ve el checkout es el listado ya filtrado y sin
  * `payment_info` — mismo `id`/`name`/`is_cash` que `methods`, forma reducida. */
-const checkoutOptions: PaymentMethodCheckoutOption[] = methods.map(
-  ({ id, name, is_cash }) => ({ id, name, is_cash }),
-);
+const checkoutOptions: PaymentMethodCheckoutOption[] = methods.map(({ id, name, is_cash }) => ({
+  id,
+  name,
+  is_cash,
+}));
 
 /** Feature 028, T024/T026/T032/T033/T035: panel de cobro editable de un
  *  pedido de mostrador (modo `terminal-pos`, canal `counter`/`waiter`). */
@@ -90,7 +117,15 @@ describe('PosCheckoutPanelComponent — modo terminal-pos', () => {
         provideHttpClient(),
         provideHttpClientTesting(),
         provideTanStackQuery(new QueryClient()),
-        { provide: PromotionService, useValue: { loadActive: () => {}, activePromotions: () => [], ready: () => false, now: () => new Date() } },
+        {
+          provide: PromotionService,
+          useValue: {
+            loadActive: () => {},
+            activePromotions: () => [],
+            ready: () => false,
+            now: () => new Date(),
+          },
+        },
       ],
     });
 
@@ -165,8 +200,8 @@ describe('PosCheckoutPanelComponent — modo terminal-pos', () => {
   });
 
   it('spec 058, FR-001/FR-002: el botón "editar" habilita el nombre de facturación, y vuelve a solo lectura al perder foco', async () => {
-    const editButton = Array.from(fixture.nativeElement.querySelectorAll('button')).find((b) =>
-      (b as HTMLButtonElement).getAttribute('aria-label') === 'Editar nombre de facturación',
+    const editButton = Array.from(fixture.nativeElement.querySelectorAll('button')).find(
+      (b) => (b as HTMLButtonElement).getAttribute('aria-label') === 'Editar nombre de facturación',
     ) as HTMLButtonElement;
     expect(editButton).toBeDefined();
 
@@ -186,8 +221,8 @@ describe('PosCheckoutPanelComponent — modo terminal-pos', () => {
   });
 
   it('spec 058, research.md Decisión 2: el modo edición del nombre de facturación se reinicia al cambiar de pedido seleccionado', async () => {
-    const editButton = Array.from(fixture.nativeElement.querySelectorAll('button')).find((b) =>
-      (b as HTMLButtonElement).getAttribute('aria-label') === 'Editar nombre de facturación',
+    const editButton = Array.from(fixture.nativeElement.querySelectorAll('button')).find(
+      (b) => (b as HTMLButtonElement).getAttribute('aria-label') === 'Editar nombre de facturación',
     ) as HTMLButtonElement;
     editButton.click();
     fixture.detectChanges();
@@ -230,8 +265,8 @@ describe('PosCheckoutPanelComponent — modo terminal-pos', () => {
     await choosePaymentMethod('pm-cash');
     await fill(numberInputs()[0], '10000');
 
-    const button = Array.from(fixture.nativeElement.querySelectorAll('button')).find((b) =>
-      (b as HTMLButtonElement).textContent?.trim() === 'Cobrar',
+    const button = Array.from(fixture.nativeElement.querySelectorAll('button')).find(
+      (b) => (b as HTMLButtonElement).textContent?.trim() === 'Cobrar',
     ) as HTMLButtonElement;
     expect(button.disabled).toBe(false);
 
@@ -245,7 +280,15 @@ describe('PosCheckoutPanelComponent — modo terminal-pos', () => {
     expect(req.request.body.version).toBe(1);
     expect(req.request.body.cash_shift_id).toBe('shift-1');
     expect(req.request.body.billing_customer_name).toBe('Consumidor Final');
-    req.flush({ id: 's1', total: '10000', customer_name: 'Consumidor Final', status: 'paid', sold_at: '2026-08-20T10:05:00', items: [], payments: [] } as unknown as Sale);
+    req.flush({
+      id: 's1',
+      total: '10000',
+      customer_name: 'Consumidor Final',
+      status: 'paid',
+      sold_at: '2026-08-20T10:05:00',
+      items: [],
+      payments: [],
+    } as unknown as Sale);
     await fixture.whenStable();
   });
 
@@ -283,7 +326,9 @@ describe('PosCheckoutPanelComponent — modo terminal-pos', () => {
 
   it('spec 046, FR-005/FR-006/SC-004: "Dividir la cuenta entre varias personas" ya no existe en el panel de mostrador', () => {
     // Sin sessionBill: rama "+ Crear pedido nuevo" / cobro editable sin cuenta todavía.
-    expect(fixture.nativeElement.textContent).not.toContain('Dividir la cuenta entre varias personas');
+    expect(fixture.nativeElement.textContent).not.toContain(
+      'Dividir la cuenta entre varias personas',
+    );
 
     // Con sessionBill: hoy ahí vivía el botón, junto a "Liberar Mesa"/"Imprimir Factura".
     store.sessionBill.set({
@@ -298,7 +343,9 @@ describe('PosCheckoutPanelComponent — modo terminal-pos', () => {
     });
     fixture.detectChanges();
 
-    expect(fixture.nativeElement.textContent).not.toContain('Dividir la cuenta entre varias personas');
+    expect(fixture.nativeElement.textContent).not.toContain(
+      'Dividir la cuenta entre varias personas',
+    );
   });
 
   it('spec 046, FR-001/SC-001: "Liberar Mesa" no se muestra mientras la mesa tiene un pago pendiente de confirmar', () => {
@@ -315,7 +362,10 @@ describe('PosCheckoutPanelComponent — modo terminal-pos', () => {
     // revisión no se renderiza aquí (solo se ve al entrar puntualmente a su
     // pestaña), pero "Liberar Mesa" igual se oculta por el mismo
     // `centralState() === 'validar-pago'`.
-    store.orders.set([manualOrder(), { ...manualOrder(), id: 'o2', channel: 'QR_MENU', status: 'pendiente' }]);
+    store.orders.set([
+      manualOrder(),
+      { ...manualOrder(), id: 'o2', channel: 'QR_MENU', status: 'pendiente' },
+    ]);
     fixture.detectChanges();
 
     const button = Array.from(fixture.nativeElement.querySelectorAll('button')).find((b) =>
@@ -332,7 +382,10 @@ describe('PosCheckoutPanelComponent — modo terminal-pos', () => {
       order_ids: ['o1'],
       split: [],
     });
-    store.orders.set([manualOrder(), { ...manualOrder(), id: 'o2', channel: 'QR_MENU', status: 'pendiente' }]);
+    store.orders.set([
+      manualOrder(),
+      { ...manualOrder(), id: 'o2', channel: 'QR_MENU', status: 'pendiente' },
+    ]);
     fixture.detectChanges();
     expect(
       Array.from(fixture.nativeElement.querySelectorAll('button')).find((b) =>
@@ -465,7 +518,12 @@ describe('PosCheckoutPanelComponent — modo terminal-pos', () => {
 
   /** Fija el preview directamente en la señal (sin pasar por HTTP) — para
    *  aserciones de render puro. */
-  function setPreview(subtotal: string, discount: string, total: string, deliveryFee = '0.00'): void {
+  function setPreview(
+    subtotal: string,
+    discount: string,
+    total: string,
+    deliveryFee = '0.00',
+  ): void {
     store.checkoutPreview.set({
       subtotal,
       discount,
@@ -553,7 +611,9 @@ describe('PosCheckoutPanelComponent — modo terminal-pos', () => {
     // Sin diálogo, sin cobro, con aviso no bloqueante dentro del panel.
     expect(confirm.state()).toBeNull();
     http.expectNone(`${API}/orders/o1/checkout-and-send`);
-    const aviso = fixture.nativeElement.querySelector('[data-testid="total-cambio-aviso"]') as HTMLElement;
+    const aviso = fixture.nativeElement.querySelector(
+      '[data-testid="total-cambio-aviso"]',
+    ) as HTMLElement;
     expect(aviso).toBeTruthy();
     expect(aviso.textContent).toContain('El total cambió');
     expect(aviso.textContent).toContain('vuelve a pulsar Cobrar');
@@ -619,7 +679,15 @@ describe('PosCheckoutPanelComponent — modo terminal-pos', () => {
     // test "checkout-and-send (T025)" existente.)
     const req = http.expectOne(`${API}/orders/o1/checkout-and-send`);
     expect(req.request.body.payments[0].amount).toBe(8000);
-    req.flush({ id: 's1', total: '8000', customer_name: 'Consumidor Final', status: 'paid', sold_at: '2026-08-20T10:05:00', items: [], payments: [] } as unknown as Sale);
+    req.flush({
+      id: 's1',
+      total: '8000',
+      customer_name: 'Consumidor Final',
+      status: 'paid',
+      sold_at: '2026-08-20T10:05:00',
+      items: [],
+      payments: [],
+    } as unknown as Sale);
     await new Promise((r) => setTimeout(r));
     await fixture.whenStable();
   });
@@ -684,7 +752,15 @@ describe('PosCheckoutPanelComponent — mesa ocupada sin pedido (spec 110)', () 
         provideHttpClient(),
         provideHttpClientTesting(),
         provideTanStackQuery(new QueryClient()),
-        { provide: PromotionService, useValue: { loadActive: () => {}, activePromotions: () => [], ready: () => false, now: () => new Date() } },
+        {
+          provide: PromotionService,
+          useValue: {
+            loadActive: () => {},
+            activePromotions: () => [],
+            ready: () => false,
+            now: () => new Date(),
+          },
+        },
       ],
     });
 
@@ -751,7 +827,10 @@ describe('PosCheckoutPanelComponent — mesa ocupada sin pedido (spec 110)', () 
     // importa aquí es que el botón sí exista y pida la liberación de la
     // sesión correcta, no repetir esa otra cobertura.
     const req = http.expectOne(`${API}/table-sessions/ts1/release`);
-    req.flush({ detail: { error: 'Quedan ítems sin terminar en cocina' } }, { status: 409, statusText: 'Conflict' });
+    req.flush(
+      { detail: { error: 'Quedan ítems sin terminar en cocina' } },
+      { status: 409, statusText: 'Conflict' },
+    );
     await fixture.whenStable();
   });
 
@@ -785,12 +864,20 @@ describe('PosCheckoutPanelComponent — pedido ya en cocina, cobro por sesión d
     return {
       id: 'o1',
       channel: 'POS',
-      status: 'entregada',
+      status: 'entregado',
       version: 1,
       dining_table_id: 't1',
       customer_name: null,
       created_at: '2026-08-21T10:00:00',
-      items: [{ id: 'i1', product_variant_id: 'v1', quantity: 1, unit_price: '10000', estado_cocina: estado }],
+      items: [
+        {
+          id: 'i1',
+          product_variant_id: 'v1',
+          quantity: 1,
+          unit_price: '10000',
+          estado_cocina: estado,
+        },
+      ],
     } as DiningOrder;
   }
 
@@ -799,7 +886,9 @@ describe('PosCheckoutPanelComponent — pedido ya en cocina, cobro por sesión d
     dining_table_id: 't1',
     total: '10000',
     order_ids: ['o1'],
-    split: [{ participant_id: null, display_label: null, subtotal: '10000', discount: '0', items: [] }],
+    split: [
+      { participant_id: null, display_label: null, subtotal: '10000', discount: '0', items: [] },
+    ],
   };
 
   beforeEach(() => {
@@ -811,7 +900,15 @@ describe('PosCheckoutPanelComponent — pedido ya en cocina, cobro por sesión d
         provideHttpClient(),
         provideHttpClientTesting(),
         provideTanStackQuery(new QueryClient()),
-        { provide: PromotionService, useValue: { loadActive: () => {}, activePromotions: () => [], ready: () => false, now: () => new Date() } },
+        {
+          provide: PromotionService,
+          useValue: {
+            loadActive: () => {},
+            activePromotions: () => [],
+            ready: () => false,
+            now: () => new Date(),
+          },
+        },
       ],
     });
 
@@ -911,16 +1008,23 @@ describe('PosCheckoutPanelComponent — pedido ya en cocina, cobro por sesión d
     confirm.respond(true);
     await Promise.resolve();
     const req = http.expectOne(`${API}/table-sessions/ts1/release`);
-    req.flush({ detail: { error: 'Quedan ítems sin terminar en cocina' } }, { status: 409, statusText: 'Conflict' });
+    req.flush(
+      { detail: { error: 'Quedan ítems sin terminar en cocina' } },
+      { status: 409, statusText: 'Conflict' },
+    );
     await fixture.whenStable();
 
-    expect(toast.toasts().some((t) => t.kind === 'error' && t.text.includes('Quedan ítems sin terminar'))).toBe(
-      true,
-    );
+    expect(
+      toast
+        .toasts()
+        .some((t) => t.kind === 'error' && t.text.includes('Quedan ítems sin terminar')),
+    ).toBe(true);
   });
 
   it('spec 046, FR-005/FR-006/SC-004: no ofrece "Dividir la cuenta entre varias personas" en el cobro por sesión de mesa', () => {
-    expect(fixture.nativeElement.textContent).not.toContain('Dividir la cuenta entre varias personas');
+    expect(fixture.nativeElement.textContent).not.toContain(
+      'Dividir la cuenta entre varias personas',
+    );
   });
 
   it('al cobrar, llama primero a ensureReadyToCharge (beforeCharge conectado) y luego cierra la sesión', async () => {
@@ -928,14 +1032,16 @@ describe('PosCheckoutPanelComponent — pedido ya en cocina, cobro por sesión d
 
     await choosePaymentMethod('pm-cash');
 
-    const input = fixture.nativeElement.querySelector('input[inputmode="decimal"]') as HTMLInputElement;
+    const input = fixture.nativeElement.querySelector(
+      'input[inputmode="decimal"]',
+    ) as HTMLInputElement;
     input.value = '10000';
     input.dispatchEvent(new Event('input'));
     await fixture.whenStable();
     fixture.detectChanges();
 
-    const button = Array.from(fixture.nativeElement.querySelectorAll('button')).find((b) =>
-      (b as HTMLButtonElement).textContent?.trim() === 'Cobrar',
+    const button = Array.from(fixture.nativeElement.querySelectorAll('button')).find(
+      (b) => (b as HTMLButtonElement).textContent?.trim() === 'Cobrar',
     ) as HTMLButtonElement;
     expect(button.disabled).toBe(false);
 
@@ -950,7 +1056,10 @@ describe('PosCheckoutPanelComponent — pedido ya en cocina, cobro por sesión d
     // que cobra con /charge, no con /close (que sí libera la mesa).
     const req = http.expectOne(`${API}/table-sessions/ts1/charge`);
     expect(req.request.body.cash_shift_id).toBe('shift-1');
-    req.flush({ detail: { error: 'Quedan ítems sin terminar en cocina' } }, { status: 409, statusText: 'Conflict' });
+    req.flush(
+      { detail: { error: 'Quedan ítems sin terminar en cocina' } },
+      { status: 409, statusText: 'Conflict' },
+    );
     await fixture.whenStable();
   });
 
@@ -958,14 +1067,16 @@ describe('PosCheckoutPanelComponent — pedido ya en cocina, cobro por sesión d
     vi.spyOn(store, 'ensureReadyToCharge').mockResolvedValue(false);
 
     await choosePaymentMethod('pm-cash');
-    const input = fixture.nativeElement.querySelector('input[inputmode="decimal"]') as HTMLInputElement;
+    const input = fixture.nativeElement.querySelector(
+      'input[inputmode="decimal"]',
+    ) as HTMLInputElement;
     input.value = '10000';
     input.dispatchEvent(new Event('input'));
     await fixture.whenStable();
     fixture.detectChanges();
 
-    const button = Array.from(fixture.nativeElement.querySelectorAll('button')).find((b) =>
-      (b as HTMLButtonElement).textContent?.trim() === 'Cobrar',
+    const button = Array.from(fixture.nativeElement.querySelectorAll('button')).find(
+      (b) => (b as HTMLButtonElement).textContent?.trim() === 'Cobrar',
     ) as HTMLButtonElement;
     button.click();
     await fixture.whenStable();
@@ -991,7 +1102,7 @@ describe('PosCheckoutPanelComponent — pedido ya en cocina, cobro por sesión d
     await fixture.whenStable();
   });
 
-  it('spec 029 hotfix #7: un pedido ya pagado (paid) pasa a solo lectura, sin dividir cuenta, método de pago ni "Rechazar pedido"', () => {
+  it('spec 029 hotfix #7: un pedido Pagado (paid) pasa a solo lectura, sin dividir cuenta, método de pago ni "Rechazar pedido"', () => {
     store.orders.set([{ ...abiertaOrder(), paid: true }]);
     fixture.detectChanges();
 
@@ -1010,7 +1121,7 @@ describe('PosCheckoutPanelComponent — pedido ya en cocina, cobro por sesión d
   // ── prefillPayment (spec 147 ciclo 2, a pedido del usuario) ──────────────
   it('un pedido QR todavía "pendiente" precarga "Cuenta de la mesa" con el método que el comensal eligió', async () => {
     // Segunda vuelta (a pedido del usuario): showSessionCharge() ya no espera
-    // a 'entregada' para un pedido QR -- se dispara desde que llega
+    // a 'entregado' para un pedido QR -- se dispara desde que llega
     // 'pendiente', así que la búsqueda del intento también arranca ahí, sin
     // esperar a que se entregue. Se selecciona un pedido con otro id (no
     // 'o1', ya elegido en el beforeEach) para que `selectedOrderId()` SÍ
@@ -1055,7 +1166,9 @@ describe('PosCheckoutPanelComponent — pedido ya en cocina, cobro por sesión d
     fixture.detectChanges();
 
     expect(activeMethodId()).toBe('pm-cash');
-    const amount = fixture.nativeElement.querySelector('input[inputmode="decimal"]') as HTMLInputElement;
+    const amount = fixture.nativeElement.querySelector(
+      'input[inputmode="decimal"]',
+    ) as HTMLInputElement;
     expect(amount.value).toBe('10.000');
 
     // Mismo "segundo round" de checkout-preview en vuelo que otros tests de
@@ -1090,7 +1203,15 @@ describe('PosCheckoutPanelComponent — pedido sin mesa (spec 059, Historia 3)',
       dining_table_id: null,
       customer_name: 'María G.',
       created_at: '2026-08-20T10:00:00',
-      items: [{ id: 'i1', product_variant_id: 'v1', quantity: 1, unit_price: '10000', estado_cocina: 'pendiente' }],
+      items: [
+        {
+          id: 'i1',
+          product_variant_id: 'v1',
+          quantity: 1,
+          unit_price: '10000',
+          estado_cocina: 'pendiente',
+        },
+      ],
     } as DiningOrder;
   }
 
@@ -1103,7 +1224,15 @@ describe('PosCheckoutPanelComponent — pedido sin mesa (spec 059, Historia 3)',
         provideHttpClient(),
         provideHttpClientTesting(),
         provideTanStackQuery(new QueryClient()),
-        { provide: PromotionService, useValue: { loadActive: () => {}, activePromotions: () => [], ready: () => false, now: () => new Date() } },
+        {
+          provide: PromotionService,
+          useValue: {
+            loadActive: () => {},
+            activePromotions: () => [],
+            ready: () => false,
+            now: () => new Date(),
+          },
+        },
         // Necesario para llegar hasta el final de checkoutAndSend():
         // receiptContext() lee TenantInfoService, que en la app real se
         // inicializa en el arranque (provideTenantInitializer()) — sin
@@ -1111,7 +1240,14 @@ describe('PosCheckoutPanelComponent — pedido sin mesa (spec 059, Historia 3)',
         // initialization" (gap de infraestructura de test preexistente, no
         // introducido por spec 059: ningún otro test de este archivo llega a
         // ejercitar receiptContext() con una aserción sobre store.error()).
-        { provide: TenantInfoService, useValue: { businessName: () => 'Heladería', logoUrl: () => null, receiptMessage: () => 'Gracias' } },
+        {
+          provide: TenantInfoService,
+          useValue: {
+            businessName: () => 'Heladería',
+            logoUrl: () => null,
+            receiptMessage: () => 'Gracias',
+          },
+        },
       ],
     });
 
@@ -1170,9 +1306,9 @@ describe('PosCheckoutPanelComponent — pedido sin mesa (spec 059, Historia 3)',
     fixture.detectChanges();
   }
 
-  it('muestra el panel de cobro editable ("Cobrar pedido"), no el de resumen de solo lectura ni el de sesión', () => {
+  it('muestra el panel de cobro editable ("Cuenta de la mesa"), no el de resumen de solo lectura ni el de sesión', () => {
     const text = fixture.nativeElement.textContent as string;
-    expect(text).toContain('Cobrar pedido');
+    expect(text).toContain('Cuenta de la mesa');
     expect(text).not.toContain('Cobrar y cerrar mesa');
   });
 
@@ -1294,7 +1430,9 @@ describe('PosCheckoutPanelComponent — pedido sin mesa (spec 059, Historia 3)',
       await fixture.whenStable();
 
       // `sendToKitchen()` (ya existente) se encadena después del cobro exitoso.
-      http.expectOne(`${API}/orders/o1/send-to-kitchen`).flush({ ...standaloneOrder(), kitchen_status: 'SIN_PREPARAR' });
+      http
+        .expectOne(`${API}/orders/o1/send-to-kitchen`)
+        .flush({ ...standaloneOrder(), kitchen_status: 'SIN_PREPARAR' });
       await new Promise((r) => setTimeout(r));
       await fixture.whenStable();
 

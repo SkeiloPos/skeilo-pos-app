@@ -3,7 +3,10 @@ import { FormsModule } from '@angular/forms';
 import { Category } from '../interfaces/category.interface';
 import { CategoryService } from '../services/category.service';
 import { CategoryFormComponent } from '../components/category-form.component';
-import { DataTableComponent, DataTablePageEvent } from '../../../shared/organisms/data-table/data-table.component';
+import {
+  DataTableComponent,
+  DataTablePageEvent,
+} from '../../../shared/organisms/data-table/data-table.component';
 import { IconMiComponent } from '../../../shared/atoms/icon-mi/icon-mi.component';
 import { ToastService } from '../../../shared/molecules/feedback/toast.service';
 import { ButtonComponent } from '../../../shared/atoms/button/button.component';
@@ -40,7 +43,9 @@ const STATUS_FILTER_OPTIONS: SelectOption[] = [
           <h1 class="text-2xl font-bold text-gray-900">Categorías</h1>
           <p class="text-gray-500 text-sm mt-1">Gestiona las categorías del menú</p>
         </div>
-        <app-button variant="primary" icon="add" (clicked)="openCreate()">Nueva Categoría</app-button>
+        <app-button variant="primary" icon="add" (clicked)="openCreate()"
+          >Nueva Categoría</app-button
+        >
       </div>
 
       <!-- Filters -->
@@ -76,32 +81,72 @@ const STATUS_FILTER_OPTIONS: SelectOption[] = [
         [first]="(categoryService.page() - 1) * categoryService.size()"
         (load)="onPageEvent($event)"
         emptyIcon="category"
-        [emptyTitle]="searchSignal() || statusFilterValue !== 'all' ? 'No hay categorías que coincidan' : 'Aún no hay categorías'"
-        [emptySubtitle]="searchSignal() || statusFilterValue !== 'all' ? 'Intenta cambiar los filtros' : 'Crea la primera categoría para comenzar'"
+        [emptyTitle]="
+          searchSignal() || statusFilterValue !== 'all'
+            ? 'No hay categorías que coincidan'
+            : 'Aún no hay categorías'
+        "
+        [emptySubtitle]="
+          searchSignal() || statusFilterValue !== 'all'
+            ? 'Intenta cambiar los filtros'
+            : 'Crea la primera categoría para comenzar'
+        "
       >
         @if (!(searchSignal() || statusFilterValue !== 'all')) {
-          <app-button emptyAction variant="primary" class="mt-4" (clicked)="openCreate()">Crear categoría</app-button>
+          <app-button emptyAction variant="primary" class="mt-4" (clicked)="openCreate()"
+            >Crear categoría</app-button
+          >
         }
         <ng-template #header>
           <tr class="border-b border-gray-100 bg-gray-50">
-            <th class="text-left text-xs font-semibold text-gray-500 uppercase tracking-wide px-5 py-3">Nombre</th>
-            <th class="text-left text-xs font-semibold text-gray-500 uppercase tracking-wide px-5 py-3 hidden md:table-cell">Descripción</th>
-            <th class="text-left text-xs font-semibold text-gray-500 uppercase tracking-wide px-5 py-3">Orden</th>
-            <th class="text-left text-xs font-semibold text-gray-500 uppercase tracking-wide px-5 py-3">Estado</th>
+            <th
+              class="text-left text-xs font-semibold text-gray-500 uppercase tracking-wide px-5 py-3"
+            >
+              Nombre
+            </th>
+            <th
+              class="text-left text-xs font-semibold text-gray-500 uppercase tracking-wide px-5 py-3 hidden md:table-cell"
+            >
+              Descripción
+            </th>
+            <th
+              class="text-left text-xs font-semibold text-gray-500 uppercase tracking-wide px-5 py-3"
+            >
+              Orden
+            </th>
+            <th
+              class="text-left text-xs font-semibold text-gray-500 uppercase tracking-wide px-5 py-3"
+            >
+              Estado
+            </th>
             <!-- spec 128 (Notas técnicas/UX): columna dedicada con toggle en línea, no un
                  ícono más dentro de Acciones. -->
-            <th class="text-left text-xs font-semibold text-gray-500 uppercase tracking-wide px-5 py-3">Menú QR</th>
-            <th class="text-right text-xs font-semibold text-gray-500 uppercase tracking-wide px-5 py-3">Acciones</th>
+            <th
+              class="text-left text-xs font-semibold text-gray-500 uppercase tracking-wide px-5 py-3"
+            >
+              Menú QR
+            </th>
+            <th
+              class="text-right text-xs font-semibold text-gray-500 uppercase tracking-wide px-5 py-3"
+            >
+              Acciones
+            </th>
           </tr>
         </ng-template>
         <ng-template #body let-cat>
           <tr [class.opacity-50]="!cat.active" class="hover:bg-gray-50 transition-colors">
             <td class="px-5 py-4">
               <div class="flex items-center gap-3">
-                <div class="w-9 h-9 rounded-lg bg-indigo-50 flex items-center justify-center shrink-0">
+                <div
+                  class="w-9 h-9 rounded-lg bg-indigo-50 flex items-center justify-center shrink-0"
+                >
                   <app-mi-icon name="category" [size]="18" class="text-indigo-600" />
                 </div>
-                <span class="text-sm font-medium" [class.text-gray-400]="!cat.active" [class.text-gray-900]="cat.active">
+                <span
+                  class="text-sm font-medium"
+                  [class.text-gray-400]="!cat.active"
+                  [class.text-gray-900]="cat.active"
+                >
                   {{ cat.name }}
                 </span>
               </div>
@@ -114,11 +159,15 @@ const STATUS_FILTER_OPTIONS: SelectOption[] = [
             </td>
             <td class="px-5 py-4">
               @if (cat.active) {
-                <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-700">
+                <span
+                  class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-700"
+                >
                   Activa
                 </span>
               } @else {
-                <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-gray-100 text-gray-500">
+                <span
+                  class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-gray-100 text-gray-500"
+                >
                   Inactiva
                 </span>
               }
@@ -133,16 +182,23 @@ const STATUS_FILTER_OPTIONS: SelectOption[] = [
                   [ngModel]="cat.visible_en_qr"
                   (ngModelChange)="onToggleQr(cat)"
                   [disabled]="!cat.active"
-                  [attr.title]="!cat.active
-                    ? 'Activa la categoría para controlar su visibilidad en QR'
-                    : (cat.visible_en_qr ? 'Ocultar del menú QR' : 'Mostrar en menú QR')"
+                  [attr.title]="
+                    !cat.active
+                      ? 'Activa la categoría para controlar su visibilidad en QR'
+                      : cat.visible_en_qr
+                        ? 'Ocultar del menú QR'
+                        : 'Mostrar en menú QR'
+                  "
                 />
-                <span class="text-xs font-medium" [class]="cat.visible_en_qr ? 'text-gray-700' : 'text-gray-500'">
+                <span
+                  class="text-xs font-medium"
+                  [class]="cat.visible_en_qr ? 'text-gray-700' : 'text-gray-500'"
+                >
                   {{ cat.visible_en_qr ? 'Visible' : 'Oculta en QR' }}
                 </span>
               </div>
               @if (!cat.active) {
-                <p class="text-[11px] text-gray-400 mt-1">
+                <p class="text-sm text-gray-400 mt-1">
                   Activa la categoría para controlar su visibilidad en QR
                 </p>
               }

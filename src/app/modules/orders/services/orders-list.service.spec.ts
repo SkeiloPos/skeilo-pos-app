@@ -25,7 +25,10 @@ function order(partial: Partial<DiningOrder> = {}): DiningOrder {
   } as DiningOrder;
 }
 
-function page(items: DiningOrder[], over: Partial<{ total: number; page: number; size: number; pages: number }> = {}) {
+function page(
+  items: DiningOrder[],
+  over: Partial<{ total: number; page: number; size: number; pages: number }> = {},
+) {
   return { items, total: items.length, page: 1, size: 20, pages: 1, ...over };
 }
 
@@ -94,10 +97,10 @@ describe('OrdersListService', () => {
     http.expectOne((r) => r.url === base).flush(page([], { page: 3 }));
     await tick();
 
-    service.setStatus('entregada');
+    service.setStatus('entregado');
     await tick();
     let req = http.expectOne((r) => r.url === base);
-    expect(req.request.params.get('status')).toBe('entregada');
+    expect(req.request.params.get('status')).toBe('entregado');
     expect(req.request.params.get('page')).toBe('1');
     req.flush(page([]));
     await tick();
@@ -106,7 +109,7 @@ describe('OrdersListService', () => {
     await tick();
     req = http.expectOne((r) => r.url === base);
     expect(req.request.params.get('order_type')).toBe('TAKEAWAY');
-    expect(req.request.params.get('status')).toBe('entregada');
+    expect(req.request.params.get('status')).toBe('entregado');
     expect(req.request.params.get('page')).toBe('1');
     req.flush(page([]));
     await tick();

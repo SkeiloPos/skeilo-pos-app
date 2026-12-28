@@ -1,10 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { vi } from 'vitest';
 import { provideHttpClient } from '@angular/common/http';
-import {
-  HttpTestingController,
-  provideHttpClientTesting,
-} from '@angular/common/http/testing';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { QueryClient, provideTanStackQuery } from '@tanstack/angular-query-experimental';
 import { environment } from '../../../../environments/environment';
 import { PosOrderPanelComponent } from './pos-order-panel.component';
@@ -30,11 +27,19 @@ function orderConItemListo(paid: boolean): DiningOrder {
     customer_name: null,
     created_at: '2026-08-21T10:00:00',
     paid,
-    items: [{ id: 'i1', product_variant_id: 'v1', quantity: 1, unit_price: '10000', estado_cocina: 'pendiente' }],
+    items: [
+      {
+        id: 'i1',
+        product_variant_id: 'v1',
+        quantity: 1,
+        unit_price: '10000',
+        estado_cocina: 'pendiente',
+      },
+    ],
   } as DiningOrder;
 }
 
-/** Spec 029, Historia 1 (FR-007): un pedido ya pagado no se puede anular —
+/** Spec 029, Historia 1 (FR-007): un pedido Pagado no se puede anular —
  *  el botón "Anular" deja de mostrarse en el panel de pedido. */
 describe('PosOrderPanelComponent — anulación bloqueada tras pago', () => {
   let fixture: ComponentFixture<PosOrderPanelComponent>;
@@ -50,7 +55,15 @@ describe('PosOrderPanelComponent — anulación bloqueada tras pago', () => {
         provideHttpClient(),
         provideHttpClientTesting(),
         provideTanStackQuery(new QueryClient()),
-        { provide: PromotionService, useValue: { loadActive: () => {}, activePromotions: () => [], ready: () => false, now: () => new Date() } },
+        {
+          provide: PromotionService,
+          useValue: {
+            loadActive: () => {},
+            activePromotions: () => [],
+            ready: () => false,
+            now: () => new Date(),
+          },
+        },
       ],
     });
 
@@ -62,8 +75,8 @@ describe('PosOrderPanelComponent — anulación bloqueada tras pago', () => {
   afterEach(() => http.verify());
 
   const anularButton = (): HTMLButtonElement | undefined =>
-    Array.from(fixture.nativeElement.querySelectorAll('button')).find((b) =>
-      (b as HTMLButtonElement).textContent?.trim() === 'Anular',
+    Array.from(fixture.nativeElement.querySelectorAll('button')).find(
+      (b) => (b as HTMLButtonElement).textContent?.trim() === 'Anular',
     ) as HTMLButtonElement | undefined;
 
   it('no muestra "Anular" cuando el pedido seleccionado ya está pagado', () => {
@@ -113,7 +126,15 @@ describe('PosOrderPanelComponent — sin descuento manual', () => {
         provideHttpClient(),
         provideHttpClientTesting(),
         provideTanStackQuery(new QueryClient()),
-        { provide: PromotionService, useValue: { loadActive: () => {}, activePromotions: () => [], ready: () => false, now: () => new Date() } },
+        {
+          provide: PromotionService,
+          useValue: {
+            loadActive: () => {},
+            activePromotions: () => [],
+            ready: () => false,
+            now: () => new Date(),
+          },
+        },
       ],
     });
 
@@ -158,7 +179,15 @@ describe('PosOrderPanelComponent — sin resumen de totales (spec 049)', () => {
         provideHttpClient(),
         provideHttpClientTesting(),
         provideTanStackQuery(new QueryClient()),
-        { provide: PromotionService, useValue: { loadActive: () => {}, activePromotions: () => [], ready: () => false, now: () => new Date() } },
+        {
+          provide: PromotionService,
+          useValue: {
+            loadActive: () => {},
+            activePromotions: () => [],
+            ready: () => false,
+            now: () => new Date(),
+          },
+        },
       ],
     });
 
@@ -185,7 +214,18 @@ describe('PosOrderPanelComponent — sin resumen de totales (spec 049)', () => {
     // es true y el botón no se muestra (comportamiento ya existente, sin
     // relación con esta spec) — se necesita un ítem 'pendiente' para verlo.
     store.orders.set([
-      { ...orderConItemListo(false), items: [{ id: 'i1', product_variant_id: 'v1', quantity: 1, unit_price: '10000', estado_cocina: 'pendiente' }] },
+      {
+        ...orderConItemListo(false),
+        items: [
+          {
+            id: 'i1',
+            product_variant_id: 'v1',
+            quantity: 1,
+            unit_price: '10000',
+            estado_cocina: 'pendiente',
+          },
+        ],
+      },
     ]);
     fixture.detectChanges();
 
@@ -212,7 +252,15 @@ describe('PosOrderPanelComponent — adicionales por línea (spec 089)', () => {
         provideHttpClient(),
         provideHttpClientTesting(),
         provideTanStackQuery(new QueryClient()),
-        { provide: PromotionService, useValue: { loadActive: () => {}, activePromotions: () => [], ready: () => false, now: () => new Date() } },
+        {
+          provide: PromotionService,
+          useValue: {
+            loadActive: () => {},
+            activePromotions: () => [],
+            ready: () => false,
+            now: () => new Date(),
+          },
+        },
       ],
     });
     fixture = TestBed.createComponent(PosOrderPanelComponent);
@@ -227,7 +275,14 @@ describe('PosOrderPanelComponent — adicionales por línea (spec 089)', () => {
       {
         ...orderConItemListo(false),
         items: [
-          { id: 'i1', product_variant_id: 'v1', quantity: 2, unit_price: '15000', estado_cocina: 'pendiente', ...extra },
+          {
+            id: 'i1',
+            product_variant_id: 'v1',
+            quantity: 2,
+            unit_price: '15000',
+            estado_cocina: 'pendiente',
+            ...extra,
+          },
         ],
       } as DiningOrder,
     ]);
@@ -254,8 +309,10 @@ describe('PosOrderPanelComponent — adicionales por línea (spec 089)', () => {
 
   it('con promoción, el importe descontado y el tachado conservan el adicional', () => {
     conItem({
-      addons_total: '3000', line_total: '33000',
-      discounted_unit_price: '12000.00', discounted_line_total: '27000.00',
+      addons_total: '3000',
+      line_total: '33000',
+      discounted_unit_price: '12000.00',
+      discounted_line_total: '27000.00',
     });
 
     const row = store.cartView()[0];
@@ -267,8 +324,10 @@ describe('PosOrderPanelComponent — adicionales por línea (spec 089)', () => {
 
   it('A-129: la insignia de promoción usa el mismo formato del modal (condición sola, sin "Promoción" ni "Ahorras")', () => {
     conItem({
-      addons_total: '3000', line_total: '33000',
-      discounted_unit_price: '12000.00', discounted_line_total: '27000.00',
+      addons_total: '3000',
+      line_total: '33000',
+      discounted_unit_price: '12000.00',
+      discounted_line_total: '27000.00',
     });
     // `promo.badge` sale de `discountInfo()` como "-N%" para este camino (sin catalogPromo) --
     // se verifica el texto exacto que arma el store, no uno inventado en el test.
@@ -282,10 +341,19 @@ describe('PosOrderPanelComponent — adicionales por línea (spec 089)', () => {
   });
 
   it('A-133 (revierte A-130): con promoción, "{{ qty }} × ..." ya no se muestra en absoluto — con cantidades que no completan un paquete exacto, un promedio por unidad no representa ningún precio real', () => {
-    conItem({ unit_price: '8000', discounted_unit_price: '7500.00', discounted_line_total: '15000.00' });
+    conItem({
+      unit_price: '8000',
+      discounted_unit_price: '7500.00',
+      discounted_line_total: '15000.00',
+    });
 
     const row = store.cartView()[0];
-    expect(row.promo).toEqual({ badge: '-6%', originalAmount: 16000, discountedAmount: 15000, savings: 1000 });
+    expect(row.promo).toEqual({
+      badge: '-6%',
+      originalAmount: 16000,
+      discountedAmount: 15000,
+      savings: 1000,
+    });
 
     const texto = (fixture.nativeElement as HTMLElement).textContent ?? '';
     // "$ 7.500 c/u" (itemUnitPrice, ya descontado) sigue mostrándose -- lo único que se quita es
@@ -319,16 +387,34 @@ describe('PosOrderPanelComponent — adicionales por línea (spec 089)', () => {
     const menuService = TestBed.inject(MenuService);
     menuService.categories.set([
       {
-        id: 'c1', name: 'Helados', products: [{
-          id: 'p1', name: 'Ojo de Diablo', description: null, image_url: null, available: true,
-          option_groups: [],
-          variants: [{
-            id: 'v1', name: '8 onz', price: 8000, option_groups: [], available: true,
-            promotion: {
-              min_qty: 2, short_condition: '2 x $15.000', type: 'package_price', value: 15000, unit_equivalent: 7500,
-            } as never,
-          }],
-        }],
+        id: 'c1',
+        name: 'Helados',
+        products: [
+          {
+            id: 'p1',
+            name: 'Ojo de Diablo',
+            description: null,
+            image_url: null,
+            available: true,
+            option_groups: [],
+            variants: [
+              {
+                id: 'v1',
+                name: '8 onz',
+                price: 8000,
+                option_groups: [],
+                available: true,
+                promotion: {
+                  min_qty: 2,
+                  short_condition: '2 x $15.000',
+                  type: 'package_price',
+                  value: 15000,
+                  unit_equivalent: 7500,
+                } as never,
+              },
+            ],
+          },
+        ],
       },
     ]);
 
@@ -349,10 +435,23 @@ describe('PosOrderPanelComponent — adicionales por línea (spec 089)', () => {
   it('A-128: un ítem "Pendiente" sin promoción vigente en el catálogo no muestra ninguna insignia', () => {
     const menuService = TestBed.inject(MenuService);
     menuService.categories.set([
-      { id: 'c1', name: 'Helados', products: [{
-        id: 'p1', name: 'Ojo de Diablo', description: null, image_url: null, available: true,
-        option_groups: [], variants: [{ id: 'v1', name: '8 onz', price: 8000, option_groups: [], available: true }],
-      }] },
+      {
+        id: 'c1',
+        name: 'Helados',
+        products: [
+          {
+            id: 'p1',
+            name: 'Ojo de Diablo',
+            description: null,
+            image_url: null,
+            available: true,
+            option_groups: [],
+            variants: [
+              { id: 'v1', name: '8 onz', price: 8000, option_groups: [], available: true },
+            ],
+          },
+        ],
+      },
     ]);
 
     conItem({ unit_price: '8000', quantity: 2 });
@@ -381,7 +480,15 @@ describe('PosOrderPanelComponent — reparto de alto: lista de productos sin scr
         provideHttpClient(),
         provideHttpClientTesting(),
         provideTanStackQuery(new QueryClient()),
-        { provide: PromotionService, useValue: { loadActive: () => {}, activePromotions: () => [], ready: () => false, now: () => new Date() } },
+        {
+          provide: PromotionService,
+          useValue: {
+            loadActive: () => {},
+            activePromotions: () => [],
+            ready: () => false,
+            now: () => new Date(),
+          },
+        },
       ],
     });
     fixture = TestBed.createComponent(PosOrderPanelComponent);
@@ -430,9 +537,9 @@ describe('PosOrderPanelComponent — reparto de alto: lista de productos sin scr
     // cabecera (a la derecha de "Mesa N", junto a las pestañas/insignias) --
     // en ambos casos su contenedor es shrink-0 y ajeno al scroll de la lista.
     seleccionarPedido(6);
-    const entregar = (Array.from(fixture.nativeElement.querySelectorAll('button')) as HTMLButtonElement[]).find(
-      (b) => b.textContent?.includes('Entregar'),
-    );
+    const entregar = (
+      Array.from(fixture.nativeElement.querySelectorAll('button')) as HTMLButtonElement[]
+    ).find((b) => b.textContent?.includes('Entregar'));
     expect(entregar).toBeTruthy();
     // `.closest` (no `.parentElement`): app-button agrega una capa de DOM
     // propia entre el <button> y el contenedor shrink-0 que lo envuelve.
@@ -484,7 +591,15 @@ describe('PosOrderPanelComponent — catálogo embebido (spec 036, Historia 2)',
         provideHttpClient(),
         provideHttpClientTesting(),
         provideTanStackQuery(new QueryClient()),
-        { provide: PromotionService, useValue: { loadActive: () => {}, activePromotions: () => [], ready: () => false, now: () => new Date() } },
+        {
+          provide: PromotionService,
+          useValue: {
+            loadActive: () => {},
+            activePromotions: () => [],
+            ready: () => false,
+            now: () => new Date(),
+          },
+        },
       ],
     });
 
@@ -507,7 +622,7 @@ describe('PosOrderPanelComponent — catálogo embebido (spec 036, Historia 2)',
     ) as HTMLButtonElement | undefined;
 
   it('pulsar "+ Agregar producto" embebe el catálogo en el mismo panel, sin overlay de pantalla completa', () => {
-    findButton('＋ Agregar producto')!.click();
+    findButton('Agregar producto')!.click();
     fixture.detectChanges();
 
     expect(store.catalogOpen()).toBe(true);
@@ -517,7 +632,7 @@ describe('PosOrderPanelComponent — catálogo embebido (spec 036, Historia 2)',
   });
 
   it('seleccionar un producto desde el catálogo regresa a la lista de ítems, ahora con el producto agregado', () => {
-    findButton('＋ Agregar producto')!.click();
+    findButton('Agregar producto')!.click();
     fixture.detectChanges();
     expect(store.catalogOpen()).toBe(true);
 
@@ -539,7 +654,7 @@ describe('PosOrderPanelComponent — catálogo embebido (spec 036, Historia 2)',
   });
 
   it('[T010] spec 113 (FR-007): agregar un producto con presentación a una orden ya creada muestra el pill de presentación de inmediato, sin esperar a guardar', () => {
-    findButton('＋ Agregar producto')!.click();
+    findButton('Agregar producto')!.click();
     fixture.detectChanges();
 
     store.addDraftFromSelection({
@@ -561,7 +676,9 @@ describe('PosOrderPanelComponent — catálogo embebido (spec 036, Historia 2)',
     const text = (fixture.nativeElement as HTMLElement).textContent ?? '';
     expect(text).toContain('Ojo de Diablo');
     const pill = Array.from(fixture.nativeElement.querySelectorAll('span')).find(
-      (el) => (el as HTMLElement).className.includes('rounded-full') && (el as HTMLElement).textContent?.trim() === '12 oz',
+      (el) =>
+        (el as HTMLElement).className.includes('rounded-full') &&
+        (el as HTMLElement).textContent?.trim() === '12 oz',
     );
     expect(pill).toBeTruthy();
   });
@@ -576,11 +693,11 @@ describe('PosOrderPanelComponent — catálogo embebido (spec 036, Historia 2)',
     });
     fixture.detectChanges();
 
-    findButton('＋ Agregar producto')!.click();
+    findButton('Agregar producto')!.click();
     fixture.detectChanges();
     expect(store.catalogOpen()).toBe(true);
 
-    findButton('Volver a la lista')!.click();
+    findButton('Volver')!.click();
     fixture.detectChanges();
 
     expect(store.catalogOpen()).toBe(false);
@@ -604,13 +721,21 @@ describe('PosOrderPanelComponent — sin catálogo para una orden QR de solo lec
     return {
       id: 'o1',
       channel: 'QR_MENU',
-      status: 'entregada',
+      status: 'entregado',
       version: 1,
       dining_table_id: 't1',
       customer_name: 'Ana',
       created_at: '2026-08-21T10:00:00',
       paid: true,
-      items: [{ id: 'i1', product_variant_id: 'v1', quantity: 1, unit_price: '10000', estado_cocina: 'pendiente' }],
+      items: [
+        {
+          id: 'i1',
+          product_variant_id: 'v1',
+          quantity: 1,
+          unit_price: '10000',
+          estado_cocina: 'pendiente',
+        },
+      ],
     } as DiningOrder;
   }
 
@@ -623,7 +748,15 @@ describe('PosOrderPanelComponent — sin catálogo para una orden QR de solo lec
         provideHttpClient(),
         provideHttpClientTesting(),
         provideTanStackQuery(new QueryClient()),
-        { provide: PromotionService, useValue: { loadActive: () => {}, activePromotions: () => [], ready: () => false, now: () => new Date() } },
+        {
+          provide: PromotionService,
+          useValue: {
+            loadActive: () => {},
+            activePromotions: () => [],
+            ready: () => false,
+            now: () => new Date(),
+          },
+        },
       ],
     });
 
@@ -640,12 +773,20 @@ describe('PosOrderPanelComponent — sin catálogo para una orden QR de solo lec
 
   it('no ofrece el botón "+ Agregar producto"', () => {
     const texto = (fixture.nativeElement as HTMLElement).textContent ?? '';
-    expect(texto).not.toContain('＋ Agregar producto');
+    expect(texto).not.toContain('Agregar producto');
   });
 });
 
 function table(partial: Partial<Table>): Table {
-  return { id: 't1', number: 1, name: null, qr_token: 'tok', active: true, status: 'ocupada', ...partial };
+  return {
+    id: 't1',
+    number: 1,
+    name: null,
+    qr_token: 'tok',
+    active: true,
+    status: 'ocupada',
+    ...partial,
+  };
 }
 
 function pendingOrder(id: string, tableId: string): DiningOrder {
@@ -680,7 +821,15 @@ describe('PosOrderPanelComponent — placeholder cuando no hay mesa seleccionada
         provideHttpClient(),
         provideHttpClientTesting(),
         provideTanStackQuery(new QueryClient()),
-        { provide: PromotionService, useValue: { loadActive: () => {}, activePromotions: () => [], ready: () => false, now: () => new Date() } },
+        {
+          provide: PromotionService,
+          useValue: {
+            loadActive: () => {},
+            activePromotions: () => [],
+            ready: () => false,
+            now: () => new Date(),
+          },
+        },
       ],
     });
 
@@ -750,7 +899,15 @@ describe('PosOrderPanelComponent — cabecera y pestañas (spec 049)', () => {
       table_order_number: Number(id.replace(/\D/g, '')) || null,
       created_at: '2026-08-21T08:10:00',
       paid: false,
-      items: [{ id: `${id}-i1`, product_variant_id: 'v1', quantity: 2, unit_price: '4000', estado_cocina: estado }],
+      items: [
+        {
+          id: `${id}-i1`,
+          product_variant_id: 'v1',
+          quantity: 2,
+          unit_price: '4000',
+          estado_cocina: estado,
+        },
+      ],
     } as DiningOrder;
   }
 
@@ -763,7 +920,15 @@ describe('PosOrderPanelComponent — cabecera y pestañas (spec 049)', () => {
         provideHttpClient(),
         provideHttpClientTesting(),
         provideTanStackQuery(new QueryClient()),
-        { provide: PromotionService, useValue: { loadActive: () => {}, activePromotions: () => [], ready: () => false, now: () => new Date() } },
+        {
+          provide: PromotionService,
+          useValue: {
+            loadActive: () => {},
+            activePromotions: () => [],
+            ready: () => false,
+            now: () => new Date(),
+          },
+        },
       ],
     });
 
@@ -777,11 +942,19 @@ describe('PosOrderPanelComponent — cabecera y pestañas (spec 049)', () => {
   afterEach(() => http.verify());
 
   const findButton = (text: string): HTMLButtonElement | undefined =>
-    Array.from(fixture.nativeElement.querySelectorAll('button')).find((b) =>
-      (b as HTMLButtonElement).textContent?.trim() === text,
+    Array.from(fixture.nativeElement.querySelectorAll('button')).find(
+      (b) => (b as HTMLButtonElement).textContent?.trim() === text,
     ) as HTMLButtonElement | undefined;
 
-  it('la cabecera muestra mesa, chip de estado y cliente como texto, sin ningún input editable', () => {
+  // `p-tab` (PrimeNG) renderiza su propio elemento con role="tab" -- ya no
+  // es un `<button>` como antes, así que las pestañas "Pedido N" se buscan
+  // por rol, no por tag.
+  const findTab = (text: string): HTMLElement | undefined =>
+    Array.from(fixture.nativeElement.querySelectorAll('[role="tab"]')).find((b) =>
+      (b as HTMLElement).textContent?.includes(text),
+    ) as HTMLElement | undefined;
+
+  it('la cabecera muestra mesa y cliente como texto, sin ningún input editable', () => {
     store.orders.set([ordenSimple('o1', 'pendiente')]);
     store.selectedTableId.set('t1');
     store.selectedOrderId.set('o1');
@@ -793,12 +966,21 @@ describe('PosOrderPanelComponent — cabecera y pestañas (spec 049)', () => {
 
     const el = fixture.nativeElement as HTMLElement;
     expect(el.textContent).toContain('Mesa 2');
-    // spec 146 (FR-002/FR-008, A-150): con una sola orden en contexto, el
-    // chip muestra el status crudo de esa orden ('pendiente'), no el badge
-    // sintético de ocupación de mesa ("En preparación"/"Ocupada").
-    expect(el.textContent).toContain('pendiente');
     expect(el.textContent).toContain('Deimer Hernandez');
     expect(el.querySelector('input[type="text"]')).toBeNull();
+  });
+
+  it('spec 146 (FR-002/FR-008, A-150), retirado a pedido del usuario: el chip de status/payment_status de la orden ya no vive en esta cabecera', () => {
+    store.orders.set([ordenSimple('o1', 'pendiente')]);
+    store.selectedTableId.set('t1');
+    store.selectedOrderId.set('o1');
+    fixture.detectChanges();
+
+    // Se mudó como lista explícita debajo de "Cuenta de la mesa"
+    // (pos-checkout-panel.component.ts) -- acá ya no debe quedar ningún
+    // `app-tag` con el status crudo de la orden.
+    const header = fixture.nativeElement.querySelector('.border-b.shrink-0') as HTMLElement;
+    expect(header.querySelector('app-tag')).toBeNull();
   });
 
   it('con dos pedidos activos aparecen "Pedido 1" y "Pedido 2", sin la opción "Todos los pedidos"', () => {
@@ -807,8 +989,8 @@ describe('PosOrderPanelComponent — cabecera y pestañas (spec 049)', () => {
     store.selectedOrderId.set('o1');
     fixture.detectChanges();
 
-    expect(findButton('Pedido 1')).toBeDefined();
-    expect(findButton('Pedido 2')).toBeDefined();
+    expect(findTab('Pedido 1')).toBeDefined();
+    expect(findTab('Pedido 2')).toBeDefined();
     expect(fixture.nativeElement.textContent).not.toContain('Todos los pedidos');
   });
 
@@ -818,7 +1000,7 @@ describe('PosOrderPanelComponent — cabecera y pestañas (spec 049)', () => {
     store.selectedOrderId.set('o1');
     fixture.detectChanges();
 
-    findButton('Pedido 2')!.click();
+    findTab('Pedido 2')!.click();
     fixture.detectChanges();
 
     expect(store.selectedOrderId()).toBe('o2');
@@ -856,21 +1038,26 @@ describe('PosOrderPanelComponent — selección de cobro por pedido (spec 156)',
   let tableService: TableService;
   let http: HttpTestingController;
 
-  function pedido(
-    id: string,
-    paymentStatus: 'PAID' | 'UNPAID',
-  ): DiningOrder {
+  function pedido(id: string, paymentStatus: 'PAID' | 'UNPAID'): DiningOrder {
     return {
       id,
       channel: 'POS',
-      status: 'entregada',
+      status: 'entregado',
       dining_table_id: 't1',
       customer_name: 'Deimer Hernandez',
       table_order_number: Number(id.replace(/\D/g, '')) || null,
       created_at: '2026-08-21T08:10:00',
       paid: paymentStatus === 'PAID',
       payment_status: paymentStatus,
-      items: [{ id: `${id}-i1`, product_variant_id: 'v1', quantity: 1, unit_price: '4000', estado_cocina: 'entregado' }],
+      items: [
+        {
+          id: `${id}-i1`,
+          product_variant_id: 'v1',
+          quantity: 1,
+          unit_price: '4000',
+          estado_cocina: 'entregado',
+        },
+      ],
     } as DiningOrder;
   }
 
@@ -883,7 +1070,15 @@ describe('PosOrderPanelComponent — selección de cobro por pedido (spec 156)',
         provideHttpClient(),
         provideHttpClientTesting(),
         provideTanStackQuery(new QueryClient()),
-        { provide: PromotionService, useValue: { loadActive: () => {}, activePromotions: () => [], ready: () => false, now: () => new Date() } },
+        {
+          provide: PromotionService,
+          useValue: {
+            loadActive: () => {},
+            activePromotions: () => [],
+            ready: () => false,
+            now: () => new Date(),
+          },
+        },
       ],
     });
 
@@ -918,11 +1113,13 @@ describe('PosOrderPanelComponent — selección de cobro por pedido (spec 156)',
     store.selectedOrderId.set('o1');
     fixture.detectChanges();
 
-    const findButton = (text: string): HTMLButtonElement | undefined =>
-      Array.from(fixture.nativeElement.querySelectorAll('button[role="tab"]')).find((b) =>
-        (b as HTMLButtonElement).textContent?.includes(text),
-      ) as HTMLButtonElement | undefined;
-    findButton('Pedido 2')!.click();
+    // `p-tab` (PrimeNG) renderiza su propio elemento con role="tab" -- ya no
+    // es un `<button>` como antes, así que se busca por rol, no por tag.
+    const findTab = (text: string): HTMLElement | undefined =>
+      Array.from(fixture.nativeElement.querySelectorAll('[role="tab"]')).find((b) =>
+        (b as HTMLElement).textContent?.includes(text),
+      ) as HTMLElement | undefined;
+    findTab('Pedido 2')!.click();
     fixture.detectChanges();
     // Spec 156 (refactor): loadSessionBill() ya no pide `/table-sessions`
     // sin filtro para resolver la sesión -- lee `activeSessionId()`, que estos
@@ -957,7 +1154,8 @@ describe('PosOrderPanelComponent — selección de cobro por pedido (spec 156)',
 
   it('cambiar de mesa sí resetea la selección a "todos" (bugfix spec 153/156)', () => {
     store.orders.set([
-      pedido('o1', 'UNPAID'), pedido('o2', 'UNPAID'),
+      pedido('o1', 'UNPAID'),
+      pedido('o2', 'UNPAID'),
       { ...pedido('o3', 'UNPAID'), dining_table_id: 't2' } as DiningOrder,
     ]);
     store.selectedTableId.set('t1');
@@ -970,7 +1168,10 @@ describe('PosOrderPanelComponent — selección de cobro por pedido (spec 156)',
     // fetch; no hay nada que flushear.
     expect(store.chargeOrderIdsParam()).toEqual(['o2']);
 
-    tableService.tables.set([table({ id: 't1', number: 2, status: 'ocupada' }), table({ id: 't2', number: 3, status: 'ocupada' })]);
+    tableService.tables.set([
+      table({ id: 't1', number: 2, status: 'ocupada' }),
+      table({ id: 't2', number: 3, status: 'ocupada' }),
+    ]);
     store.selectedTableId.set('t2');
     fixture.detectChanges();
 
@@ -1032,7 +1233,7 @@ describe('PosOrderPanelComponent — selección de cobro por pedido (spec 156)',
     expect(store.chargeOrderIdsParam()).toBeUndefined();
   });
 
-  it('elegir la pestaña de un pedido YA PAGADO no lo deja seleccionado para cobrar (bugfix)', () => {
+  it('elegir la pestaña de un pedido Pagado no lo deja seleccionado para cobrar (bugfix)', () => {
     // El cajero solo quiere VER el detalle de un pedido ya cobrado -- no
     // debería intentar cobrarlo de nuevo ni disparar un 409 del backend.
     store.orders.set([pedido('o1', 'PAID'), pedido('o2', 'UNPAID')]);
@@ -1040,32 +1241,43 @@ describe('PosOrderPanelComponent — selección de cobro por pedido (spec 156)',
     store.selectedOrderId.set('o2');
     fixture.detectChanges();
 
-    const findButton = (text: string): HTMLButtonElement | undefined =>
-      Array.from(fixture.nativeElement.querySelectorAll('button[role="tab"]')).find((b) =>
-        (b as HTMLButtonElement).textContent?.includes(text),
-      ) as HTMLButtonElement | undefined;
-    findButton('Pedido 1')!.click();
+    const findTab = (text: string): HTMLElement | undefined =>
+      Array.from(fixture.nativeElement.querySelectorAll('[role="tab"]')).find((b) =>
+        (b as HTMLElement).textContent?.includes(text),
+      ) as HTMLElement | undefined;
+    findTab('Pedido 1')!.click();
     fixture.detectChanges();
 
     expect(store.selectedOrderId()).toBe('o1');
     // Sin cambios en la selección de cobro -- sigue siendo "todos" (o2, el
-    // único pedido cobrable); nunca incluye o1 (ya pagado).
+    // único pedido cobrable); nunca incluye o1 (Pagado).
     expect(store.chargeOrderIdsParam() ?? []).not.toContain('o1');
   });
 
-  it('cada pestaña muestra su badge de estado de pago (US3, T023)', () => {
+  it('la pestaña ya no lleva su propio badge de estado de pago (a pedido del usuario, retira US3/T023)', () => {
     store.orders.set([pedido('o1', 'PAID'), pedido('o2', 'UNPAID')]);
     store.selectedTableId.set('t1');
     store.selectedOrderId.set('o1');
     fixture.detectChanges();
 
-    const text = fixture.nativeElement.textContent as string;
-    expect(text).toContain('PAGADO');
-    expect(text).toContain('NO PAGADO');
+    const tabs = Array.from(
+      fixture.nativeElement.querySelectorAll('[role="tab"]'),
+    ) as HTMLElement[];
+    expect(tabs.length).toBeGreaterThan(0);
+    // El chip de la pestaña solo muestra la etiqueta ("Pedido N"), sin el tag
+    // de "Pagado"/"No pagado" -- ese estado ahora vive como lista explícita
+    // debajo de "Cuenta de la mesa" (pos-checkout-panel.component.ts), no en un
+    // `app-tag` de esta pantalla.
+    for (const tab of tabs) {
+      expect(tab.querySelector('app-tag')).toBeNull();
+    }
   });
 });
 
-function standaloneOrder(orderType: 'TAKEAWAY' | 'DELIVERY', extra: Partial<DiningOrder> = {}): DiningOrder {
+function standaloneOrder(
+  orderType: 'TAKEAWAY' | 'DELIVERY',
+  extra: Partial<DiningOrder> = {},
+): DiningOrder {
   return {
     id: 'o1',
     channel: 'POS',
@@ -1076,7 +1288,15 @@ function standaloneOrder(orderType: 'TAKEAWAY' | 'DELIVERY', extra: Partial<Dini
     customer_name: 'María G.',
     created_at: '2026-08-21T10:00:00',
     paid: false,
-    items: [{ id: 'i1', product_variant_id: 'v1', quantity: 1, unit_price: '10000', estado_cocina: 'pendiente' }],
+    items: [
+      {
+        id: 'i1',
+        product_variant_id: 'v1',
+        quantity: 1,
+        unit_price: '10000',
+        estado_cocina: 'pendiente',
+      },
+    ],
     ...extra,
   } as DiningOrder;
 }
@@ -1098,7 +1318,15 @@ describe('PosOrderPanelComponent — pedido sin mesa (spec 059, Historia 3)', ()
         provideHttpClient(),
         provideHttpClientTesting(),
         provideTanStackQuery(new QueryClient()),
-        { provide: PromotionService, useValue: { loadActive: () => {}, activePromotions: () => [], ready: () => false, now: () => new Date() } },
+        {
+          provide: PromotionService,
+          useValue: {
+            loadActive: () => {},
+            activePromotions: () => [],
+            ready: () => false,
+            now: () => new Date(),
+          },
+        },
       ],
     });
 
@@ -1156,7 +1384,7 @@ describe('PosOrderPanelComponent — pedido sin mesa (spec 059, Historia 3)', ()
     store.selectedOrderId.set('o1');
     fixture.detectChanges();
 
-    expect((fixture.nativeElement.textContent as string)).not.toContain('📞');
+    expect(fixture.nativeElement.textContent as string).not.toContain('📞');
   });
 
   // ── spec 078 (US5): fila compacta del domicilio junto al estado ──────────
@@ -1167,7 +1395,8 @@ describe('PosOrderPanelComponent — pedido sin mesa (spec 059, Historia 3)', ()
   function seleccionarDomicilio(extra: Partial<DiningOrder> = {}): void {
     store.orders.set([
       standaloneOrder('DELIVERY', {
-        delivery_address: 'Carrera 45 # 10-20 apto 302, barrio Los Almendros, cerca al parque principal',
+        delivery_address:
+          'Carrera 45 # 10-20 apto 302, barrio Los Almendros, cerca al parque principal',
         delivery_phone: '3001234567',
         delivery_fee: 6000,
         ...extra,
@@ -1260,7 +1489,15 @@ describe('PosOrderPanelComponent — una sola card para adiciones sucesivas con 
         provideHttpClient(),
         provideHttpClientTesting(),
         provideTanStackQuery(new QueryClient()),
-        { provide: PromotionService, useValue: { loadActive: () => {}, activePromotions: () => [], ready: () => false, now: () => new Date() } },
+        {
+          provide: PromotionService,
+          useValue: {
+            loadActive: () => {},
+            activePromotions: () => [],
+            ready: () => false,
+            now: () => new Date(),
+          },
+        },
       ],
     });
     fixture = TestBed.createComponent(PosOrderPanelComponent);
@@ -1284,19 +1521,31 @@ describe('PosOrderPanelComponent — una sola card para adiciones sucesivas con 
       paid: false,
       items: [
         {
-          id: 'i1', product_variant_id: 'v1', quantity: 1, unit_price: '7000',
-          estado_cocina: 'entregado', discounted_unit_price: '6000', discounted_line_total: '6000',
+          id: 'i1',
+          product_variant_id: 'v1',
+          quantity: 1,
+          unit_price: '7000',
+          estado_cocina: 'entregado',
+          discounted_unit_price: '6000',
+          discounted_line_total: '6000',
         },
         {
-          id: 'i2', product_variant_id: 'v1', quantity: 1, unit_price: '7000',
-          estado_cocina: 'entregado', discounted_unit_price: '6000', discounted_line_total: '6000',
+          id: 'i2',
+          product_variant_id: 'v1',
+          quantity: 1,
+          unit_price: '7000',
+          estado_cocina: 'entregado',
+          discounted_unit_price: '6000',
+          discounted_line_total: '6000',
         },
       ] as DiningOrderItem[],
     } as DiningOrder;
   }
 
   const cardRows = (): HTMLElement[] =>
-    Array.from(fixture.nativeElement.querySelectorAll('.py-3.flex.items-start.gap-3')) as HTMLElement[];
+    Array.from(
+      fixture.nativeElement.querySelectorAll('.py-3.flex.items-start.gap-3'),
+    ) as HTMLElement[];
 
   it('renderiza una sola card (no dos) para las dos filas agrupadas', () => {
     store.orders.set([pedidoConDosAdicionesSucesivas()]);
@@ -1349,11 +1598,16 @@ describe('PosOrderPanelComponent — "Agregar adición" retirado del detalle (sp
       customer_name: null,
       created_at: '2026-08-21T10:00:00',
       paid: false,
-      items: [{
-        id: 'i1', product_variant_id: 'v1', quantity: 1, unit_price: '8000',
-        estado_cocina: 'pendiente',
-        options: [{ id: 'oio1', option_id: 'opt1', quantity: 3, name: 'Gomita' }],
-      }],
+      items: [
+        {
+          id: 'i1',
+          product_variant_id: 'v1',
+          quantity: 1,
+          unit_price: '8000',
+          estado_cocina: 'pendiente',
+          options: [{ id: 'oio1', option_id: 'opt1', quantity: 3, name: 'Gomita' }],
+        },
+      ],
     } as DiningOrder;
   }
 
@@ -1366,7 +1620,15 @@ describe('PosOrderPanelComponent — "Agregar adición" retirado del detalle (sp
         provideHttpClient(),
         provideHttpClientTesting(),
         provideTanStackQuery(new QueryClient()),
-        { provide: PromotionService, useValue: { loadActive: () => {}, activePromotions: () => [], ready: () => false, now: () => new Date() } },
+        {
+          provide: PromotionService,
+          useValue: {
+            loadActive: () => {},
+            activePromotions: () => [],
+            ready: () => false,
+            now: () => new Date(),
+          },
+        },
       ],
     });
 
@@ -1388,9 +1650,7 @@ describe('PosOrderPanelComponent — "Agregar adición" retirado del detalle (sp
 
   it('ninguna línea muestra el badge "Modificada", aunque el ítem venga marcado modificada', () => {
     const base = pedidoConAdicion();
-    store.orders.set([
-      { ...base, items: [{ ...base.items![0], modificada: true } as never] },
-    ]);
+    store.orders.set([{ ...base, items: [{ ...base.items![0], modificada: true } as never] }]);
     fixture.detectChanges();
 
     expect((fixture.nativeElement as HTMLElement).textContent).not.toContain('Modificada');
@@ -1403,9 +1663,9 @@ describe('PosOrderPanelComponent — "Agregar adición" retirado del detalle (sp
     expect(fixture.nativeElement.querySelector('.fixed.inset-0')).toBeNull();
   });
 
-  it('"＋ Agregar producto" sigue siendo el único camino para agregar algo a un pedido ya facturado', () => {
-    const boton = Array.from(fixture.nativeElement.querySelectorAll('button')).find(
-      (b) => (b as HTMLButtonElement).textContent?.trim() === '＋ Agregar producto',
+  it('"Agregar producto" sigue siendo el único camino para agregar algo a un pedido ya facturado', () => {
+    const boton = Array.from(fixture.nativeElement.querySelectorAll('button')).find((b) =>
+      (b as HTMLButtonElement).textContent?.trim().includes('Agregar producto'),
     ) as HTMLButtonElement | undefined;
     expect(boton).toBeTruthy();
   });

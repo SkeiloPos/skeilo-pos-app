@@ -72,7 +72,7 @@ Escenario: Flujo feliz — recordatorio en un pago mixto
   identifica ninguna cuenta real)
 
 Escenario: Caso de borde — sin recordatorio cuando no hace falta
-  Dado que el comensal no tiene ningún pedido propio, o solo tiene pedidos ya pagados, cancelados,
+  Dado que el comensal no tiene ningún pedido propio, o solo tiene pedidos Pagados, cancelados,
   o 100% en efectivo
   Cuando toca "Pago"
   Entonces no ve ningún recordatorio de pago pendiente, solo la lista de cuentas
@@ -111,9 +111,9 @@ Escenario: Caso de borde — sin recordatorio cuando no hace falta
     todo se paga por ese único método.
   - Pago mixto (`cash_amount` presente): `transfer_amount` — solo la porción a transferir; la
     porción en efectivo se paga en persona, no es de interés en esta pantalla.
-  La etiqueta del método es `payment_method_name` tal cual en transferencia pura (p. ej. "Nequi");
-  en pago mixto se reemplaza por "Transferencia de tu pago mixto" porque "Pago mixto" no
-  identifica ninguna cuenta real (ver Contexto/Fuera de alcance).
+    La etiqueta del método es `payment_method_name` tal cual en transferencia pura (p. ej. "Nequi");
+    en pago mixto se reemplaza por "Transferencia de tu pago mixto" porque "Pago mixto" no
+    identifica ninguna cuenta real (ver Contexto/Fuera de alcance).
 
 ## 4. Contrato
 

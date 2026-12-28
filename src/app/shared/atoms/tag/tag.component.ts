@@ -22,7 +22,7 @@ export class TagComponent {
   @Input({ required: true }) label = '';
   @Input() severity: TagSeverity = 'secondary';
 
-  /** Normaliza el texto a mayúscula inicial (p. ej. "NO PAGADO" / "entregada" -> "No pagado" / "Entregada") para que todas las etiquetas se vean consistentes sin importar cómo llega el texto desde el origen. */
+  /** Normaliza el texto a mayúscula inicial (p. ej. "NO PAGADO" / "entregado" -> "No pagado" / "entregado") para que todas las etiquetas se vean consistentes sin importar cómo llega el texto desde el origen. */
   get displayLabel(): string {
     const normalized = this.label.toLowerCase();
     return normalized.charAt(0).toUpperCase() + normalized.slice(1);

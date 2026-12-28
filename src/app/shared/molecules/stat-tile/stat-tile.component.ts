@@ -15,7 +15,7 @@ import { Card } from 'primeng/card';
   host: { class: 'block' },
   template: `
     <p-card styleClass="!border !border-gray-100 !shadow-sm">
-      <p class="text-[11px] font-bold uppercase tracking-wider text-gray-500">{{ label }}</p>
+      <p class="text-sm font-bold uppercase tracking-wider text-gray-500">{{ label }}</p>
       @if (loading) {
         <div class="h-8 mt-2 bg-gray-100 rounded-lg animate-pulse w-24"></div>
       } @else {

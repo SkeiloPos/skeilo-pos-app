@@ -23,7 +23,11 @@ import { nextFormFieldId } from '../form-field-id.util';
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div>
-      <label [for]="fieldId" class="inline-flex items-center gap-2 cursor-pointer select-none" [class.cursor-not-allowed]="isDisabled()">
+      <label
+        [for]="fieldId"
+        class="inline-flex items-center gap-2 cursor-pointer select-none"
+        [class.cursor-not-allowed]="isDisabled()"
+      >
         <span
           class="relative inline-flex items-center w-9 h-5 border shrink-0 transition"
           [style.border-radius]="'var(--radius-sm)'"
@@ -53,7 +57,7 @@ import { nextFormFieldId } from '../form-field-id.util';
         }
       </label>
       @if (errorMessage) {
-        <p [id]="messageId" class="mt-1 text-[13px] text-[var(--color-error)]">{{ errorMessage }}</p>
+        <p [id]="messageId" class="mt-1 text-sm text-[var(--color-error)]">{{ errorMessage }}</p>
       }
     </div>
   `,
@@ -89,7 +93,9 @@ export class SwitchComponent implements ControlValueAccessor, OnInit {
   }
 
   trackClass(): string {
-    const border = this.invalid ? 'border-[var(--color-error)]' : 'border-[var(--color-border-strong)]';
+    const border = this.invalid
+      ? 'border-[var(--color-error)]'
+      : 'border-[var(--color-border-strong)]';
     const fill = this.checked() ? 'bg-[var(--color-primary)]' : 'bg-[var(--color-surface-soft)]';
     const disabledClass = this.isDisabled() ? 'opacity-60' : '';
     return `${border} ${fill} ${disabledClass}`;

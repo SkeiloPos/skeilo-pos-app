@@ -27,7 +27,7 @@ import { DataTableComponent } from '../../../shared/organisms/data-table/data-ta
           </app-button>
           <div class="flex gap-2">
             <div class="flex-1 sm:flex-none">
-              <label class="block text-[11px] text-gray-500 mb-1">Nueva caja</label>
+              <label class="block text-sm text-gray-500 mb-1">Nueva caja</label>
               <input
                 type="text"
                 [value]="store.newRegisterName()"
@@ -36,7 +36,14 @@ import { DataTableComponent } from '../../../shared/organisms/data-table/data-ta
                 class="w-full sm:w-auto px-3 py-2 border border-gray-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-400"
               />
             </div>
-            <app-button variant="primary" icon="add" class="self-end" [disabled]="!store.newRegisterName().trim()" [loading]="store.isSubmitting()" (clicked)="store.createRegister()">
+            <app-button
+              variant="primary"
+              icon="add"
+              class="self-end"
+              [disabled]="!store.newRegisterName().trim()"
+              [loading]="store.isSubmitting()"
+              (clicked)="store.createRegister()"
+            >
               Crear caja
             </app-button>
           </div>
@@ -44,7 +51,9 @@ import { DataTableComponent } from '../../../shared/organisms/data-table/data-ta
       </div>
 
       @if (store.error()) {
-        <div class="bg-red-50 border border-red-200 rounded-xl px-4 py-3 text-sm text-red-700 mb-4">{{ store.error() }}</div>
+        <div class="bg-red-50 border border-red-200 rounded-xl px-4 py-3 text-sm text-red-700 mb-4">
+          {{ store.error() }}
+        </div>
       }
 
       @if (store.overview().length === 0) {
@@ -58,7 +67,9 @@ import { DataTableComponent } from '../../../shared/organisms/data-table/data-ta
         <div class="hidden md:block">
           <app-data-table [value]="store.overview()">
             <ng-template #header>
-              <tr class="border-b border-gray-100 bg-gray-50 text-left text-[11px] uppercase tracking-wide text-gray-500">
+              <tr
+                class="border-b border-gray-100 bg-gray-50 text-left text-sm uppercase tracking-wide text-gray-500"
+              >
                 <th class="px-4 py-3 font-semibold">Caja</th>
                 <th class="px-4 py-3 font-semibold">Estado</th>
                 <th class="px-4 py-3 font-semibold">Cajero</th>
@@ -72,24 +83,40 @@ import { DataTableComponent } from '../../../shared/organisms/data-table/data-ta
                 <td class="px-4 py-3 font-medium text-gray-900">{{ row.register.name }}</td>
                 <td class="px-4 py-3">
                   @if (row.shift) {
-                    <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-700">Turno abierto</span>
+                    <span
+                      class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-700"
+                      >Turno abierto</span
+                    >
                   } @else {
-                    <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-gray-100 text-gray-500">Sin turno</span>
+                    <span
+                      class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-gray-100 text-gray-500"
+                      >Sin turno</span
+                    >
                   }
                 </td>
                 <td class="px-4 py-3 text-gray-600">{{ row.shift?.user_name || '—' }}</td>
-                <td class="px-4 py-3 text-gray-600">{{ row.shift ? store.formatDate(row.shift.opened_at) : '—' }}</td>
+                <td class="px-4 py-3 text-gray-600">
+                  {{ row.shift ? store.formatDate(row.shift.opened_at) : '—' }}
+                </td>
                 <td class="px-4 py-3 text-right font-semibold text-gray-900">
                   {{ row.expected != null ? store.fmt(row.expected) : '—' }}
                 </td>
                 <td class="px-4 py-3">
                   <div class="flex items-center justify-end gap-2">
                     @if (row.shift) {
-                      <app-button variant="primary" size="sm" (clicked)="store.operateRegister(row.register.id)">
+                      <app-button
+                        variant="primary"
+                        size="sm"
+                        (clicked)="store.operateRegister(row.register.id)"
+                      >
                         Operar
                       </app-button>
                     } @else {
-                      <app-button variant="secondary" size="sm" (clicked)="store.abrirCajaDesdeOverview(row.register.id)">
+                      <app-button
+                        variant="secondary"
+                        size="sm"
+                        (clicked)="store.abrirCajaDesdeOverview(row.register.id)"
+                      >
                         Abrir turno
                       </app-button>
                     }
@@ -107,25 +134,45 @@ import { DataTableComponent } from '../../../shared/organisms/data-table/data-ta
               <div class="flex items-center justify-between gap-2 mb-3">
                 <span class="font-semibold text-gray-900">{{ row.register.name }}</span>
                 @if (row.shift) {
-                  <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-700">Turno abierto</span>
+                  <span
+                    class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-700"
+                    >Turno abierto</span
+                  >
                 } @else {
-                  <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-gray-100 text-gray-500">Sin turno</span>
+                  <span
+                    class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-gray-100 text-gray-500"
+                    >Sin turno</span
+                  >
                 }
               </div>
               <dl class="grid grid-cols-2 gap-y-2 text-xs mb-4">
                 <dt class="text-gray-400">Cajero</dt>
                 <dd class="text-right text-gray-700">{{ row.shift?.user_name || '—' }}</dd>
                 <dt class="text-gray-400">Apertura</dt>
-                <dd class="text-right text-gray-700">{{ row.shift ? store.formatDate(row.shift.opened_at) : '—' }}</dd>
+                <dd class="text-right text-gray-700">
+                  {{ row.shift ? store.formatDate(row.shift.opened_at) : '—' }}
+                </dd>
                 <dt class="text-gray-400">Efectivo esperado</dt>
-                <dd class="text-right font-semibold text-gray-900">{{ row.expected != null ? store.fmt(row.expected) : '—' }}</dd>
+                <dd class="text-right font-semibold text-gray-900">
+                  {{ row.expected != null ? store.fmt(row.expected) : '—' }}
+                </dd>
               </dl>
               @if (row.shift) {
-                <app-button variant="primary" class="block" [fullWidth]="true" (clicked)="store.operateRegister(row.register.id)">
+                <app-button
+                  variant="primary"
+                  class="block"
+                  [fullWidth]="true"
+                  (clicked)="store.operateRegister(row.register.id)"
+                >
                   Operar
                 </app-button>
               } @else {
-                <app-button variant="secondary" class="block" [fullWidth]="true" (clicked)="store.abrirCajaDesdeOverview(row.register.id)">
+                <app-button
+                  variant="secondary"
+                  class="block"
+                  [fullWidth]="true"
+                  (clicked)="store.abrirCajaDesdeOverview(row.register.id)"
+                >
                   Abrir turno
                 </app-button>
               }

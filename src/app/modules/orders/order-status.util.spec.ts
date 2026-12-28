@@ -3,6 +3,7 @@ import {
   canDeliverOrder,
   canSendToKitchen,
   kitchenStatusLabel,
+  kitchenStatusSeverity,
   orderDisplayCode,
   orderLocationLabel,
   orderStatusLabel,
@@ -27,7 +28,7 @@ afterEach(() => {
 describe('orderStatusLabel', () => {
   it('devuelve el status crudo tal cual, sin traducir', () => {
     expect(orderStatusLabel('pendiente')).toBe('pendiente');
-    expect(orderStatusLabel('entregada')).toBe('entregada');
+    expect(orderStatusLabel('entregado')).toBe('entregado');
     expect(orderStatusLabel('cancelada')).toBe('cancelada');
   });
 
@@ -54,6 +55,18 @@ describe('kitchenStatusLabel', () => {
     const spy = vi.spyOn(console, 'error').mockImplementation(() => {});
     expect(kitchenStatusLabel('horneando')).toBe('horneando');
     expect(spy).toHaveBeenCalled();
+  });
+});
+
+describe('kitchenStatusSeverity', () => {
+  it('mapea cada estado_cocina conocido a su severidad semántica', () => {
+    expect(kitchenStatusSeverity('pendiente')).toBe('warn');
+    expect(kitchenStatusSeverity('entregado')).toBe('success');
+    expect(kitchenStatusSeverity('cancelado')).toBe('secondary');
+  });
+
+  it('un valor no reconocido cae a "secondary"', () => {
+    expect(kitchenStatusSeverity('horneando')).toBe('secondary');
   });
 });
 
@@ -121,7 +134,10 @@ describe('orderDisplayCode', () => {
 describe('puedeCancelarComensal', () => {
   it('pendiente sin ítems en curso: se puede cancelar', () => {
     expect(
-      puedeCancelarComensal({ status: 'pendiente', items: [{ estado_cocina: 'pendiente' } as any] }),
+      puedeCancelarComensal({
+        status: 'pendiente',
+        items: [{ estado_cocina: 'pendiente' } as any],
+      }),
     ).toBe(true);
   });
 
@@ -134,15 +150,21 @@ describe('puedeCancelarComensal', () => {
     ).toBe(false);
   });
 
-  it('entregada: no se puede cancelar sin importar los ítems', () => {
+  it('entregado: no se puede cancelar sin importar los ítems', () => {
     expect(
-      puedeCancelarComensal({ status: 'entregada', items: [{ estado_cocina: 'pendiente' } as any] }),
+      puedeCancelarComensal({
+        status: 'entregado',
+        items: [{ estado_cocina: 'pendiente' } as any],
+      }),
     ).toBe(false);
   });
 
   it('cancelada: no se puede cancelar de nuevo', () => {
     expect(
-      puedeCancelarComensal({ status: 'cancelada', items: [{ estado_cocina: 'cancelado' } as any] }),
+      puedeCancelarComensal({
+        status: 'cancelada',
+        items: [{ estado_cocina: 'cancelado' } as any],
+      }),
     ).toBe(false);
   });
 });
@@ -212,7 +234,7 @@ describe('canDeliverOrder', () => {
 
   // Spec 157 (A-160, hallazgo post-implementación): antes, sin mesa nunca se
   // podía entregar sin importar cocinaAccess, porque `checkout_and_send`
-  // siempre despachaba TAKEAWAY/DELIVERY directo a 'entregada' al cobrar.
+  // siempre despachaba TAKEAWAY/DELIVERY directo a 'entregado' al cobrar.
   // Ahora que, con el módulo activo, también siguen su propio ciclo de
   // cocina, el mismo criterio de `kitchen_status === 'LISTO'` aplica sin
   // mesa.
@@ -243,10 +265,10 @@ describe('canDeliverOrder', () => {
     ).toBe(false);
   });
 
-  it('ya entregada, no permite entregar de nuevo', () => {
+  it('ya entregado, no permite entregar de nuevo', () => {
     expect(
       canDeliverOrder(
-        { status: 'entregada', dining_table_id: 't1', items: [], kitchen_status: 'LISTO' },
+        { status: 'entregado', dining_table_id: 't1', items: [], kitchen_status: 'LISTO' },
         true,
       ),
     ).toBe(false);
@@ -282,13 +304,19 @@ describe('canDeliverOrder', () => {
 describe('canSendToKitchen', () => {
   it('pagado, sin kitchen_status y con cocinaAccess, sí se puede enviar', () => {
     expect(
-      canSendToKitchen({ status: 'confirmado', payment_status: 'PAID', kitchen_status: null }, true),
+      canSendToKitchen(
+        { status: 'confirmado', payment_status: 'PAID', kitchen_status: null },
+        true,
+      ),
     ).toBe(true);
   });
 
   it('sin cocinaAccess, no se puede enviar aunque esté pagado y sin kitchen_status', () => {
     expect(
-      canSendToKitchen({ status: 'confirmado', payment_status: 'PAID', kitchen_status: null }, false),
+      canSendToKitchen(
+        { status: 'confirmado', payment_status: 'PAID', kitchen_status: null },
+        false,
+      ),
     ).toBe(false);
   });
 
@@ -303,7 +331,10 @@ describe('canSendToKitchen', () => {
 
   it('sin pagar, no se puede enviar', () => {
     expect(
-      canSendToKitchen({ status: 'confirmado', payment_status: 'UNPAID', kitchen_status: null }, true),
+      canSendToKitchen(
+        { status: 'confirmado', payment_status: 'UNPAID', kitchen_status: null },
+        true,
+      ),
     ).toBe(false);
   });
 
@@ -313,8 +344,11 @@ describe('canSendToKitchen', () => {
     expect(
       canSendToKitchen(
         {
-          status: 'confirmado', payment_status: 'UNPAID', kitchen_status: null,
-          dining_table_id: 't1', qr_payment_instruction_mode: 'PAY_AFTER_RECEIVING',
+          status: 'confirmado',
+          payment_status: 'UNPAID',
+          kitchen_status: null,
+          dining_table_id: 't1',
+          qr_payment_instruction_mode: 'PAY_AFTER_RECEIVING',
         },
         true,
       ),
@@ -325,8 +359,11 @@ describe('canSendToKitchen', () => {
     expect(
       canSendToKitchen(
         {
-          status: 'confirmado', payment_status: 'UNPAID', kitchen_status: null,
-          dining_table_id: null, qr_payment_instruction_mode: 'PAY_AFTER_RECEIVING',
+          status: 'confirmado',
+          payment_status: 'UNPAID',
+          kitchen_status: null,
+          dining_table_id: null,
+          qr_payment_instruction_mode: 'PAY_AFTER_RECEIVING',
         },
         true,
       ),
@@ -337,20 +374,26 @@ describe('canSendToKitchen', () => {
     expect(
       canSendToKitchen(
         {
-          status: 'confirmado', payment_status: 'UNPAID', kitchen_status: null,
-          dining_table_id: null, qr_payment_instruction_mode: 'PAY_BEFORE_RECEIVING',
+          status: 'confirmado',
+          payment_status: 'UNPAID',
+          kitchen_status: null,
+          dining_table_id: null,
+          qr_payment_instruction_mode: 'PAY_BEFORE_RECEIVING',
         },
         true,
       ),
     ).toBe(false);
   });
 
-  it('TAKEAWAY/DELIVERY (sin mesa) ya pagado, con PAY_BEFORE_RECEIVING, sí se puede enviar (FR-004, sin cambios)', () => {
+  it('TAKEAWAY/DELIVERY (sin mesa) Pagado, con PAY_BEFORE_RECEIVING, sí se puede enviar (FR-004, sin cambios)', () => {
     expect(
       canSendToKitchen(
         {
-          status: 'confirmado', payment_status: 'PAID', kitchen_status: null,
-          dining_table_id: null, qr_payment_instruction_mode: 'PAY_BEFORE_RECEIVING',
+          status: 'confirmado',
+          payment_status: 'PAID',
+          kitchen_status: null,
+          dining_table_id: null,
+          qr_payment_instruction_mode: 'PAY_BEFORE_RECEIVING',
         },
         true,
       ),
@@ -369,7 +412,9 @@ describe('orderLocationLabel', () => {
   });
 
   it('sin mesa y no es domicilio, muestra "Mostrador"', () => {
-    expect(orderLocationLabel({ dining_table_id: null, order_type: 'TAKEAWAY' }, null)).toBe('Mostrador');
+    expect(orderLocationLabel({ dining_table_id: null, order_type: 'TAKEAWAY' }, null)).toBe(
+      'Mostrador',
+    );
     expect(orderLocationLabel({ dining_table_id: null, order_type: null }, null)).toBe('Mostrador');
   });
 

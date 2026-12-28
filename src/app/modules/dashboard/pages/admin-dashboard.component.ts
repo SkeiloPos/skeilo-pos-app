@@ -18,7 +18,10 @@ import { TenantInfoService } from '../../../core/tenant/tenant-info.service';
 import { formatInZone, zonedParts } from '../../../shared/date-format.util';
 import { DailySalesPoint, PaymentMethodsReport } from '../interfaces/shift-reports.interface';
 import { PaymentMethodsReportParams } from '../services/shift-reports.service';
-import { PaymentMethodsChartComponent, PaymentMethodSeries } from '../components/payment-methods-chart.component';
+import {
+  PaymentMethodsChartComponent,
+  PaymentMethodSeries,
+} from '../components/payment-methods-chart.component';
 import { KpiCardComponent } from '../../../shared/molecules/kpi-card/kpi-card.component';
 import { SelectComponent, SelectOption } from '../../../shared/atoms/select/select.component';
 import { SelectButton } from 'primeng/selectbutton';
@@ -68,7 +71,12 @@ const TREND_WINDOW_DAYS = 10;
       <!-- Indicadores del turno: cards independientes, debajo del saludo (spec 122, FR-003) -->
       <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
         @for (kpi of kpis(); track kpi.label) {
-          <app-kpi-card [label]="kpi.label" [value]="kpi.value" [hint]="kpi.sub" [loading]="loadingPeriod()" />
+          <app-kpi-card
+            [label]="kpi.label"
+            [value]="kpi.value"
+            [hint]="kpi.sub"
+            [loading]="loadingPeriod()"
+          />
         }
       </div>
 
@@ -90,7 +98,12 @@ const TREND_WINDOW_DAYS = 10;
         />
         <p class="text-3xl font-bold text-gray-900 tabular-nums">{{ trendBigNumber() }}</p>
         <p class="text-xs text-gray-400 mb-4">{{ trendBigLabel() }}</p>
-        <app-line-chart [labels]="trendLabels()" [values]="trendValues()" [kind]="trendMode() === 'orders' ? 'units' : 'money'" [height]="200" />
+        <app-line-chart
+          [labels]="trendLabels()"
+          [values]="trendValues()"
+          [kind]="trendMode() === 'orders' ? 'units' : 'money'"
+          [height]="200"
+        />
       </app-chart-card>
 
       <!-- Reporte operativo por turno (spec 119): sin card contenedora -- las gráficas
@@ -169,7 +182,11 @@ const TREND_WINDOW_DAYS = 10;
                   [ngModel]="topMode()"
                   (ngModelChange)="topMode.set($event)"
                 />
-                <app-ranked-bars-chart [labels]="topProductLabels()" [values]="topProductValues()" [kind]="topMode() === 'revenue' ? 'money' : 'units'" />
+                <app-ranked-bars-chart
+                  [labels]="topProductLabels()"
+                  [values]="topProductValues()"
+                  [kind]="topMode() === 'revenue' ? 'money' : 'units'"
+                />
               </app-chart-card>
               <app-chart-card
                 title="Ventas por categoría"
@@ -220,14 +237,20 @@ const TREND_WINDOW_DAYS = 10;
                   <span class="w-2.5 h-2.5 rounded-full" [style.background]="t.color"></span>
                   {{ t.name }}
                 </span>
-                <span class="text-xl font-bold text-gray-900 tabular-nums">{{ money(t.total) }}</span>
+                <span class="text-xl font-bold text-gray-900 tabular-nums">{{
+                  money(t.total)
+                }}</span>
                 <span class="text-xs text-gray-400">{{ t.share }}% del total</span>
               </div>
             }
           </div>
         }
 
-        <app-payment-methods-chart [labels]="pmBucketLabels()" [series]="pmVisibleSeries()" [height]="220" />
+        <app-payment-methods-chart
+          [labels]="pmBucketLabels()"
+          [series]="pmVisibleSeries()"
+          [height]="220"
+        />
       </app-chart-card>
     </div>
   `,
@@ -242,9 +265,9 @@ export class AdminDashboardComponent implements OnInit {
 
   /** El 4º KPI -- antes se derivaba de `listOrders()` completo (todas las
    *  órdenes del negocio con items/options/toppings) filtrado en el cliente;
-   *  ahora viene ya contado del backend (`countEntregadasSinCobrar()`). Spec
+   *  ahora viene ya contado del backend (`countentregadosSinCobrar()`). Spec
    *  147: ya no existen 'abierta'/'bloqueada' -- el equivalente de
-   *  "comprometida, todavía sin cerrar" es entregada y sin cobrar (FR-006). */
+   *  "comprometida, todavía sin cerrar" es entregado y sin cobrar (FR-006). */
   readonly activeOrdersCount = signal(0);
 
   // ── Saludo (spec 122, FR-001/FR-010) ────────────────────────────────────
@@ -324,7 +347,9 @@ export class AdminDashboardComponent implements OnInit {
 
   readonly topProductLabels = computed(() => this.rankedTopProducts().map((p) => p.name));
   readonly topProductValues = computed(() =>
-    this.rankedTopProducts().map((p) => (this.topMode() === 'revenue' ? Number(p.revenue) : p.units)),
+    this.rankedTopProducts().map((p) =>
+      this.topMode() === 'revenue' ? Number(p.revenue) : p.units,
+    ),
   );
 
   // ── "Estadísticas de ventas": tendencia reciente (spec 122, FR-004) ────
@@ -369,9 +394,12 @@ export class AdminDashboardComponent implements OnInit {
 
   readonly trendBigLabel = computed(() => {
     switch (this.trendMode()) {
-      case 'sales': return `Ventas por día (últimos ${TREND_WINDOW_DAYS} días)`;
-      case 'orders': return `Número de órdenes (últimos ${TREND_WINDOW_DAYS} días)`;
-      default: return `Ticket promedio (últimos ${TREND_WINDOW_DAYS} días)`;
+      case 'sales':
+        return `Ventas por día (últimos ${TREND_WINDOW_DAYS} días)`;
+      case 'orders':
+        return `Número de órdenes (últimos ${TREND_WINDOW_DAYS} días)`;
+      default:
+        return `Ticket promedio (últimos ${TREND_WINDOW_DAYS} días)`;
     }
   });
 
@@ -391,7 +419,8 @@ export class AdminDashboardComponent implements OnInit {
   readonly pmMethods = computed(() => {
     const seen = new Map<string, string>();
     for (const row of this.paymentMethodsReport()?.rows ?? []) {
-      if (!seen.has(row.payment_method_id)) seen.set(row.payment_method_id, row.payment_method_name);
+      if (!seen.has(row.payment_method_id))
+        seen.set(row.payment_method_id, row.payment_method_name);
     }
     return [...seen.entries()].map(([id, name], i) => ({ id, name, color: seriesColor(i) }));
   });
@@ -415,9 +444,12 @@ export class AdminDashboardComponent implements OnInit {
 
   readonly pmSubtitle = computed(() => {
     switch (this.paymentMethodsReport()?.bucket_unit) {
-      case 'hour': return 'Comparación por hora';
-      case 'week': return 'Comparación semanal';
-      default: return 'Comparación diaria';
+      case 'hour':
+        return 'Comparación por hora';
+      case 'week':
+        return 'Comparación semanal';
+      default:
+        return 'Comparación diaria';
     }
   });
 
@@ -435,7 +467,8 @@ export class AdminDashboardComponent implements OnInit {
    *  los demás (igual criterio que el prototipo). */
   private readonly pmGrandTotal = computed(() =>
     [...this.pmAmountsByMethod().values()].reduce(
-      (sum, byBucket) => sum + [...byBucket.values()].reduce((a, b) => a + b, 0), 0,
+      (sum, byBucket) => sum + [...byBucket.values()].reduce((a, b) => a + b, 0),
+      0,
     ),
   );
 
@@ -459,7 +492,9 @@ export class AdminDashboardComponent implements OnInit {
     return this.pmVisibleMethods().map((m) => {
       const total = [...(amounts.get(m.id)?.values() ?? [])].reduce((a, b) => a + b, 0);
       return {
-        name: m.name, color: m.color, total,
+        name: m.name,
+        color: m.color,
+        total,
         share: grandTotal ? Math.round((total / grandTotal) * 100) : 0,
       };
     });
@@ -468,7 +503,11 @@ export class AdminDashboardComponent implements OnInit {
   /** El `p-selectbutton[multiple]` manda la lista de IDs ENCENDIDOS; se traduce
    *  al complemento (`pmDisabledMethods`) para no tocar el resto de los computed. */
   onPmEnabledChange(enabledIds: string[]): void {
-    const disabled = new Set(this.pmMethods().map((m) => m.id).filter((id) => !enabledIds.includes(id)));
+    const disabled = new Set(
+      this.pmMethods()
+        .map((m) => m.id)
+        .filter((id) => !enabledIds.includes(id)),
+    );
     this.pmDisabledMethods.set(disabled);
   }
 
@@ -496,7 +535,7 @@ export class AdminDashboardComponent implements OnInit {
   /** Única razón de esta llamada: `activeOrdersCount` (el 4º KPI). */
   private async loadOrders(): Promise<void> {
     try {
-      this.activeOrdersCount.set(await this.api.countEntregadasSinCobrar());
+      this.activeOrdersCount.set(await this.api.countentregadosSinCobrar());
     } catch {
       // El KPI simplemente se queda en 0 -- no hay dónde mostrar un error
       // propio para este dato (research.md: no es una sección con su propio estado).
@@ -580,14 +619,19 @@ export class AdminDashboardComponent implements OnInit {
         report = await this.shiftReportsService.getCurrentShiftReport(cashRegisterId);
       } else if (period === 'range') {
         report = await this.shiftReportsService.getPeriodReport({
-          period: 'range', dateFrom: this.dateFrom(), dateTo: this.dateTo(), cashRegisterId,
+          period: 'range',
+          dateFrom: this.dateFrom(),
+          dateTo: this.dateTo(),
+          cashRegisterId,
         });
       } else {
         report = await this.shiftReportsService.getPeriodReport({ period, cashRegisterId });
       }
       this.periodReport.set(report);
       if (period === 'current_shift' && report.is_live) {
-        this.periodActiveOrdersCount.set((await this.shiftReportsService.listActiveOrders()).length);
+        this.periodActiveOrdersCount.set(
+          (await this.shiftReportsService.listActiveOrders()).length,
+        );
       }
     } catch {
       this.periodError.set('No se pudo cargar el reporte operativo.');
@@ -610,7 +654,12 @@ export class AdminDashboardComponent implements OnInit {
       params = { period: 'current_shift', cashRegisterId: this.cashRegisterId() || undefined };
     } else if (period === 'range') {
       if (!this.dateFrom() || !this.dateTo()) return;
-      params = { period: 'range', dateFrom: this.dateFrom(), dateTo: this.dateTo(), cashRegisterId: this.cashRegisterId() || undefined };
+      params = {
+        period: 'range',
+        dateFrom: this.dateFrom(),
+        dateTo: this.dateTo(),
+        cashRegisterId: this.cashRegisterId() || undefined,
+      };
     } else {
       params = { period, cashRegisterId: this.cashRegisterId() || undefined };
     }

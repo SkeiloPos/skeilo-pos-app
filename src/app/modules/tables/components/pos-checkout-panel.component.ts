@@ -11,6 +11,12 @@ import { NgTemplateOutlet } from '@angular/common';
 import { Router } from '@angular/router';
 import { PosTerminalStore } from '../services/pos-terminal.store';
 import { PaymentAttempt, getSidebarMode } from '../interfaces/dining.interface';
+import {
+  orderStatusLabel,
+  orderStatusSeverity,
+  paymentStatusLabel,
+  paymentStatusSeverity,
+} from '../../orders/order-status.util';
 import { SessionBillPanelComponent } from './session-bill-panel.component';
 import { PaymentInputComponent } from './payment-input.component';
 import { BillSummaryComponent } from './bill-summary.component';
@@ -27,6 +33,7 @@ import { ButtonComponent } from '../../../shared/atoms/button/button.component';
 import { PlanSummaryService } from '../../plan/services/plan-summary.service';
 import { CheckboxComponent } from '../../../shared/atoms/checkbox/checkbox.component';
 import { FormsModule } from '@angular/forms';
+import { TagComponent } from '../../../shared/atoms/tag/tag.component';
 
 /**
  * Cuenta de la mesa y cobro -- se apila debajo de `app-pos-order-panel`
@@ -83,6 +90,7 @@ import { FormsModule } from '@angular/forms';
     CheckboxComponent,
     FormsModule,
     ButtonComponent,
+    TagComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   // spec 078 (US3/US4, research.md D4/D5): min-w-0 para que cliente/método
@@ -113,105 +121,139 @@ import { FormsModule } from '@angular/forms';
   host: {
     class:
       'w-full flex flex-col min-w-0 lg:w-[40%] lg:shrink-0 lg:min-h-0 lg:overflow-y-auto lg:border-l',
-    style: 'border-color:var(--terminal-color-border,#e5e7eb);background:var(--terminal-color-surface,#fff)',
+    style:
+      'border-color:var(--terminal-color-border,#e5e7eb);background:var(--terminal-color-surface,#fff)',
   },
   template: `
-      <!--
+    <!--
         Escritorio (≥lg): panel visible siempre, igual que antes (columna
         lateral fija). Por debajo de lg este contenido ya no se apila inline
         bajo app-pos-order-panel -- vive en la hoja inferior/barra fija de más
         abajo (mismo patrón que manual-order-page.component.ts), así la lista
         de ítems queda como única vista en el scroll de móvil.
       -->
-      <div class="hidden lg:flex lg:flex-col lg:min-h-0 lg:flex-1">
-        <ng-container *ngTemplateOutlet="checkoutBody" />
-      </div>
+    <div class="hidden lg:flex lg:flex-col lg:min-h-0 lg:flex-1">
+      <ng-container *ngTemplateOutlet="checkoutBody" />
+    </div>
 
-      <!-- Hoja inferior (solo <lg): mismo contenido que la columna de
+    <!-- Hoja inferior (solo <lg): mismo contenido que la columna de
            escritorio, vía el ng-template compartido. -->
-      @if (viewingCheckout()) {
-        <div
-          class="lg:hidden fixed inset-0 z-40"
-          style="background:rgba(9,13,22,.6)"
-          (click)="viewingCheckout.set(false)"
-        ></div>
-        <div
-          role="dialog"
-          aria-modal="true"
-          [attr.aria-label]="sheetTitle()"
-          class="lg:hidden fixed inset-x-0 bottom-0 z-50 max-h-[88vh] flex flex-col overflow-hidden rounded-t-[20px]"
-          style="background:var(--terminal-color-surface,#fff)"
-        >
-          <div class="shrink-0 flex justify-center pt-2">
-            <span class="w-10 h-1 rounded-full" style="background:var(--terminal-color-border-strong,#cbd5e1)"></span>
-          </div>
-          <div class="shrink-0 flex items-center justify-between px-4 py-2">
-            <h2
-              class="text-[18px] font-semibold tracking-tight"
-              style="font-family:Sora,ui-sans-serif,system-ui,sans-serif;color:var(--terminal-color-text-primary,#090d16)"
-            >
-              {{ sheetTitle() }}
-            </h2>
-            <app-button variant="ghost" size="sm" icon="close" ariaLabel="Cerrar" (clicked)="viewingCheckout.set(false)" />
-          </div>
-          <div class="flex-1 min-h-0 overflow-y-auto">
-            <ng-container *ngTemplateOutlet="checkoutBody" />
-          </div>
+    @if (viewingCheckout()) {
+      <div
+        class="lg:hidden fixed inset-0 z-40"
+        style="background:rgba(9,13,22,.6)"
+        (click)="viewingCheckout.set(false)"
+      ></div>
+      <div
+        role="dialog"
+        aria-modal="true"
+        [attr.aria-label]="sheetTitle()"
+        class="lg:hidden fixed inset-x-0 bottom-0 z-50 max-h-[88vh] flex flex-col overflow-hidden rounded-t-[20px]"
+        style="background:var(--terminal-color-surface,#fff)"
+      >
+        <div class="shrink-0 flex justify-center pt-2">
+          <span
+            class="w-10 h-1 rounded-full"
+            style="background:var(--terminal-color-border-strong,#cbd5e1)"
+          ></span>
         </div>
-      }
+        <div class="shrink-0 flex items-center justify-between px-4 py-2">
+          <h2
+            class="text-[18px] font-semibold tracking-tight"
+            style="font-family:Sora,ui-sans-serif,system-ui,sans-serif;color:var(--terminal-color-text-primary,#090d16)"
+          >
+            {{ sheetTitle() }}
+          </h2>
+          <app-button
+            variant="ghost"
+            size="sm"
+            icon="close"
+            ariaLabel="Cerrar"
+            (clicked)="viewingCheckout.set(false)"
+          />
+        </div>
+        <div class="flex-1 min-h-0 overflow-y-auto">
+          <!-- A pedido del usuario: hideTitle=true -- el título ya lo puso la
+               cabecera de la hoja de arriba (sheetTitle()); sin esto,
+               checkoutBody repetía su propio <h2> con el mismo texto justo
+               debajo. En escritorio (abajo, sin cabecera propia) el
+               ng-template se sigue usando sin contexto, así que ese <h2>
+               interno sigue siendo ahí el único título. -->
+          <ng-container *ngTemplateOutlet="checkoutBody; context: { hideTitle: true }" />
+        </div>
+      </div>
+    }
 
-      <!-- Barra fija "Cobrar pedido"/"Cobrar" (solo <lg, con la hoja
+    <!-- Barra fija "Cuenta de la mesa"/"Cobrar" (solo <lg, con la hoja
            cerrada): reemplaza el bloque de cobro que antes iba apilado bajo
            el pedido. -->
-      @if (showMobileBar() && !viewingCheckout()) {
-        <div
-          class="lg:hidden fixed inset-x-0 bottom-0 z-30 flex items-center gap-3 px-3 py-2"
-          style="background:var(--terminal-color-surface,#fff);border-top:1px solid var(--terminal-color-border,#e5e7eb)"
+    @if (showMobileBar() && !viewingCheckout()) {
+      <div
+        class="lg:hidden fixed inset-x-0 bottom-0 z-30 flex items-center gap-3 px-3 py-2"
+        style="background:var(--terminal-color-surface,#fff);border-top:1px solid var(--terminal-color-border,#e5e7eb)"
+      >
+        <button
+          type="button"
+          (click)="viewingCheckout.set(true)"
+          class="flex-1 min-w-0 flex items-center gap-3 text-left"
+          [attr.aria-label]="
+            sheetTitle() + (mobileBarTotal() !== null ? ', ' + store.fmt(mobileBarTotal()!) : '')
+          "
         >
-          <button
-            type="button"
-            (click)="viewingCheckout.set(true)"
-            class="flex-1 min-w-0 flex items-center gap-3 text-left"
-            [attr.aria-label]="sheetTitle() + (mobileBarTotal() !== null ? ', ' + store.fmt(mobileBarTotal()!) : '')"
+          <span
+            class="w-10 h-10 rounded-full flex items-center justify-center shrink-0"
+            style="background:var(--terminal-color-surface-soft,#f3f4f6);border:1px solid var(--terminal-color-border,#e5e7eb);color:var(--terminal-color-text-primary,#111827)"
           >
-            <span
-              class="w-10 h-10 rounded-full flex items-center justify-center shrink-0"
-              style="background:var(--terminal-color-surface-soft,#f3f4f6);border:1px solid var(--terminal-color-border,#e5e7eb);color:var(--terminal-color-text-primary,#111827)"
-            >
-              <app-lucide-icon name="receipt" [size]="18" />
+            <app-lucide-icon name="receipt" [size]="18" />
+          </span>
+          <span class="min-w-0 flex-1 flex flex-col leading-tight">
+            <span class="text-sm" style="color:var(--terminal-color-text-secondary,#4b5563)">
+              {{ sheetTitle() }}
             </span>
-            <span class="min-w-0 flex-1 flex flex-col leading-tight">
-              <span class="text-[13px]" style="color:var(--terminal-color-text-secondary,#4b5563)">
-                {{ sheetTitle() }}
-              </span>
-              @if (mobileBarTotal(); as t) {
-                <b class="text-[18px]" style="color:var(--terminal-color-text-primary,#111827)">{{ store.fmt(t) }}</b>
-              } @else {
-                <span class="text-[12px]" style="color:var(--terminal-color-text-muted,#9ca3af)">Calculando…</span>
-              }
-            </span>
-            <!-- Flecha "abre hacia arriba" (a pedido del usuario): a la
+            @if (mobileBarTotal() !== null) {
+              <!-- Bugfix: con @if (mobileBarTotal(); as t), un total
+                   legítimo de $0 (mesa sin saldo pendiente) es falsy igual
+                   que null -- la barra se quedaba en "Calculando…" para
+                   siempre aunque el dato ya hubiera llegado. Comparar contra
+                   null explícitamente distingue "todavía no llega" de
+                   "ya llegó y es cero". -->
+              <b class="text-[18px]" style="color:var(--terminal-color-text-primary,#111827)">{{
+                store.fmt(mobileBarTotal()!)
+              }}</b>
+            } @else {
+              <span class="text-[12px]" style="color:var(--terminal-color-text-muted,#9ca3af)"
+                >Calculando…</span
+              >
+            }
+          </span>
+          <!-- Flecha "abre hacia arriba" (a pedido del usuario): a la
                  derecha de todo el bloque tocable, no pegada al título --
                  más grande (24px) y con su propio círculo de fondo para que
                  se lea como la afordancia de expandir la hoja, no como
                  decoración del texto. -->
-            <span
-              aria-hidden="true"
-              class="w-9 h-9 rounded-full flex items-center justify-center shrink-0"
-              style="background:var(--terminal-color-surface-soft,#f3f4f6);color:var(--terminal-color-text-secondary,#4b5563)"
-            >
-              <app-lucide-icon name="chevron-up" [size]="24" />
-            </span>
-          </button>
-          @if (showQuickCobrar()) {
-            <app-button variant="primary" class="shrink-0" [disabled]="checkoutDisabled()" [loading]="store.checkoutSubmitting()" (clicked)="checkout()">
-              {{ store.checkoutSubmitting() ? 'Cobrando…' : 'Cobrar' }}
-            </app-button>
-          }
-        </div>
-      }
+          <span
+            aria-hidden="true"
+            class="w-9 h-9 rounded-full flex items-center justify-center shrink-0"
+            style="background:var(--terminal-color-surface-soft,#f3f4f6);color:var(--terminal-color-text-secondary,#4b5563)"
+          >
+            <app-lucide-icon name="chevron-up" [size]="24" />
+          </span>
+        </button>
+        @if (showQuickCobrar()) {
+          <app-button
+            variant="primary"
+            class="shrink-0"
+            [disabled]="checkoutDisabled()"
+            [loading]="store.checkoutSubmitting()"
+            (clicked)="checkout()"
+          >
+            {{ store.checkoutSubmitting() ? 'Cobrando…' : 'Cobrar' }}
+          </app-button>
+        }
+      </div>
+    }
 
-      <ng-template #checkoutBody>
+    <ng-template #checkoutBody let-hideTitle="hideTitle">
       <div class="p-4">
         <!--
           El aviso va AQUÍ y no dentro de <app-session-bill-panel> a propósito:
@@ -225,14 +267,21 @@ import { FormsModule } from '@angular/forms';
             class="mb-3 flex items-center gap-2 rounded-[8px] border px-3 py-2"
             style="border-color:var(--terminal-color-warning-soft,#fef3c7);background:var(--terminal-color-warning-soft,#fffbeb)"
           >
-            <span class="text-[13px] flex-1" style="color:var(--terminal-color-warning,#92400e)">La cuenta cambió</span>
+            <span class="text-sm flex-1" style="color:var(--terminal-color-warning,#92400e)"
+              >La cuenta cambió</span
+            >
             <app-button variant="secondary" size="sm" (clicked)="store.refreshBill()">
               Actualizar
             </app-button>
           </div>
         }
         @if (store.billLoading()) {
-          <p class="text-[12px] py-8 text-center" style="color:var(--terminal-color-text-muted,#9ca3af)">Cargando cuenta…</p>
+          <p
+            class="text-[12px] py-8 text-center"
+            style="color:var(--terminal-color-text-muted,#9ca3af)"
+          >
+            Cargando cuenta…
+          </p>
         } @else {
           <!--
             A pedido del usuario (spec 147 ciclo 2, y segunda vuelta): ya no
@@ -251,22 +300,24 @@ import { FormsModule } from '@angular/forms';
             pantalla.
           -->
           @if (store.selectedOrder() && sidebarMode() === 'resumen') {
-          <!-- Pedido ya cobrado (paid): solo lectura (T004/T009). -->
-          <app-session-bill-panel
-            [bill]="store.sessionBill()"
-            [methods]="store.paymentMethodsAvailable()"
-            [cashShiftId]="store.cashShiftId()"
-            [customerName]="store.customerName()"
-            [orphan]="store.billOrphan()"
-            [paidSummary]="store.selectedTablePaidSummary()"
-            [paidPaymentMethods]="store.selectedTablePaymentBreakdown()"
-            [selectedOrderTotal]="store.selectedOrderTotal()"
-            [chargeOrderIds]="store.chargeOrderIdsParam()"
-            [tableSubtotalAllOrders]="store.tableSubtotalAllOrders()"
-            [readOnly]="true"
-          />
-        } @else if (store.selectedOrder() && showSessionCharge()) {
-          <!--
+            <!-- Pedido ya cobrado (paid): solo lectura (T004/T009). -->
+            <app-session-bill-panel
+              [bill]="store.sessionBill()"
+              [methods]="store.paymentMethodsAvailable()"
+              [cashShiftId]="store.cashShiftId()"
+              [customerName]="store.customerName()"
+              [orphan]="store.billOrphan()"
+              [paidSummary]="store.selectedTablePaidSummary()"
+              [paidPaymentMethods]="store.selectedTablePaymentBreakdown()"
+              [selectedOrderTotal]="store.selectedOrderTotal()"
+              [chargeOrderIds]="store.chargeOrderIdsParam()"
+              [tableSubtotalAllOrders]="store.tableSubtotalAllOrders()"
+              [orderStatuses]="store.orderStatuses()"
+              [readOnly]="true"
+              [showTitle]="!hideTitle"
+            />
+          } @else if (store.selectedOrder() && showSessionCharge()) {
+            <!--
             Pedido de mesero ya enviado a cocina (status distinto de
             'pendiente'): se cobra con el mismo mecanismo que el modo resumen
             usa en solo lectura arriba — no con checkout-and-send (que exige
@@ -286,25 +337,27 @@ import { FormsModule } from '@angular/forms';
             comensal ya eligió cómo pagar desde el Menú QR, se precarga
             aquí -- ver qrAttempt/prefillPayment arriba.
           -->
-          <div class="flex flex-col h-full">
-            <app-session-bill-panel
-              [bill]="store.sessionBill()"
-              [methods]="store.paymentMethodsAvailable()"
-              [cashShiftId]="store.cashShiftId()"
-              [customerName]="store.customerName()"
-              [orphan]="store.billOrphan()"
-              [paidSummary]="store.selectedTablePaidSummary()"
-              [paidPaymentMethods]="store.selectedTablePaymentBreakdown()"
-              [selectedOrderTotal]="store.selectedOrderTotal()"
-              [chargeOrderIds]="store.chargeOrderIdsParam()"
-              [tableSubtotalAllOrders]="store.tableSubtotalAllOrders()"
-              [beforeCharge]="store.ensureReadyToCharge"
-              [keepTableOpen]="true"
-              [prefillPayment]="prefillPayment()"
-              (charged)="store.onCharged($event)"
-              (chargeBlocked)="store.onChargeBlocked()"
-            />
-            <!--
+            <div class="flex flex-col h-full">
+              <app-session-bill-panel
+                [bill]="store.sessionBill()"
+                [methods]="store.paymentMethodsAvailable()"
+                [cashShiftId]="store.cashShiftId()"
+                [customerName]="store.customerName()"
+                [orphan]="store.billOrphan()"
+                [paidSummary]="store.selectedTablePaidSummary()"
+                [paidPaymentMethods]="store.selectedTablePaymentBreakdown()"
+                [selectedOrderTotal]="store.selectedOrderTotal()"
+                [chargeOrderIds]="store.chargeOrderIdsParam()"
+                [tableSubtotalAllOrders]="store.tableSubtotalAllOrders()"
+                [orderStatuses]="store.orderStatuses()"
+                [showTitle]="!hideTitle"
+                [beforeCharge]="store.ensureReadyToCharge"
+                [keepTableOpen]="true"
+                [prefillPayment]="prefillPayment()"
+                (charged)="store.onCharged($event)"
+                (chargeBlocked)="store.onChargeBlocked()"
+              />
+              <!--
               Spec 029, hotfix #4: hasta ahora la única acción sobre este
               pedido era cobrar. cancel_order ya existía en el backend
               (sin venta ni movimiento de caja) pero no estaba conectado.
@@ -312,23 +365,29 @@ import { FormsModule } from '@angular/forms';
               Spec 156 (a pedido del usuario): oculto una vez el pedido ya
               está payment_status === PAID -- rechazarlo a esta altura no
               tiene sentido, ya se cobró. showSessionCharge() solo mira
-              status/channel (sigue entregada/QR_MENU aunque ya esté
+              status/channel (sigue entregado/QR_MENU aunque ya esté
               pagado), así que sin este chequeo extra el botón seguía
               ofreciéndose para un pedido cobrado de forma independiente
               (/charge con order_ids) cuya mesa, a propósito, no se libera
               de inmediato.
             -->
-            @if (store.selectedOrder()?.payment_status !== 'PAID') {
-              <app-button variant="danger" [fullWidth]="true" class="mt-2 block" [disabled]="store.submitting()" (clicked)="store.rejectOrder()">
-                Rechazar pedido
-              </app-button>
-            }
-          </div>
-        } @else if (
-          (store.selectedOrder() || store.pendingOfSelectedTable().length === 0) &&
-          store.centralState() !== 'ocupada-sin-pedido'
-        ) {
-          <!--
+              @if (store.selectedOrder()?.payment_status !== 'PAID') {
+                <app-button
+                  variant="danger"
+                  [fullWidth]="true"
+                  class="mt-2 block"
+                  [disabled]="store.submitting()"
+                  (clicked)="store.rejectOrder()"
+                >
+                  Rechazar pedido
+                </app-button>
+              }
+            </div>
+          } @else if (
+            (store.selectedOrder() || store.pendingOfSelectedTable().length === 0) &&
+            store.centralState() !== 'ocupada-sin-pedido'
+          ) {
+            <!--
             Origen mostrador (o mesa sin pedido todavía): cobro editable (T024).
 
             Spec 110: excluida a propósito cuando centralState() es
@@ -338,16 +397,48 @@ import { FormsModule } from '@angular/forms';
             sigue apuntándole). La única acción que debe verse en ese caso es
             "Liberar Mesa" (bloque de abajo).
           -->
-          <div class="flex flex-col h-full">
-            <h2
-              class="mb-4"
-              style="font-family:Sora,ui-sans-serif,system-ui,sans-serif;font-size:18px;font-weight:700;color:var(--terminal-color-text-primary,#111827)"
-            >
-              {{ store.selectedOrder() ? 'Cobrar pedido' : 'Pedido de mostrador' }}
-            </h2>
+            <div class="flex flex-col h-full">
+              @if (!hideTitle) {
+                <h2
+                  class="mb-4"
+                  style="font-family:Sora,ui-sans-serif,system-ui,sans-serif;font-size:18px;font-weight:700;color:var(--terminal-color-text-primary,#111827)"
+                >
+                  {{ store.selectedOrder() ? 'Cuenta de la mesa' : 'Pedido de mostrador' }}
+                </h2>
+              }
 
-            @if (!store.selectedOrder()) {
-              <!-- Spec 045: único contenido de este panel sin pedido -- ya no
+              @if (store.selectedOrder(); as o) {
+                <!-- A pedido del usuario: status/payment_status crudos de la
+                     orden, retirados del chip de la cabecera de
+                     pos-order-panel.component.ts (ahí competían visualmente
+                     con "Entregar"/"Más") -- acá, debajo del título de esta
+                     rama, como lista explícita, es justo donde el cajero los
+                     necesita para decidir el cobro. -->
+                <ul
+                  class="mb-4 text-sm flex flex-col gap-1"
+                  style="color:var(--terminal-color-text-secondary,#6b7280)"
+                >
+                  <li class="flex items-center justify-between">
+                    <span>Estado del pedido:</span>
+                    <app-tag
+                      [label]="orderStatusLabel(o.status)"
+                      [severity]="orderStatusSeverity(o.status)"
+                    />
+                  </li>
+                  @if (o.payment_status) {
+                    <li class="flex items-center justify-between">
+                      <span>Estado de pago:</span>
+                      <app-tag
+                        [label]="paymentStatusLabel(o.payment_status)"
+                        [severity]="paymentStatusSeverity(o.payment_status)"
+                      />
+                    </li>
+                  }
+                </ul>
+              }
+
+              @if (!store.selectedOrder()) {
+                <!-- Spec 045: único contenido de este panel sin pedido -- ya no
                    arma un carrito propio aquí (ese flujo embebido se retiró,
                    spec 036 nota posterior); crear un pedido nuevo se hace en
                    la vista dedicada (manual-order-page.component.ts).
@@ -359,51 +450,51 @@ import { FormsModule } from '@angular/forms';
                    (table-sessions.component.ts), que queda visible en ese
                    caso; duplicarlo aquí mostraría dos botones "Crear pedido
                    nuevo" a la vez en la misma pantalla. -->
-              <app-button
-                variant="primary"
-                icon="add"
-                [fullWidth]="true"
-                class="block"
-                [disabled]="!newOrderTableId()"
-                [title]="!newOrderTableId() ? 'No hay ninguna mesa libre disponible' : ''"
-                (clicked)="goToNewOrder()"
-              >
-                Crear pedido nuevo
-              </app-button>
-            } @else {
-              <div class="mb-3">
-                <label
-                  class="block text-[11px] font-semibold uppercase tracking-wide mb-1.5"
-                  style="color:var(--terminal-color-text-muted,#6b7280)"
-                  >Facturar a nombre de</label
+                <app-button
+                  variant="primary"
+                  icon="add"
+                  [fullWidth]="true"
+                  class="block"
+                  [disabled]="!newOrderTableId()"
+                  [title]="!newOrderTableId() ? 'No hay ninguna mesa libre disponible' : ''"
+                  (clicked)="goToNewOrder()"
                 >
-                <div class="relative">
-                  <input
-                    type="text"
-                    [value]="store.billingCustomerName()"
-                    [readOnly]="!editandoFacturacion()"
-                    (input)="store.billingCustomerName.set($any($event.target).value)"
-                    (blur)="onFacturacionBlur()"
-                    placeholder="Consumidor Final"
-                    class="w-full min-h-11 px-3 py-2 pr-9 rounded-[8px] text-[14px] border focus:outline-none"
-                    [style]="
-                      editandoFacturacion()
-                        ? 'background:var(--terminal-color-surface,#fff);border-color:var(--terminal-color-primary-border,#7c3aed);color:var(--terminal-color-text-primary,#111827)'
-                        : 'background:var(--terminal-color-surface-soft,#f9fafb);border-color:var(--terminal-color-border-strong,#d1d5db);color:var(--terminal-color-text-secondary,#6b7280)'
-                    "
-                  />
-                  <app-button
-                    variant="ghost"
-                    size="sm"
-                    icon="edit"
-                    ariaLabel="Editar nombre de facturación"
-                    class="absolute right-2 inset-y-0 flex items-center"
-                    (clicked)="toggleEditarFacturacion()"
-                  />
+                  Crear pedido nuevo
+                </app-button>
+              } @else {
+                <div class="mb-3">
+                  <label
+                    class="block text-sm font-semibold uppercase tracking-wide mb-1.5"
+                    style="color:var(--terminal-color-text-muted,#6b7280)"
+                    >Facturar a nombre de</label
+                  >
+                  <div class="relative">
+                    <input
+                      type="text"
+                      [value]="store.billingCustomerName()"
+                      [readOnly]="!editandoFacturacion()"
+                      (input)="store.billingCustomerName.set($any($event.target).value)"
+                      (blur)="onFacturacionBlur()"
+                      placeholder="Consumidor Final"
+                      class="w-full min-h-11 px-3 py-2 pr-9 rounded-[8px] text-[14px] border focus:outline-none"
+                      [style]="
+                        editandoFacturacion()
+                          ? 'background:var(--terminal-color-surface,#fff);border-color:var(--terminal-color-primary-border,#7c3aed);color:var(--terminal-color-text-primary,#111827)'
+                          : 'background:var(--terminal-color-surface-soft,#f9fafb);border-color:var(--terminal-color-border-strong,#d1d5db);color:var(--terminal-color-text-secondary,#6b7280)'
+                      "
+                    />
+                    <app-button
+                      variant="ghost"
+                      size="sm"
+                      icon="edit"
+                      ariaLabel="Editar nombre de facturación"
+                      class="absolute right-2 inset-y-0 flex items-center"
+                      (clicked)="toggleEditarFacturacion()"
+                    />
+                  </div>
                 </div>
-              </div>
 
-              <!--
+                <!--
                 spec 073, FR-002/FR-004: el importe lo calcula el backend
                 (checkoutPreview()), nunca el navegador. Desglose agregado
                 Subtotal / Domicilio / Total, con el mismo formato que la
@@ -411,99 +502,132 @@ import { FormsModule } from '@angular/forms';
                 spec 115 (A-131): sin la fila "Descuento" -- "Subtotal" ya se
                 muestra neto (sin el descuento), igual que A-125/A-127.
               -->
-              @if (displayedPreview(); as p) {
-                <div
-                  class="rounded-[8px] px-3 py-2.5 my-3 space-y-1.5"
-                  style="background:var(--terminal-color-surface-elevated,#f3f4f6)"
-                >
-                  <app-bill-summary
-                    [subtotal]="+p.subtotal - +p.discount"
-                    [deliveryFee]="+p.delivery_fee"
-                    [total]="+p.total"
-                    size="sm"
-                  />
-                  @if (store.checkoutPreviewEstimate() !== null) {
-                    <!-- spec 089 (A-96): cifra estimada al instante mientras el servidor
+                @if (displayedPreview(); as p) {
+                  <div
+                    class="rounded-[8px] px-3 py-2.5 my-3 space-y-1.5"
+                    style="background:var(--terminal-color-surface-elevated,#f3f4f6)"
+                  >
+                    <app-bill-summary
+                      [subtotal]="+p.subtotal - +p.discount"
+                      [deliveryFee]="+p.delivery_fee"
+                      [total]="+p.total"
+                      size="sm"
+                    />
+                    @if (store.checkoutPreviewEstimate() !== null) {
+                      <!-- spec 089 (A-96): cifra estimada al instante mientras el servidor
                          confirma; Cobrar queda deshabilitado hasta tener la confirmada. -->
-                    <p data-testid="total-actualizando" class="text-[11px] text-right" style="color:var(--terminal-color-text-muted,#9ca3af)">
-                      actualizando…
-                    </p>
-                  }
-                </div>
-              } @else {
-                <!-- FR-007a: nunca un total provisional — estado "calculando"
+                      <p
+                        data-testid="total-actualizando"
+                        class="text-sm text-right"
+                        style="color:var(--terminal-color-text-muted,#9ca3af)"
+                      >
+                        actualizando…
+                      </p>
+                    }
+                  </div>
+                } @else {
+                  <!-- FR-007a: nunca un total provisional — estado "calculando"
                      visible y "Cobrar" deshabilitado hasta recibir el total. -->
-                <p class="text-[13px] py-3 text-center" style="color:var(--terminal-color-text-muted,#9ca3af)">Calculando el total…</p>
-              }
+                  <p
+                    class="text-sm py-3 text-center"
+                    style="color:var(--terminal-color-text-muted,#9ca3af)"
+                  >
+                    Calculando el total…
+                  </p>
+                }
 
-              @if (store.checkoutPreviewStale() && !store.checkoutPreviewLoading()) {
-                <div
-                  class="mb-3 flex items-center gap-2 rounded-[8px] border px-3 py-2"
-                  style="border-color:var(--terminal-color-warning-soft,#fef3c7);background:var(--terminal-color-warning-soft,#fffbeb)"
-                >
-                  <span class="text-[13px] flex-1" style="color:var(--terminal-color-warning,#92400e)">El total cambió</span>
-                  <app-button variant="secondary" size="sm" (clicked)="store.loadCheckoutPreview(store.selectedOrderId())">
-                    Actualizar
-                  </app-button>
-                </div>
-              }
+                @if (store.checkoutPreviewStale() && !store.checkoutPreviewLoading()) {
+                  <div
+                    class="mb-3 flex items-center gap-2 rounded-[8px] border px-3 py-2"
+                    style="border-color:var(--terminal-color-warning-soft,#fef3c7);background:var(--terminal-color-warning-soft,#fffbeb)"
+                  >
+                    <span class="text-sm flex-1" style="color:var(--terminal-color-warning,#92400e)"
+                      >El total cambió</span
+                    >
+                    <app-button
+                      variant="secondary"
+                      size="sm"
+                      (clicked)="store.loadCheckoutPreview(store.selectedOrderId())"
+                    >
+                      Actualizar
+                    </app-button>
+                  </div>
+                }
 
-              @if (totalChangeNotice(); as n) {
-                <!-- spec 089 (A-96, FR-028): el total cambió justo al cobrar (causa externa). Aviso
+                @if (totalChangeNotice(); as n) {
+                  <!-- spec 089 (A-96, FR-028): el total cambió justo al cobrar (causa externa). Aviso
                      NO bloqueante dentro del panel, sin diálogo: no se cobró; el siguiente Cobrar
                      cobra el importe que se ve ahora. -->
-                <div
-                  data-testid="total-cambio-aviso"
-                  role="status"
-                  class="mb-3 rounded-[8px] border px-3 py-2"
-                  style="border-color:var(--terminal-color-warning-soft,#fef3c7);background:var(--terminal-color-warning-soft,#fffbeb)"
-                >
-                  <span class="text-[13px]" style="color:var(--terminal-color-warning,#92400e)">
-                    El total cambió: ahora es {{ store.fmt(n.now) }} (antes {{ store.fmt(n.before) }}).
-                    Revisa el importe y vuelve a pulsar Cobrar.
-                  </span>
-                </div>
-              }
+                  <div
+                    data-testid="total-cambio-aviso"
+                    role="status"
+                    class="mb-3 rounded-[8px] border px-3 py-2"
+                    style="border-color:var(--terminal-color-warning-soft,#fef3c7);background:var(--terminal-color-warning-soft,#fffbeb)"
+                  >
+                    <span class="text-sm" style="color:var(--terminal-color-warning,#92400e)">
+                      El total cambió: ahora es {{ store.fmt(n.now) }} (antes
+                      {{ store.fmt(n.before) }}). Revisa el importe y vuelve a pulsar Cobrar.
+                    </span>
+                  </div>
+                }
 
-              @if (preview()) {
-                <app-payment-input
-                  [total]="previewTotal()"
-                  [methods]="store.paymentMethodsAvailable()"
-                  (changed)="paymentDraft.set($event)"
-                />
-              }
+                @if (preview()) {
+                  <app-payment-input
+                    [total]="previewTotal()"
+                    [methods]="store.paymentMethodsAvailable()"
+                    (changed)="paymentDraft.set($event)"
+                  />
+                }
 
-              @if (store.error()) {
-                <div class="rounded-[8px] border px-3 py-2 my-3" style="border-color:var(--terminal-color-error-soft,#fecaca);background:var(--terminal-color-error-soft,#fef2f2)">
-                  <p class="text-[13px]" style="color:var(--terminal-color-error,#b91c1c)">{{ store.error() }}</p>
-                </div>
-              }
+                @if (store.error()) {
+                  <div
+                    class="rounded-[8px] border px-3 py-2 my-3"
+                    style="border-color:var(--terminal-color-error-soft,#fecaca);background:var(--terminal-color-error-soft,#fef2f2)"
+                  >
+                    <p class="text-sm" style="color:var(--terminal-color-error,#b91c1c)">
+                      {{ store.error() }}
+                    </p>
+                  </div>
+                }
 
-              @if (showSendToKitchenOption()) {
-                <!-- Historia "envío a cocina opcional al cobrar": cobrar un
+                @if (showSendToKitchenOption()) {
+                  <!-- Historia "envío a cocina opcional al cobrar": cobrar un
                      pedido de mostrador nunca enviaba a cocina solo (eso ya
                      era manual) -- este checkbox deja que el cajero lo pida
                      en el mismo paso, sin tener que ir luego al tablero de
                      cocina. Desmarcado por defecto. -->
-                <app-checkbox
-                  class="block mt-3"
-                  label="Enviar a cocina al cobrar"
-                  [ngModel]="sendToKitchenOnCheckout()"
-                  (ngModelChange)="sendToKitchenOnCheckout.set($event)"
-                  [ngModelOptions]="{ standalone: true }"
-                />
+                  <app-checkbox
+                    class="block mt-3"
+                    label="Enviar a cocina al cobrar"
+                    [ngModel]="sendToKitchenOnCheckout()"
+                    (ngModelChange)="sendToKitchenOnCheckout.set($event)"
+                    [ngModelOptions]="{ standalone: true }"
+                  />
+                }
+
+                <app-button
+                  variant="primary"
+                  [fullWidth]="true"
+                  class="mt-3 block"
+                  [disabled]="checkoutDisabled()"
+                  [loading]="store.checkoutSubmitting()"
+                  (clicked)="checkout()"
+                >
+                  {{ store.checkoutSubmitting() ? 'Cobrando…' : 'Cobrar' }}
+                </app-button>
+
+                <!-- Spec 029, hotfix #4: alternativa a cobrar, sin venta ni movimiento de caja. -->
+                <app-button
+                  variant="danger"
+                  [fullWidth]="true"
+                  class="mt-2 block"
+                  [disabled]="store.submitting() || store.checkoutSubmitting()"
+                  (clicked)="store.rejectOrder()"
+                >
+                  Rechazar pedido
+                </app-button>
               }
-
-              <app-button variant="primary" [fullWidth]="true" class="mt-3 block" [disabled]="checkoutDisabled()" [loading]="store.checkoutSubmitting()" (clicked)="checkout()">
-                {{ store.checkoutSubmitting() ? 'Cobrando…' : 'Cobrar' }}
-              </app-button>
-
-              <!-- Spec 029, hotfix #4: alternativa a cobrar, sin venta ni movimiento de caja. -->
-              <app-button variant="danger" [fullWidth]="true" class="mt-2 block" [disabled]="store.submitting() || store.checkoutSubmitting()" (clicked)="store.rejectOrder()">
-                Rechazar pedido
-              </app-button>
-            }
-          </div>
+            </div>
           }
         }
       </div>
@@ -516,15 +640,18 @@ import { FormsModule } from '@angular/forms';
           modos del panel (resumen QR, showSessionCharge) sin cambios (FR-008).
 
           A pedido del usuario (spec 147 ciclo 2): con keepTableOpen, cobrar
-          ya no saca al pedido de showSessionCharge() (sigue 'entregada', solo
+          ya no saca al pedido de showSessionCharge() (sigue 'entregado', solo
           cambia payment_status) -- sin +bill.total===0 este footer aparecía
           apenas se entregaba el pedido, ANTES de cobrarlo. bill.total ya
           excluye todo lo facturado (_billable_orders en el backend), así que
-          en 0 es exactamente "cobrada y entregada" para ambos modos (en
+          en 0 es exactamente "cobrada y entregado" para ambos modos (en
           resumen QR también llega a 0 en cuanto se confirma el pago).
         -->
         @if (!pendingCheckout() && +bill.total === 0) {
-          <div class="p-3 border-t space-y-2 shrink-0" style="border-color:var(--terminal-color-border,#e5e7eb)">
+          <div
+            class="p-3 border-t space-y-2 shrink-0"
+            style="border-color:var(--terminal-color-border,#e5e7eb)"
+          >
             <!-- spec 123 (FR-006/FR-016): saldo generado por adiciones agregadas
                después de facturar -- visible mientras exista, con su propia
                acción de cobro (reutiliza el mismo selector de método de pago
@@ -536,7 +663,10 @@ import { FormsModule } from '@angular/forms';
                   class="rounded-[8px] border p-2.5 space-y-2"
                   style="background:var(--terminal-color-warning-soft,#fffbeb);border-color:var(--terminal-color-warning-soft,#fde68a)"
                 >
-                  <div class="text-[13px] font-semibold" style="color:var(--terminal-color-warning,#92400e)">
+                  <div
+                    class="text-sm font-semibold"
+                    style="color:var(--terminal-color-warning,#92400e)"
+                  >
                     Saldo pendiente: {{ store.fmt(+pendingOrder.pending_balance!) }}
                   </div>
                   <app-payment-input
@@ -544,7 +674,17 @@ import { FormsModule } from '@angular/forms';
                     [methods]="store.paymentMethodsAvailable()"
                     (changed)="pendingBalanceDraft.set($event)"
                   />
-                  <app-button variant="primary" [fullWidth]="true" class="block" [disabled]="store.submitting() || pendingBalanceDraft().length !== 1 || !pendingBalanceDraft()[0].methodId" (clicked)="settlePendingBalance(pendingOrder.id)">
+                  <app-button
+                    variant="primary"
+                    [fullWidth]="true"
+                    class="block"
+                    [disabled]="
+                      store.submitting() ||
+                      pendingBalanceDraft().length !== 1 ||
+                      !pendingBalanceDraft()[0].methodId
+                    "
+                    (clicked)="settlePendingBalance(pendingOrder.id)"
+                  >
                     Cobrar saldo
                   </app-button>
                 </div>
@@ -566,9 +706,15 @@ import { FormsModule } from '@angular/forms';
                 "Imprimir Factura" junto al comprobante todavía sin aprobar.
               -->
               @if (!store.selectedOrderPending() && store.centralState() !== 'validar-pago') {
-              <app-button variant="secondary" icon="receipt" [fullWidth]="true" class="block" (clicked)="store.printOrderInvoice(order.id)">
-                Imprimir Factura
-              </app-button>
+                <app-button
+                  variant="secondary"
+                  icon="receipt"
+                  [fullWidth]="true"
+                  class="block"
+                  (clicked)="store.printOrderInvoice(order.id)"
+                >
+                  Imprimir Factura
+                </app-button>
               }
             }
             @if (store.centralState() !== 'validar-pago') {
@@ -580,14 +726,21 @@ import { FormsModule } from '@angular/forms';
                 dinero/comprobante corresponde. Reaparece solo (reactivo) en
                 cuanto se confirma/aprueba el pago, sin código adicional.
               -->
-              <app-button variant="secondary" icon="lock_open" [fullWidth]="true" class="block" [disabled]="store.submitting()" (clicked)="store.releaseTable()">
+              <app-button
+                variant="primary"
+                icon="lock_open"
+                [fullWidth]="true"
+                class="block"
+                [disabled]="store.submitting()"
+                (clicked)="store.releaseTable()"
+              >
                 Liberar Mesa
               </app-button>
             }
           </div>
         }
       }
-      </ng-template>
+    </ng-template>
   `,
 })
 export class PosCheckoutPanelComponent {
@@ -595,6 +748,13 @@ export class PosCheckoutPanelComponent {
   private readonly router = inject(Router);
   private readonly dining = inject(DiningSessionService);
   private readonly planSummary = inject(PlanSummaryService);
+
+  /** A pedido del usuario: status/payment_status crudos de la orden
+   *  seleccionada, sin traducir — ver lista debajo de "Cuenta de la mesa". */
+  readonly orderStatusLabel = orderStatusLabel;
+  readonly orderStatusSeverity = orderStatusSeverity;
+  readonly paymentStatusLabel = paymentStatusLabel;
+  readonly paymentStatusSeverity = paymentStatusSeverity;
 
   /**
    * Historia "envío a cocina opcional al cobrar": el checkbox solo aplica
@@ -670,16 +830,19 @@ export class PosCheckoutPanelComponent {
     return paymentDraftFromAttempt(attempt, this.store.paymentMethodsAvailable(), total);
   });
 
-  /** Spec 058, FR-007: mismo estado que decide la rama "Cobrar pedido"/"Pedido de
+  /** Spec 058, FR-007: mismo estado que decide la rama "Cuenta de la mesa"/"Pedido de
    *  mostrador" (única rama con un pedido seleccionado cuyo cobro aún no se ha
    *  efectuado) — usado para ocultar el footer "Imprimir Factura"/"Liberar Mesa",
    *  acciones que solo aplican después del cobro. */
   readonly pendingCheckout = computed(
-    () => this.sidebarMode() === 'terminal-pos' && !!this.store.selectedOrder() && !this.showSessionCharge(),
+    () =>
+      this.sidebarMode() === 'terminal-pos' &&
+      !!this.store.selectedOrder() &&
+      !this.showSessionCharge(),
   );
 
   /**
-   * Rediseño móvil "Cobrar pedido" (a pedido del usuario): por debajo de lg
+   * Rediseño móvil "Cuenta de la mesa" (a pedido del usuario): por debajo de lg
    * este panel ya no se apila inline bajo app-pos-order-panel -- vive en una
    * hoja inferior que se abre desde una barra fija, mismo patrón que la
    * hoja "Tu pedido" de manual-order-page.component.ts (#ticketBody). Estado
@@ -692,7 +855,7 @@ export class PosCheckoutPanelComponent {
    * mismas condiciones, en el mismo orden, que las que ya deciden qué
    * renderiza el `@if`/`@else if` de más abajo. `null` cuando ninguna
    * aplica (p. ej. spec 110, mesa `ocupada-sin-pedido`): ahí la barra/hoja
-   * de móvil no deben anunciar "Cobrar pedido"/"Pedido de mostrador" --
+   * de móvil no deben anunciar "Cuenta de la mesa"/"Pedido de mostrador" --
    * esos textos pertenecen SOLO a la rama mostrador-editable, no a un
    * estado sin nada que cobrar todavía (aunque el footer de abajo pueda
    * seguir ofreciendo "Liberar Mesa" si ya hay sesión). Un solo origen de
@@ -715,7 +878,8 @@ export class PosCheckoutPanelComponent {
    *  de la hoja y la etiqueta de la barra fija -- un solo origen de verdad. */
   readonly sheetTitle = computed(() => {
     const mode = this.activeCheckoutMode();
-    if (mode === 'mostrador') return this.store.selectedOrder() ? 'Cobrar pedido' : 'Pedido de mostrador';
+    if (mode === 'mostrador')
+      return this.store.selectedOrder() ? 'Cuenta de la mesa' : 'Pedido de mostrador';
     // 'resumen'/'session-charge' y el estado sin rama activa (solo footer
     // "Imprimir Factura"/"Liberar Mesa") comparten el mismo título genérico.
     return 'Cuenta de la mesa';
@@ -745,7 +909,9 @@ export class PosCheckoutPanelComponent {
    *  modos resumen/session-charge cobran desde dentro de
    *  app-session-bill-panel, no expuesto aquí) -- habilita el botón "Cobrar"
    *  rápido de la barra fija, igual que `pendingCheckout`. */
-  readonly showQuickCobrar = computed(() => this.activeCheckoutMode() === 'mostrador' && this.pendingCheckout());
+  readonly showQuickCobrar = computed(
+    () => this.activeCheckoutMode() === 'mostrador' && this.pendingCheckout(),
+  );
 
   /** Cómo paga el cajero el pedido de mostrador que se está cobrando (T024/T025). */
   readonly paymentDraft = signal<PaymentDraft>(emptyPaymentDraft());
@@ -844,9 +1010,7 @@ export class PosCheckoutPanelComponent {
       // effect (que solo debe re-correr al cambiar la selección, no en cada
       // sondeo de pedidos — si no, borraría lo que el cajero está tecleando).
       untracked(() => {
-        void this.store.loadCheckoutPreview(
-          orderId && this.pendingCheckout() ? orderId : null,
-        );
+        void this.store.loadCheckoutPreview(orderId && this.pendingCheckout() ? orderId : null);
       });
     });
 

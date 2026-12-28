@@ -16,7 +16,7 @@ import type { SelectFieldSize, SelectOption } from '../select/select.component';
 export type { SelectFieldSize, SelectOption };
 
 const SIZE_CLASS: Record<SelectFieldSize, string> = {
-  sm: 'h-8 px-2.5 text-[13px]',
+  sm: 'h-8 px-2.5 text-sm',
   md: 'h-10 px-3 text-sm',
   lg: 'h-12 px-3.5 text-[15px]',
 };
@@ -37,7 +37,10 @@ const SIZE_CLASS: Record<SelectFieldSize, string> = {
   template: `
     <div class="relative">
       @if (label) {
-        <label [for]="fieldId" class="block mb-1 text-sm font-medium text-[var(--color-text-secondary)]">
+        <label
+          [for]="fieldId"
+          class="block mb-1 text-sm font-medium text-[var(--color-text-secondary)]"
+        >
           {{ label }}
         </label>
       }
@@ -51,8 +54,14 @@ const SIZE_CLASS: Record<SelectFieldSize, string> = {
         [class]="hostClass()"
         [style.border-radius]="'var(--radius-md)'"
       >
-        <span class="truncate" [class.text-[var(--color-text-muted)]]="!selectedLabel()">{{ selectedLabel() || placeholder }}</span>
-        <app-mi-icon name="expand_more" [size]="18" class="text-[var(--color-text-muted)] shrink-0" />
+        <span class="truncate" [class.text-[var(--color-text-muted)]]="!selectedLabel()">{{
+          selectedLabel() || placeholder
+        }}</span>
+        <app-mi-icon
+          name="expand_more"
+          [size]="18"
+          class="text-[var(--color-text-muted)] shrink-0"
+        />
       </button>
 
       @if (open()) {
@@ -78,9 +87,9 @@ const SIZE_CLASS: Record<SelectFieldSize, string> = {
       }
 
       @if (errorMessage) {
-        <p [id]="messageId" class="mt-1 text-[13px] text-[var(--color-error)]">{{ errorMessage }}</p>
+        <p [id]="messageId" class="mt-1 text-sm text-[var(--color-error)]">{{ errorMessage }}</p>
       } @else if (helperText) {
-        <p [id]="messageId" class="mt-1 text-[13px] text-[var(--color-text-muted)]">{{ helperText }}</p>
+        <p [id]="messageId" class="mt-1 text-sm text-[var(--color-text-muted)]">{{ helperText }}</p>
       }
     </div>
   `,
@@ -129,7 +138,9 @@ export class SelectFieldComponent implements ControlValueAccessor, OnInit {
   hostClass(): string {
     const base =
       'w-full flex items-center justify-between gap-2 border bg-[var(--color-surface-card)] text-[var(--color-text-primary)] text-left transition focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 disabled:bg-[var(--color-surface-soft)] disabled:text-[var(--color-text-muted)] disabled:cursor-not-allowed';
-    const border = this.invalid ? 'border-[var(--color-error)]' : 'border-[var(--color-border-strong)]';
+    const border = this.invalid
+      ? 'border-[var(--color-error)]'
+      : 'border-[var(--color-border-strong)]';
     return `${base} ${SIZE_CLASS[this.size]} ${border}`;
   }
 
@@ -146,7 +157,12 @@ export class SelectFieldComponent implements ControlValueAccessor, OnInit {
       this.open.set(false);
       return;
     }
-    this.highlightedIndex.set(Math.max(0, this.options.findIndex((o) => o.value === this.value())));
+    this.highlightedIndex.set(
+      Math.max(
+        0,
+        this.options.findIndex((o) => o.value === this.value()),
+      ),
+    );
     this.open.set(true);
     this.onTouched();
   }

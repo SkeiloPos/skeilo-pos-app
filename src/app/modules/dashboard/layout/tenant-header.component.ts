@@ -117,7 +117,7 @@ const ROLE_LABELS: Record<UserRole, string> = {
           <span class="w-[18px] h-[18px] block"><app-icon name="bell" /></span>
           @if (notificationCenter.pendingCount() > 0) {
             <span
-              class="absolute -top-1.5 -right-1.5 min-w-[18px] h-[18px] px-1 rounded-full bg-[var(--panel-color-primary)] text-white text-[11px] font-bold flex items-center justify-center"
+              class="absolute -top-1.5 -right-1.5 min-w-[18px] h-[18px] px-1 rounded-full bg-[var(--panel-color-primary)] text-white text-sm font-bold flex items-center justify-center"
               style="border: 2px solid var(--panel-color-surface)"
             >
               {{ notificationCenter.pendingCount() > 9 ? '9+' : notificationCenter.pendingCount() }}
@@ -133,7 +133,9 @@ const ROLE_LABELS: Record<UserRole, string> = {
             <div
               class="px-4 py-3 border-b flex items-center justify-between gap-2 border-[var(--panel-color-border)]"
             >
-              <p class="text-sm font-semibold text-[var(--panel-color-text-primary)]">Notificaciones</p>
+              <p class="text-sm font-semibold text-[var(--panel-color-text-primary)]">
+                Notificaciones
+              </p>
               @if (showEnablePush()) {
                 <button
                   (click)="enablePush()"
@@ -152,10 +154,14 @@ const ROLE_LABELS: Record<UserRole, string> = {
                 @for (n of notificationCenter.list(); track n.id) {
                   <li
                     class="px-4 py-3 flex items-start gap-2"
-                    [style.background-color]="!n.attended_at ? 'var(--panel-color-primary-soft)' : null"
+                    [style.background-color]="
+                      !n.attended_at ? 'var(--panel-color-primary-soft)' : null
+                    "
                   >
                     <div class="flex-1 min-w-0">
-                      <p class="text-sm text-[var(--panel-color-text-secondary)]">{{ summarize(n) }}</p>
+                      <p class="text-sm text-[var(--panel-color-text-secondary)]">
+                        {{ summarize(n) }}
+                      </p>
                       <p class="text-xs text-[var(--panel-color-text-subtle)]">
                         {{ n.created_at | tenantDate: 'short' }}
                       </p>
@@ -190,10 +196,10 @@ const ROLE_LABELS: Record<UserRole, string> = {
             {{ userInitial() }}
           </div>
           <div class="text-left hidden md:block leading-tight">
-            <p class="text-[13px] font-semibold text-[var(--panel-color-text-primary)]">
+            <p class="text-sm font-semibold text-[var(--panel-color-text-primary)]">
               {{ currentUser()?.name }}
             </p>
-            <p class="text-[11px] text-[var(--panel-color-text-muted)]">{{ roleLabel() }}</p>
+            <p class="text-sm text-[var(--panel-color-text-muted)]">{{ roleLabel() }}</p>
           </div>
           <span class="w-3.5 h-3.5 shrink-0 text-[var(--panel-color-text-muted)]">
             <app-icon name="chevron-down" />

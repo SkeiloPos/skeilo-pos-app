@@ -196,11 +196,11 @@ const NAME_TAKEN_MESSAGE = 'Ya existe una promoción con ese nombre';
         @case ('list') {
           <div class="flex items-start justify-between gap-4 flex-wrap mb-5">
             <div>
-              <p class="text-[11px] font-bold text-indigo-600 uppercase tracking-wider mb-1">
+              <p class="text-sm font-bold text-indigo-600 uppercase tracking-wider mb-1">
                 Catálogo
               </p>
               <h1 class="text-2xl font-bold text-gray-900 leading-none mb-1.5">Promociones</h1>
-              <p class="text-[13px] text-gray-400">
+              <p class="text-sm text-gray-400">
                 Descuento por porcentaje o precio de paquete sobre uno o varios conjuntos de
                 variantes
               </p>
@@ -274,7 +274,7 @@ const NAME_TAKEN_MESSAGE = 'Ya existe una promoción con ese nombre';
             >
               <ng-template #header>
                 <tr
-                  class="border-b border-gray-100 bg-gray-50 text-[11px] font-bold text-gray-400 uppercase tracking-wider"
+                  class="border-b border-gray-100 bg-gray-50 text-sm font-bold text-gray-400 uppercase tracking-wider"
                 >
                   <th class="py-3 px-5 w-[22%]">Promoción</th>
                   <th class="py-3 px-5 w-[33%]">Reglas</th>
@@ -288,133 +288,138 @@ const NAME_TAKEN_MESSAGE = 'Ya existe una promoción con ese nombre';
               </ng-template>
               <ng-template #body let-p>
                 <tr class="hover:bg-gray-50/50 transition align-top">
-                        <td class="py-4 px-5 font-bold text-gray-900">{{ p.name }}</td>
-                        <td class="py-4 px-5 text-gray-600">
-                          <span
-                            class="inline-block text-[10px] font-bold tracking-tight px-1.5 py-0.5 rounded uppercase bg-indigo-50 text-indigo-600"
-                          >
-                            {{ promotionTypeLabel(p) }}
-                          </span>
-                        </td>
-                        <td class="py-4 px-5 text-gray-600 leading-relaxed">{{ vigencia(p) }}</td>
-                        <td class="py-4 px-5">
-                          <span
-                            class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-medium"
-                            [class]="displayClass(displayOf(p))"
-                          >
-                            {{ displayLabel(displayOf(p)) }}
-                          </span>
-                        </td>
-                        <td class="py-4 px-5">
-                          <!-- spec 144 (US2, FR-010): a diferencia del switch de Categoria/Producto,
+                  <td class="py-4 px-5 font-bold text-gray-900">{{ p.name }}</td>
+                  <td class="py-4 px-5 text-gray-600">
+                    <span
+                      class="inline-block text-[10px] font-bold tracking-tight px-1.5 py-0.5 rounded uppercase bg-indigo-50 text-indigo-600"
+                    >
+                      {{ promotionTypeLabel(p) }}
+                    </span>
+                  </td>
+                  <td class="py-4 px-5 text-gray-600 leading-relaxed">{{ vigencia(p) }}</td>
+                  <td class="py-4 px-5">
+                    <span
+                      class="inline-flex items-center px-2.5 py-0.5 rounded-full text-sm font-medium"
+                      [class]="displayClass(displayOf(p))"
+                    >
+                      {{ displayLabel(displayOf(p)) }}
+                    </span>
+                  </td>
+                  <td class="py-4 px-5">
+                    <!-- spec 144 (US2, FR-010): a diferencia del switch de Categoria/Producto,
                                habilitado sin importar el status de la promoción -- el negocio pidió
                                poder ocultar una promoción activa y vigente sin pausarla ni desactivarla. -->
-                          <div class="flex items-center gap-2">
-                            <button
-                              type="button"
-                              (click)="onToggleVisibleQr(p)"
-                              role="switch"
-                              [attr.aria-checked]="p.visible_en_qr"
-                              [title]="p.visible_en_qr ? 'Ocultar del menú QR' : 'Mostrar en menú QR'"
-                              class="relative w-11 h-6 rounded-full transition-colors shrink-0"
-                              [class]="p.visible_en_qr ? 'bg-indigo-600' : 'bg-gray-300'"
-                            >
-                              <span class="absolute top-0.5 w-5 h-5 rounded-full bg-white transition-all" [class]="p.visible_en_qr ? 'left-[22px]' : 'left-0.5'"></span>
-                            </button>
-                            <span class="text-xs font-medium text-gray-500">
-                              {{ p.visible_en_qr ? 'Visible' : 'Oculta en QR' }}
-                            </span>
-                          </div>
-                        </td>
-                        <td class="py-4 px-5 text-right whitespace-nowrap relative">
-                          <div class="relative inline-block text-left">
-                            <button
-                              #actionsOrigin="cdkOverlayOrigin"
-                              cdkOverlayOrigin
-                              type="button"
-                              aria-haspopup="true"
-                              aria-label="Opciones de promoción"
-                              (click)="toggleActionsMenu(p.id, $event)"
-                              class="inline-flex items-center justify-center w-8 h-8 rounded-lg text-gray-500 hover:text-gray-700 hover:bg-gray-100 transition focus:outline-none focus:ring-2 focus:ring-indigo-400"
-                            >
-                              <svg
-                                class="w-4 h-4"
-                                fill="none"
-                                stroke="currentColor"
-                                stroke-width="2"
-                                viewBox="0 0 24 24"
-                              >
-                                <path
-                                  stroke-linecap="round"
-                                  stroke-linejoin="round"
-                                  d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"
-                                />
-                                <path
-                                  stroke-linecap="round"
-                                  stroke-linejoin="round"
-                                  d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"
-                                />
-                              </svg>
-                            </button>
-                            <!-- spec 084 (FR-026 a FR-028, bug 5): CDK Overlay en vez del
+                    <div class="flex items-center gap-2">
+                      <button
+                        type="button"
+                        (click)="onToggleVisibleQr(p)"
+                        role="switch"
+                        [attr.aria-checked]="p.visible_en_qr"
+                        [title]="p.visible_en_qr ? 'Ocultar del menú QR' : 'Mostrar en menú QR'"
+                        class="relative w-11 h-6 rounded-full transition-colors shrink-0"
+                        [class]="p.visible_en_qr ? 'bg-indigo-600' : 'bg-gray-300'"
+                      >
+                        <span
+                          class="absolute top-0.5 w-5 h-5 rounded-full bg-white transition-all"
+                          [class]="p.visible_en_qr ? 'left-[22px]' : 'left-0.5'"
+                        ></span>
+                      </button>
+                      <span class="text-xs font-medium text-gray-500">
+                        {{ p.visible_en_qr ? 'Visible' : 'Oculta en QR' }}
+                      </span>
+                    </div>
+                  </td>
+                  <td class="py-4 px-5 text-right whitespace-nowrap relative">
+                    <div class="relative inline-block text-left">
+                      <button
+                        #actionsOrigin="cdkOverlayOrigin"
+                        cdkOverlayOrigin
+                        type="button"
+                        aria-haspopup="true"
+                        aria-label="Opciones de promoción"
+                        (click)="toggleActionsMenu(p.id, $event)"
+                        class="inline-flex items-center justify-center w-8 h-8 rounded-lg text-gray-500 hover:text-gray-700 hover:bg-gray-100 transition focus:outline-none focus:ring-2 focus:ring-indigo-400"
+                      >
+                        <svg
+                          class="w-4 h-4"
+                          fill="none"
+                          stroke="currentColor"
+                          stroke-width="2"
+                          viewBox="0 0 24 24"
+                        >
+                          <path
+                            stroke-linecap="round"
+                            stroke-linejoin="round"
+                            d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"
+                          />
+                          <path
+                            stroke-linecap="round"
+                            stroke-linejoin="round"
+                            d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"
+                          />
+                        </svg>
+                      </button>
+                      <!-- spec 084 (FR-026 a FR-028, bug 5): CDK Overlay en vez del
                                  div absoluto anterior -- se renderiza en el contenedor
                                  overlay global, fuera del contenedor con scroll de la
                                  tabla (línea ~259), así que ya no se recorta ni fuerza
                                  una barra de scroll dentro de ella (research.md D5). -->
-                            <ng-template
-                              cdkConnectedOverlay
-                              [cdkConnectedOverlayOrigin]="actionsOrigin"
-                              [cdkConnectedOverlayOpen]="openActionsId() === p.id"
-                              [cdkConnectedOverlayPositions]="actionsMenuPositions"
-                              [cdkConnectedOverlayScrollStrategy]="actionsMenuScrollStrategy"
-                              (detach)="closeActionsMenu()"
+                      <ng-template
+                        cdkConnectedOverlay
+                        [cdkConnectedOverlayOrigin]="actionsOrigin"
+                        [cdkConnectedOverlayOpen]="openActionsId() === p.id"
+                        [cdkConnectedOverlayPositions]="actionsMenuPositions"
+                        [cdkConnectedOverlayScrollStrategy]="actionsMenuScrollStrategy"
+                        (detach)="closeActionsMenu()"
+                      >
+                        <div
+                          (click)="$event.stopPropagation()"
+                          class="w-44 bg-white rounded-lg border border-gray-100 shadow-lg py-1 text-left"
+                        >
+                          <button
+                            type="button"
+                            [disabled]="!canConfigure(p)"
+                            [title]="
+                              !canConfigure(p) ? 'Pausa la promoción para poder configurarla' : ''
+                            "
+                            (click)="openEdit(p); closeActionsMenu()"
+                            class="w-full flex items-center gap-2 px-3 py-2 text-xs font-semibold text-indigo-600 bg-indigo-50/50 hover:bg-indigo-50 transition-colors disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-indigo-50/50"
+                          >
+                            Configurar
+                          </button>
+                          <button
+                            type="button"
+                            (click)="startDuplicate(p); closeActionsMenu()"
+                            class="w-full flex items-center gap-2 px-3 py-2 text-xs text-gray-700 hover:bg-gray-50 hover:text-indigo-600 transition-colors"
+                          >
+                            Duplicar
+                          </button>
+                          @if (transitionsOf(p).length > 0 || canDelete(p)) {
+                            <div class="border-b border-gray-100 my-1"></div>
+                          }
+                          @for (to of transitionsOf(p); track to) {
+                            <button
+                              type="button"
+                              (click)="changeStatus(p, to); closeActionsMenu()"
+                              class="w-full flex items-center gap-2 px-3 py-2 text-xs text-gray-700 hover:bg-gray-50 hover:text-indigo-600 transition-colors"
                             >
-                              <div
-                                (click)="$event.stopPropagation()"
-                                class="w-44 bg-white rounded-lg border border-gray-100 shadow-lg py-1 text-left"
-                              >
-                                <button
-                                  type="button"
-                                  [disabled]="!canConfigure(p)"
-                                  [title]="!canConfigure(p) ? 'Pausa la promoción para poder configurarla' : ''"
-                                  (click)="openEdit(p); closeActionsMenu()"
-                                  class="w-full flex items-center gap-2 px-3 py-2 text-xs font-semibold text-indigo-600 bg-indigo-50/50 hover:bg-indigo-50 transition-colors disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-indigo-50/50"
-                                >
-                                  Configurar
-                                </button>
-                                <button
-                                  type="button"
-                                  (click)="startDuplicate(p); closeActionsMenu()"
-                                  class="w-full flex items-center gap-2 px-3 py-2 text-xs text-gray-700 hover:bg-gray-50 hover:text-indigo-600 transition-colors"
-                                >
-                                  Duplicar
-                                </button>
-                                @if (transitionsOf(p).length > 0 || canDelete(p)) {
-                                  <div class="border-b border-gray-100 my-1"></div>
-                                }
-                                @for (to of transitionsOf(p); track to) {
-                                  <button
-                                    type="button"
-                                    (click)="changeStatus(p, to); closeActionsMenu()"
-                                    class="w-full flex items-center gap-2 px-3 py-2 text-xs text-gray-700 hover:bg-gray-50 hover:text-indigo-600 transition-colors"
-                                  >
-                                    {{ statusVerb(to) }}
-                                  </button>
-                                }
-                                @if (canDelete(p)) {
-                                  <button
-                                    type="button"
-                                    (click)="removePromotion(p); closeActionsMenu()"
-                                    class="w-full flex items-center gap-2 px-3 py-2 text-xs text-red-600 hover:bg-red-50 transition-colors"
-                                  >
-                                    Eliminar
-                                  </button>
-                                }
-                              </div>
-                            </ng-template>
-                          </div>
-                        </td>
-                      </tr>
+                              {{ statusVerb(to) }}
+                            </button>
+                          }
+                          @if (canDelete(p)) {
+                            <button
+                              type="button"
+                              (click)="removePromotion(p); closeActionsMenu()"
+                              class="w-full flex items-center gap-2 px-3 py-2 text-xs text-red-600 hover:bg-red-50 transition-colors"
+                            >
+                              Eliminar
+                            </button>
+                          }
+                        </div>
+                      </ng-template>
+                    </div>
+                  </td>
+                </tr>
               </ng-template>
             </app-data-table>
           }
@@ -431,7 +436,13 @@ const NAME_TAKEN_MESSAGE = 'Ya existe una promoción con ese nombre';
                 {{ editingId() ? 'Editar promoción' : 'Nueva promoción' }}
               </h1>
             </div>
-            <app-button variant="ghost" size="sm" icon="help_outline" ariaLabel="Ayuda" class="rounded-full" />
+            <app-button
+              variant="ghost"
+              size="sm"
+              icon="help_outline"
+              ariaLabel="Ayuda"
+              class="rounded-full"
+            />
           </div>
 
           <div class="max-w-6xl w-full space-y-6">
@@ -488,7 +499,7 @@ const NAME_TAKEN_MESSAGE = 'Ya existe una promoción con ese nombre';
                         <div>
                           <span class="text-sm font-bold text-gray-800 block">{{ t.label }}</span>
                           <span
-                            class="inline-block text-[11px] font-semibold text-indigo-700 bg-indigo-50 px-2 py-0.5 rounded-md mt-0.5"
+                            class="inline-block text-sm font-semibold text-indigo-700 bg-indigo-50 px-2 py-0.5 rounded-md mt-0.5"
                             >{{ t.badge }}</span
                           >
                         </div>
@@ -535,10 +546,13 @@ const NAME_TAKEN_MESSAGE = 'Ya existe una promoción con ese nombre';
             <div
               class="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-between gap-3 pb-8"
             >
-              <app-button variant="secondary" (clicked)="backToList()">
-                Cancelar
-              </app-button>
-              <app-button variant="primary" [disabled]="!createName().trim()" [loading]="svc.isSubmitting()" (clicked)="continueToConfigure()">
+              <app-button variant="secondary" (clicked)="backToList()"> Cancelar </app-button>
+              <app-button
+                variant="primary"
+                [disabled]="!createName().trim()"
+                [loading]="svc.isSubmitting()"
+                (clicked)="continueToConfigure()"
+              >
                 {{ svc.isSubmitting() ? 'Creando…' : 'Continuar' }}
               </app-button>
             </div>
@@ -651,7 +665,7 @@ const NAME_TAKEN_MESSAGE = 'Ya existe una promoción con ese nombre';
                 <h2 class="text-xs font-bold text-gray-800 uppercase tracking-wider">
                   Configuración de Vigencia y Horarios
                 </h2>
-                <p class="text-[11px] text-gray-500">
+                <p class="text-sm text-gray-500">
                   Define el periodo, días activos de la semana y franja horaria para el descuento en
                   el POS.
                 </p>
@@ -659,10 +673,10 @@ const NAME_TAKEN_MESSAGE = 'Ya existe una promoción con ese nombre';
             </div>
             <div class="space-y-1.5 mb-4">
               <div class="flex items-center justify-between">
-                <span class="block text-[11px] font-bold uppercase tracking-wider text-gray-600"
+                <span class="block text-sm font-bold uppercase tracking-wider text-gray-600"
                   >Días de la semana aplicables</span
                 >
-                <span class="text-[11px] text-gray-400">Vacío = todos los días</span>
+                <span class="text-sm text-gray-400">Vacío = todos los días</span>
               </div>
               <div class="flex flex-wrap gap-2">
                 @for (d of days; track d.idx) {
@@ -687,8 +701,7 @@ const NAME_TAKEN_MESSAGE = 'Ya existe una promoción con ese nombre';
             </div>
             <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
               <label class="block">
-                <span
-                  class="block text-[11px] font-bold uppercase tracking-wider text-gray-600 mb-1.5"
+                <span class="block text-sm font-bold uppercase tracking-wider text-gray-600 mb-1.5"
                   >Fecha inicio</span
                 >
                 <div class="relative rounded-lg shadow-xs">
@@ -713,8 +726,7 @@ const NAME_TAKEN_MESSAGE = 'Ya existe una promoción con ese nombre';
                 </div>
               </label>
               <label class="block">
-                <span
-                  class="block text-[11px] font-bold uppercase tracking-wider text-gray-600 mb-1.5"
+                <span class="block text-sm font-bold uppercase tracking-wider text-gray-600 mb-1.5"
                   >Fecha fin</span
                 >
                 <div class="relative rounded-lg shadow-xs">
@@ -739,8 +751,7 @@ const NAME_TAKEN_MESSAGE = 'Ya existe una promoción con ese nombre';
                 </div>
               </label>
               <label class="block">
-                <span
-                  class="block text-[11px] font-bold uppercase tracking-wider text-gray-600 mb-1.5"
+                <span class="block text-sm font-bold uppercase tracking-wider text-gray-600 mb-1.5"
                   >Hora desde</span
                 >
                 <div class="relative rounded-lg shadow-xs">
@@ -765,8 +776,7 @@ const NAME_TAKEN_MESSAGE = 'Ya existe una promoción con ese nombre';
                 </div>
               </label>
               <label class="block">
-                <span
-                  class="block text-[11px] font-bold uppercase tracking-wider text-gray-600 mb-1.5"
+                <span class="block text-sm font-bold uppercase tracking-wider text-gray-600 mb-1.5"
                   >Hora hasta</span
                 >
                 <div class="relative rounded-lg shadow-xs">
@@ -806,7 +816,7 @@ const NAME_TAKEN_MESSAGE = 'Ya existe una promoción con ese nombre';
                     <h3 class="text-xs font-bold text-gray-800 uppercase tracking-wider">
                       ¿Qué productos participan?
                     </h3>
-                    <p class="text-[11px] text-gray-500">
+                    <p class="text-sm text-gray-500">
                       Elige los sabores o productos base que combinan en esta promoción
                     </p>
                   </div>
@@ -889,7 +899,9 @@ const NAME_TAKEN_MESSAGE = 'Ya existe una promoción con ese nombre';
                           {{
                             blockedReason(p.id)
                               ? 'Ya en otra promo'
-                              : isProductSelected(p.id) ? 'Incluido' : '+ Seleccionar'
+                              : isProductSelected(p.id)
+                                ? 'Incluido'
+                                : '+ Seleccionar'
                           }}
                         </span>
                       </div>
@@ -911,15 +923,20 @@ const NAME_TAKEN_MESSAGE = 'Ya existe una promoción con ese nombre';
                 <div class="flex flex-wrap gap-1.5">
                   @for (p of selectedCandidateProducts(); track p.id) {
                     <span
-                      class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md text-[11px] font-medium bg-indigo-50 text-indigo-700 border border-indigo-200/60"
+                      class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md text-sm font-medium bg-indigo-50 text-indigo-700 border border-indigo-200/60"
                     >
                       {{ p.name }}
-                      <app-button variant="ghost" size="sm" icon="close" [ariaLabel]="'Quitar ' + p.name" class="ml-0.5" (clicked)="toggleProductCandidate(p.id)" />
+                      <app-button
+                        variant="ghost"
+                        size="sm"
+                        icon="close"
+                        [ariaLabel]="'Quitar ' + p.name"
+                        class="ml-0.5"
+                        (clicked)="toggleProductCandidate(p.id)"
+                      />
                     </span>
                   } @empty {
-                    <span class="text-gray-400 text-[11px] italic"
-                      >Sin productos seleccionados.</span
-                    >
+                    <span class="text-gray-400 text-sm italic">Sin productos seleccionados.</span>
                   }
                 </div>
               </div>
@@ -936,7 +953,7 @@ const NAME_TAKEN_MESSAGE = 'Ya existe una promoción con ese nombre';
                   <h3 class="text-xs font-bold text-gray-800 uppercase tracking-wider">
                     Presentación y Regla de Precio
                   </h3>
-                  <p class="text-[11px] text-gray-500">
+                  <p class="text-sm text-gray-500">
                     Define el tamaño aplicable y las condiciones de cobro fijo en el POS
                   </p>
                 </div>
@@ -947,7 +964,7 @@ const NAME_TAKEN_MESSAGE = 'Ya existe una promoción con ese nombre';
               >
                 <label class="block">
                   <span
-                    class="block text-[11px] font-bold uppercase tracking-wider text-gray-600 mb-1.5"
+                    class="block text-sm font-bold uppercase tracking-wider text-gray-600 mb-1.5"
                     >Presentación / Tamaño</span
                   >
                   <select
@@ -963,7 +980,7 @@ const NAME_TAKEN_MESSAGE = 'Ya existe una promoción con ese nombre';
                 </label>
                 <label class="block">
                   <span
-                    class="block text-[11px] font-bold uppercase tracking-wider text-gray-600 mb-1.5"
+                    class="block text-sm font-bold uppercase tracking-wider text-gray-600 mb-1.5"
                     >Unidades</span
                   >
                   <input
@@ -976,7 +993,7 @@ const NAME_TAKEN_MESSAGE = 'Ya existe una promoción con ese nombre';
                 </label>
                 <label class="block">
                   <span
-                    class="block text-[11px] font-bold uppercase tracking-wider text-gray-600 mb-1.5"
+                    class="block text-sm font-bold uppercase tracking-wider text-gray-600 mb-1.5"
                   >
                     {{ form.type === 'percent' ? 'Porcentaje (%)' : 'Precio promocional ($ COP)' }}
                   </span>
@@ -997,7 +1014,14 @@ const NAME_TAKEN_MESSAGE = 'Ya existe una promoción con ese nombre';
                     />
                   }
                 </label>
-                <app-button variant="primary" size="sm" icon="add" [disabled]="!canAddRuleRow()" class="w-full" (clicked)="addRuleRow()">
+                <app-button
+                  variant="primary"
+                  size="sm"
+                  icon="add"
+                  [disabled]="!canAddRuleRow()"
+                  class="w-full"
+                  (clicked)="addRuleRow()"
+                >
                   Agregar a la lista
                 </app-button>
               </div>
@@ -1028,11 +1052,11 @@ const NAME_TAKEN_MESSAGE = 'Ya existe una promoción con ese nombre';
 
               <div class="mt-4 space-y-2">
                 <div class="flex items-center justify-between">
-                  <span class="text-[11px] font-bold uppercase tracking-wider text-gray-600"
+                  <span class="text-sm font-bold uppercase tracking-wider text-gray-600"
                     >Reglas de precio configuradas</span
                   >
                   <span
-                    class="text-[11px] font-semibold text-indigo-700 bg-indigo-50 px-2 py-0.5 rounded border border-indigo-200/60"
+                    class="text-sm font-semibold text-indigo-700 bg-indigo-50 px-2 py-0.5 rounded border border-indigo-200/60"
                   >
                     {{ presentationRules().length }} regla{{
                       presentationRules().length === 1 ? '' : 's'
@@ -1048,7 +1072,7 @@ const NAME_TAKEN_MESSAGE = 'Ya existe una promoción con ese nombre';
                   >
                     <ng-template #header>
                       <tr
-                        class="bg-gray-50 border-b border-gray-200 text-[11px] font-semibold text-gray-500 uppercase tracking-wider"
+                        class="bg-gray-50 border-b border-gray-200 text-sm font-semibold text-gray-500 uppercase tracking-wider"
                       >
                         <th class="p-3">Presentación</th>
                         <th class="p-3">Unidades mínimas</th>
@@ -1059,54 +1083,60 @@ const NAME_TAKEN_MESSAGE = 'Ya existe una promoción con ese nombre';
                       </tr>
                     </ng-template>
                     <ng-template #body let-rule let-i="rowIndex">
-                        <tr class="hover:bg-gray-50/50 transition-colors">
-                          <td class="p-3 font-bold text-gray-800">
-                            <span
-                              class="w-2 h-2 rounded-full bg-indigo-600 inline-block mr-1.5"
-                            ></span
-                            >{{ ruleProductsLabel(rule) }}
+                      <tr class="hover:bg-gray-50/50 transition-colors">
+                        <td class="p-3 font-bold text-gray-800">
+                          <span
+                            class="w-2 h-2 rounded-full bg-indigo-600 inline-block mr-1.5"
+                          ></span
+                          >{{ ruleProductsLabel(rule) }}
+                        </td>
+                        <td class="p-3 text-gray-600 font-medium">
+                          {{ rule.min_qty }} unidad{{ rule.min_qty === 1 ? '' : 'es' }}
+                        </td>
+                        @if (previewSavings(rule); as pv) {
+                          <td class="p-3 text-gray-400 line-through">{{ money(pv.regular) }}</td>
+                          <td class="p-3 font-bold text-indigo-700">
+                            {{
+                              form.type === 'percent' ? rule.value + '% dto.' : money(rule.value)
+                            }}
                           </td>
-                          <td class="p-3 text-gray-600 font-medium">
-                            {{ rule.min_qty }} unidad{{ rule.min_qty === 1 ? '' : 'es' }}
+                          <td class="p-3">
+                            @if (pv.amountOff > 0) {
+                              <span
+                                class="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200"
+                              >
+                                Ahorro {{ money(pv.amountOff) }}
+                              </span>
+                            } @else {
+                              <span class="text-gray-400">—</span>
+                            }
                           </td>
-                          @if (previewSavings(rule); as pv) {
-                            <td class="p-3 text-gray-400 line-through">{{ money(pv.regular) }}</td>
-                            <td class="p-3 font-bold text-indigo-700">
-                              {{
-                                form.type === 'percent' ? rule.value + '% dto.' : money(rule.value)
-                              }}
-                            </td>
-                            <td class="p-3">
-                              @if (pv.amountOff > 0) {
-                                <span
-                                  class="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200"
-                                >
-                                  Ahorro {{ money(pv.amountOff) }}
-                                </span>
-                              } @else {
-                                <span class="text-gray-400">—</span>
-                              }
-                            </td>
-                          } @else {
-                            <td class="p-3 text-gray-400">—</td>
-                            <td class="p-3 font-bold text-indigo-700">
-                              {{
-                                form.type === 'percent' ? rule.value + '% dto.' : money(rule.value)
-                              }}
-                            </td>
-                            <td class="p-3 text-gray-400">—</td>
-                          }
-                          <td class="p-3 text-right">
-                            <app-button variant="ghost" size="sm" icon="delete" ariaLabel="Eliminar regla" (clicked)="removeRuleRow(i)" />
+                        } @else {
+                          <td class="p-3 text-gray-400">—</td>
+                          <td class="p-3 font-bold text-indigo-700">
+                            {{
+                              form.type === 'percent' ? rule.value + '% dto.' : money(rule.value)
+                            }}
                           </td>
-                        </tr>
+                          <td class="p-3 text-gray-400">—</td>
+                        }
+                        <td class="p-3 text-right">
+                          <app-button
+                            variant="ghost"
+                            size="sm"
+                            icon="delete"
+                            ariaLabel="Eliminar regla"
+                            (clicked)="removeRuleRow(i)"
+                          />
+                        </td>
+                      </tr>
                     </ng-template>
                   </app-data-table>
                 </div>
                 @if (unresolvedRuleCount() > 0) {
                   <p class="text-xs text-amber-700">
-                    {{ unresolvedRuleCount() }} regla{{ unresolvedRuleCount() === 1 ? '' : 's' }}
-                    no se aplica{{ unresolvedRuleCount() === 1 ? '' : 'n' }} a ninguno de los productos
+                    {{ unresolvedRuleCount() }} regla{{ unresolvedRuleCount() === 1 ? '' : 's' }} no
+                    se aplica{{ unresolvedRuleCount() === 1 ? '' : 'n' }} a ninguno de los productos
                     seleccionados y no se guardará{{ unresolvedRuleCount() === 1 ? '' : 'n' }}
                     mientras siga así.
                   </p>
@@ -1127,7 +1157,7 @@ const NAME_TAKEN_MESSAGE = 'Ya existe una promoción con ese nombre';
                 >
                   <ng-template #header>
                     <tr
-                      class="bg-gray-50 border-b border-gray-200 text-[11px] font-semibold text-gray-500 uppercase tracking-wider"
+                      class="bg-gray-50 border-b border-gray-200 text-sm font-semibold text-gray-500 uppercase tracking-wider"
                     >
                       <th class="p-3">Presentación</th>
                       <th class="p-3">Unidades mínimas</th>
@@ -1199,7 +1229,12 @@ const NAME_TAKEN_MESSAGE = 'Ya existe una promoción con ese nombre';
               @if (!hasChanges() && !svc.isSubmitting()) {
                 <span class="text-xs text-gray-400 sm:mr-2">No hay cambios por guardar.</span>
               }
-              <app-button variant="primary" [disabled]="!hasChanges() || !formValid()" [loading]="svc.isSubmitting()" (clicked)="saveConfigure()">
+              <app-button
+                variant="primary"
+                [disabled]="!hasChanges() || !formValid()"
+                [loading]="svc.isSubmitting()"
+                (clicked)="saveConfigure()"
+              >
                 {{ svc.isSubmitting() ? 'Guardando…' : 'Guardar y sincronizar' }}
               </app-button>
             </div>
@@ -1233,7 +1268,13 @@ const NAME_TAKEN_MESSAGE = 'Ya existe una promoción con ese nombre';
             <app-button variant="ghost" size="sm" (clicked)="duplicating.set(null)">
               Cancelar
             </app-button>
-            <app-button variant="primary" size="sm" [disabled]="!duplicateName().trim()" [loading]="svc.isSubmitting()" (clicked)="confirmDuplicate()">
+            <app-button
+              variant="primary"
+              size="sm"
+              [disabled]="!duplicateName().trim()"
+              [loading]="svc.isSubmitting()"
+              (clicked)="confirmDuplicate()"
+            >
               {{ duplicateNameTaken() ? 'Reemplazar y duplicar' : 'Duplicar' }}
             </app-button>
           </div>
@@ -1565,7 +1606,11 @@ export class PromotionsPageComponent implements OnInit {
 
   displayOf(p: Promotion): PromoDisplay {
     // spec 138 (FR-009): la vigencia visual se evalúa en la zona del negocio, no en la del navegador.
-    return getPromoDisplay(p, this.svc.ready() ? this.svc.now() : new Date(), this.tenantInfo.timezone());
+    return getPromoDisplay(
+      p,
+      this.svc.ready() ? this.svc.now() : new Date(),
+      this.tenantInfo.timezone(),
+    );
   }
 
   transitionsOf(p: Promotion): PromotionStatus[] {
@@ -1612,9 +1657,7 @@ export class PromotionsPageComponent implements OnInit {
       return;
     }
     this.toast.success(
-      willBeVisible
-        ? `${p.name} visible en el menú QR`
-        : `${p.name} oculta del menú QR`,
+      willBeVisible ? `${p.name} visible en el menú QR` : `${p.name} oculta del menú QR`,
     );
   }
 
@@ -1976,7 +2019,9 @@ export class PromotionsPageComponent implements OnInit {
    *  el tope de nombres). */
   ruleProductsLabel(rule: PresentationRule): string {
     const label = this.presentationName(rule.presentationId) || 'Presentación';
-    const names = this.matchingProductsForPresentation(rule.presentationId).map((m) => m.productName);
+    const names = this.matchingProductsForPresentation(rule.presentationId).map(
+      (m) => m.productName,
+    );
     if (names.length === 0) return `${label} · sin productos seleccionados con esta presentación`;
     const descriptor = setDescriptor(names);
     return descriptor ? `${label} · ${descriptor.text}` : label;
@@ -1986,7 +2031,9 @@ export class PromotionsPageComponent implements OnInit {
    *  estimado (unidades × precio más barato entre los productos a los que aplica) —
    *  el efectivo real lo resuelve siempre el backend en el preview de cobro. */
   previewSavings(rule: PresentationRule): { regular: number; amountOff: number } | null {
-    const cheapest = this.cheapestPrice(this.resolvedVariantIdsForPresentation(rule.presentationId));
+    const cheapest = this.cheapestPrice(
+      this.resolvedVariantIdsForPresentation(rule.presentationId),
+    );
     if (cheapest === null) return null;
     const regular = rule.min_qty * cheapest;
     const special =

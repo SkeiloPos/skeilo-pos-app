@@ -33,6 +33,21 @@ import { PlanSummaryService } from '../../plan/services/plan-summary.service';
 import { CheckboxComponent } from '../../../shared/atoms/checkbox/checkbox.component';
 import { FormsModule } from '@angular/forms';
 import { ButtonComponent } from '../../../shared/atoms/button/button.component';
+import { TagComponent, TagSeverity } from '../../../shared/atoms/tag/tag.component';
+
+/** Ver `PosTerminalStore.orderStatuses` -- forma mínima que este panel
+ *  necesita de cada pedido de la cuenta activa, sin acoplarse al store. */
+export interface OrderStatusEntry {
+  id: string;
+  label: string;
+  statusLabel: string;
+  statusSeverity: TagSeverity;
+  /** Crudo ('PAID'|'UNPAID'), para decidir si el bloque de cobro se muestra
+   *  -- ver uso debajo, junto a "Subtotal mesa"/"Total a cobrar". */
+  paymentStatus?: string;
+  paymentStatusLabel?: string;
+  paymentStatusSeverity?: TagSeverity;
+}
 
 /**
  * Cuenta de la mesa y cobro.
@@ -44,25 +59,62 @@ import { ButtonComponent } from '../../../shared/atoms/button/button.component';
 @Component({
   selector: 'app-session-bill-panel',
   standalone: true,
-  imports: [PaymentInputComponent, BillSummaryComponent, CheckboxComponent, FormsModule, ButtonComponent],
+  imports: [
+    PaymentInputComponent,
+    BillSummaryComponent,
+    CheckboxComponent,
+    FormsModule,
+    ButtonComponent,
+    TagComponent,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="flex flex-col h-full">
-      <h2
-        class="mb-4"
-        style="font-family:Sora,ui-sans-serif,system-ui,sans-serif;font-size:18px;font-weight:700;color:var(--terminal-color-text-primary,#111827)"
-      >
-        Cuenta de la mesa
-      </h2>
+      @if (showTitle) {
+        <h2
+          class="mb-4"
+          style="font-family:Sora,ui-sans-serif,system-ui,sans-serif;font-size:18px;font-weight:700;color:var(--terminal-color-text-primary,#111827)"
+        >
+          Cuenta de la mesa
+        </h2>
+      }
 
-      @if ((selectedOrderTotal !== null && !chargeOrderIds?.length) || tableSubtotalAllOrders !== null) {
+      @if (orderStatuses.length > 0) {
+        <!-- A pedido del usuario: estado de cada pedido de la cuenta,
+             debajo del título -- con 2+ pedidos (mesa con varias pestañas
+             "Pedido N"), una fila por cada uno; con uno solo, la misma fila
+             sin que aporte nada repetir el número. -->
+        <ul
+          class="mb-4 text-sm flex flex-col gap-1.5"
+          style="color:var(--terminal-color-text-secondary,#6b7280)"
+        >
+          @for (os of orderStatuses; track os.id) {
+            <li class="flex items-center justify-between gap-2">
+              <span>{{ os.label }}</span>
+              <span class="flex items-center gap-1.5">
+                <app-tag [label]="os.statusLabel" [severity]="os.statusSeverity" />
+                @if (os.paymentStatusLabel && os.paymentStatusSeverity) {
+                  <app-tag [label]="os.paymentStatusLabel" [severity]="os.paymentStatusSeverity" />
+                }
+              </span>
+            </li>
+          }
+        </ul>
+      }
+
+      @if (
+        (selectedOrderTotal !== null && !chargeOrderIds?.length) || tableSubtotalAllOrders !== null
+      ) {
         <!-- Heurísticas Nielsen #6/#8: antes estas dos cifras de solo lectura
              vivían en dos cajas separadas con el mismo fondo gris que el
              bloque de "Total a cobrar" de más abajo -- competían visualmente
              con el único número accionable del panel. Agrupadas aquí, sin
              caja de fondo, se leen como contexto ("cuánto hay en la mesa"),
              no como otro total a tener en cuenta. -->
-        <div class="mb-3 pb-3 border-b space-y-1.5" style="border-color:var(--terminal-color-border,#e5e7eb)">
+        <div
+          class="mb-3 pb-3 border-b space-y-1.5"
+          style="border-color:var(--terminal-color-border,#e5e7eb)"
+        >
           @if (selectedOrderTotal !== null && !chargeOrderIds?.length) {
             <!-- A pedido del usuario: al navegar entre pestañas "Pedido N" (a
                  la izquierda), este total acompaña -- antes solo se veía el
@@ -74,30 +126,6 @@ import { ButtonComponent } from '../../../shared/atoms/button/button.component';
                  tres veces en pantalla. Esta fila solo aporta algo cuando se
                  está cobrando la mesa entera (chargeOrderIds vacío) y el
                  cajero tiene otra pestaña enfocada para mirar su detalle. -->
-            <div class="flex items-center justify-between text-[13px]" style="color:var(--terminal-color-text-secondary,#6b7280)">
-              <span>Total pedido</span>
-              <span
-                class="font-mono font-medium tabular-nums"
-                style="color:var(--terminal-color-text-primary,#111827)"
-                >{{ fmt(selectedOrderTotal) }}</span
-              >
-            </div>
-          }
-
-          @if (tableSubtotalAllOrders !== null) {
-            <!-- A pedido del usuario: desde que "Cobrar" por defecto acota a
-                 un solo pedido con 2+ cuentas, "Total a cobrar" de abajo deja
-                 de ser el consumo completo de la mesa -- esta línea de solo
-                 lectura mantiene esa referencia a la vista, sin mezclarla con
-                 lo que realmente se va a cobrar en esta transacción. -->
-            <div class="flex items-center justify-between text-[13px]" style="color:var(--terminal-color-text-secondary,#6b7280)">
-              <span>Consumo total de la mesa</span>
-              <span
-                class="font-mono font-medium tabular-nums"
-                style="color:var(--terminal-color-text-primary,#111827)"
-                >{{ fmt(tableSubtotalAllOrders) }}</span
-              >
-            </div>
           }
         </div>
       }
@@ -110,32 +138,61 @@ import { ButtonComponent } from '../../../shared/atoms/button/button.component';
              pendiente que desglosar). -->
         <div class="mb-3 pb-3 space-y-1">
           <p
-            class="text-[11px] font-semibold uppercase tracking-wide"
+            class="text-sm font-semibold uppercase tracking-wide"
             style="color:var(--terminal-color-text-muted,#6b7280)"
           >
-            Ya pagado
+            Pagado
           </p>
-          <!-- spec 115 (A-132): sin la fila "Descuento" -- "Subtotal" ya se muestra neto, igual
+          <!-- A pedido del usuario: jerarquía de menor a mayor -- Subtotal y el
+               desglose por método (detalle, tamaño chico) primero, "Total
+               pagado" (el número que de verdad importa) al final, grande y en
+               negrita. Antes "Total pagado" quedaba a la mitad, más grande que
+               todo lo de abajo, rompiendo la progresión.
+               spec 115 (A-132): sin la fila "Descuento" -- "Subtotal" ya se muestra neto, igual
                que A-125/A-127/A-131. -->
-          <app-bill-summary
-            [subtotal]="pagado.subtotal - pagado.discount"
-            [total]="pagado.total"
-            totalLabel="Total pagado"
-            size="sm"
-            [totalBorder]="false"
-          />
+          <div
+            class="flex justify-between items-center text-sm"
+            style="color:var(--terminal-color-text-secondary,#6b7280)"
+          >
+            <span>Subtotal</span>
+            <span
+              class="font-mono font-medium tabular-nums"
+              style="color:var(--terminal-color-text-primary,#111827)"
+              >{{ fmt(pagado.subtotal - pagado.discount) }}</span
+            >
+          </div>
           @if (paidPaymentMethods && paidPaymentMethods.length > 0) {
-            <div class="pt-1 space-y-0.5">
+            <div class="space-y-0.5">
               @for (metodo of paidPaymentMethods; track metodo.name) {
-                <div class="flex items-center justify-between text-[12px]" style="color:var(--terminal-color-text-secondary,#6b7280)">
+                <div
+                  class="flex items-center justify-between text-sm"
+                  style="color:var(--terminal-color-text-secondary,#6b7280)"
+                >
                   <span>{{ metodo.name }}</span>
-                  @if (paidPaymentMethods.length > 1) {
-                    <span class="font-mono tabular-nums">{{ fmt(metodo.amount) }}</span>
-                  }
+                  <span
+                    class="font-mono tabular-nums"
+                    style="color:var(--terminal-color-text-primary,#111827)"
+                    >{{ fmt(metodo.amount) }}</span
+                  >
                 </div>
               }
             </div>
           }
+          <div
+            class="flex justify-between items-baseline border-t mt-0.5 pt-1.5"
+            style="border-color:var(--terminal-color-border,#e5e7eb)"
+          >
+            <span
+              class="font-bold tracking-tight text-sm"
+              style="color:var(--terminal-color-text-primary,#111827)"
+              >Total pagado</span
+            >
+            <span
+              class="font-mono font-bold tabular-nums tracking-tight leading-none text-[24px]"
+              style="color:var(--terminal-color-text-primary,#111827)"
+              >{{ fmt(pagado.total) }}</span
+            >
+          </div>
         </div>
       }
 
@@ -151,7 +208,7 @@ import { ButtonComponent } from '../../../shared/atoms/button/button.component';
             >
               No se puede cobrar esta mesa
             </p>
-            <p class="text-[13px]" style="color:var(--terminal-color-warning,#b45309)">
+            <p class="text-sm" style="color:var(--terminal-color-warning,#b45309)">
               Tiene pedidos sin cobrar, pero su sesión está cerrada. Avisa al administrador.
             </p>
           </div>
@@ -172,10 +229,14 @@ import { ButtonComponent } from '../../../shared/atoms/button/button.component';
              pedidos nada más. El detalle producto por producto de cada
              pedido se ve tabulando a su pestaña "Pedido N" en el carrito (a
              la izquierda), no aquí. Si no queda nada por cobrar (p. ej. mesa
-             pagada entera por QR, ya cubierto arriba por "Ya pagado"), este
+             pagada entera por QR, ya cubierto arriba por "Pagado"), este
              bloque y el aviso de solo-lectura de abajo se omiten: repetir
-             un $0 no aporta nada. -->
-        @if (+bill.total > 0) {
+             un $0 no aporta nada.
+             A pedido del usuario: tampoco se muestra si el pedido
+             seleccionado ya quedó en payment_status 'PAID' -- "Total a
+             cobrar" no tiene sentido sobre algo que ya está pagado, aunque
+             bill.total (de otro subconjunto de la mesa) siga en positivo. -->
+        @if (+bill.total > 0 && selectedOrderPaymentStatus() !== 'PAID') {
           <div
             class="rounded-[8px] px-3 py-3 mb-4 space-y-1.5 border"
             style="background:var(--terminal-color-primary-soft,#ede9fe);border-color:var(--terminal-color-primary-border,#c4b5fd)"
@@ -216,7 +277,7 @@ import { ButtonComponent } from '../../../shared/atoms/button/button.component';
                más que cobrar (bill.total en 0). Sin este aviso se repetía el
                formulario de pago vacío para un $0; "Liberar Mesa" (fuera de este
                panel) es la acción que falta. -->
-          <p class="text-[13px] py-2" style="color:var(--terminal-color-text-muted,#9ca3af)">
+          <p class="text-sm py-2" style="color:var(--terminal-color-text-muted,#9ca3af)">
             Ya está cobrado. Usa "Liberar Mesa" cuando el cliente se vaya.
           </p>
         } @else {
@@ -235,7 +296,7 @@ import { ButtonComponent } from '../../../shared/atoms/button/button.component';
               class="rounded-[8px] border px-3 py-2 mb-3"
               style="border-color:var(--terminal-color-error-soft,#fecaca);background:var(--terminal-color-error-soft,#fef2f2)"
             >
-              <p class="text-[13px]" style="color:var(--terminal-color-error,#b91c1c)">
+              <p class="text-sm" style="color:var(--terminal-color-error,#b91c1c)">
                 {{ error() }}
               </p>
             </div>
@@ -256,7 +317,13 @@ import { ButtonComponent } from '../../../shared/atoms/button/button.component';
             />
           }
 
-          <app-button variant="primary" [fullWidth]="true" [disabled]="!ready()" [loading]="submitting()" (clicked)="charge()">
+          <app-button
+            variant="primary"
+            [fullWidth]="true"
+            [disabled]="!ready()"
+            [loading]="submitting()"
+            (clicked)="charge()"
+          >
             {{ submitting() ? 'Cobrando...' : keepTableOpen ? 'Cobrar' : 'Cobrar y cerrar mesa' }}
           </app-button>
         }
@@ -274,7 +341,7 @@ export class SessionBillPanelComponent implements OnChanges {
   @Input() orphan = false;
   /**
    * Consumo ya cobrado de la mesa (pedidos `paid`), sumado desde las ventas
-   * reales — independiente de `bill` (que a propósito excluye lo ya pagado).
+   * reales — independiente de `bill` (que a propósito excluye lo Pagado).
    * `null` sin nada pagado. Ver `PosTerminalStore.selectedTablePaidSummary`.
    */
   @Input() paidSummary: { subtotal: number; discount: number; total: number } | null = null;
@@ -344,6 +411,23 @@ export class SessionBillPanelComponent implements OnChanges {
    * (ahí "Total a cobrar" YA es el total de la mesa).
    */
   @Input() tableSubtotalAllOrders: number | null = null;
+  /** A pedido del usuario: status/payment_status de cada pedido de la cuenta
+   *  activa, visible debajo del título -- ver `PosTerminalStore.orderStatuses`. */
+  @Input() orderStatuses: OrderStatusEntry[] = [];
+  /** A pedido del usuario: `false` cuando quien lo embebe ya puso su propio
+   *  título arriba (p. ej. la cabecera de la hoja inferior de móvil en
+   *  pos-checkout-panel.component.ts) -- evita repetir "Cuenta de la mesa"
+   *  dos veces en esa pantalla. `true` (por defecto) en cualquier otro uso,
+   *  donde este <h2> sigue siendo el único título. */
+  @Input() showTitle = true;
+
+  /** payment_status crudo del pedido seleccionado (0 o 1 entradas en
+   *  `orderStatuses`), o null sin pedido en contexto -- ver uso junto a
+   *  "Subtotal mesa"/"Total a cobrar" más abajo. */
+  selectedOrderPaymentStatus(): string | null {
+    return this.orderStatuses[0]?.paymentStatus ?? null;
+  }
+
   /** Cierre completo: sus `sale_ids` son la fuente de la factura impresa. */
   @Output() charged = new EventEmitter<CloseSessionResponse>();
   /**

@@ -59,7 +59,9 @@ interface NavGroup {
       <nav class="flex-1 min-h-0 px-3 py-2 overflow-y-auto">
         @for (group of groupedItems(); track group.title) {
           <div class="mb-0.5">
-            <p class="px-3 pt-2.5 pb-1 text-[11px] font-semibold uppercase tracking-wider text-white/50">
+            <p
+              class="px-3 pt-2.5 pb-1 text-sm font-semibold uppercase tracking-wider text-white/50"
+            >
               {{ group.title }}
             </p>
             <div class="space-y-0.5">

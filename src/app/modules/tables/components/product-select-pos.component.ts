@@ -21,7 +21,12 @@ import {
   OptionGroupSelectionMode,
 } from '../../products/interfaces/product.interface';
 import { normalizeText } from '../../../shared/normalize-text';
-import { DiscountInfo, discountInfo, effectivePrice, packagePrice } from '../../promotions/services/promotion-pricing.util';
+import {
+  DiscountInfo,
+  discountInfo,
+  effectivePrice,
+  packagePrice,
+} from '../../promotions/services/promotion-pricing.util';
 import { IconMiComponent } from '../../../shared/atoms/icon-mi/icon-mi.component';
 import { IconLucideComponent } from '../../../shared/atoms/icon-lucide/icon-lucide.component';
 import { AdditionRowComponent } from './addition-row.component';
@@ -71,11 +76,22 @@ export interface ProductSelection {
 @Component({
   selector: 'app-product-select-pos',
   standalone: true,
-  imports: [MoneyPipe, IconMiComponent, IconLucideComponent, AdditionRowComponent, QuantityStepperComponent, ButtonComponent],
+  imports: [
+    MoneyPipe,
+    IconMiComponent,
+    IconLucideComponent,
+    AdditionRowComponent,
+    QuantityStepperComponent,
+    ButtonComponent,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div class="fixed inset-0 bg-black/40 flex items-end sm:items-center justify-center z-50 sm:p-4">
-      <div class="bg-white rounded-t-3xl sm:rounded-2xl shadow-2xl w-full sm:max-w-md max-h-[94vh] flex flex-col overflow-hidden">
+    <div
+      class="fixed inset-0 bg-black/40 flex items-end sm:items-center justify-center z-50 sm:p-4"
+    >
+      <div
+        class="bg-white rounded-t-3xl sm:rounded-2xl shadow-2xl w-full sm:max-w-md max-h-[94vh] flex flex-col overflow-hidden"
+      >
         <!-- Header: foto real si el producto tiene (ícono genérico si no),
              título, descripción completa (si la trae, sin truncar) y cerrar.
              El botón de cerrar es absolute (no participa del flex de abajo):
@@ -84,46 +100,74 @@ export interface ProductSelection {
              siempre queda fijo en la esquina, en vez de desalinearse con el
              bloque de texto al crecer. -->
         <header class="relative flex items-center gap-3 px-5 pr-14 pt-4 pb-3 shrink-0">
-          <span class="w-14 h-14 shrink-0 rounded-[10px] overflow-hidden bg-[var(--terminal-color-primary-soft,#f5f3ff)] text-[var(--terminal-color-primary-active,#6d28d9)] flex items-center justify-center">
+          <span
+            class="w-14 h-14 shrink-0 rounded-[10px] overflow-hidden bg-[var(--terminal-color-primary-soft,#f5f3ff)] text-[var(--terminal-color-primary-active,#6d28d9)] flex items-center justify-center"
+          >
             @if (product.image_url) {
-              <img [src]="product.image_url" [alt]="product.name" class="w-full h-full object-cover" />
+              <img
+                [src]="product.image_url"
+                [alt]="product.name"
+                class="w-full h-full object-cover"
+              />
             } @else {
               <app-mi-icon name="image-off" [size]="24" />
             }
           </span>
           <span class="flex-1 min-w-0">
-            <h1 class="text-xl font-bold text-gray-900 tracking-tight truncate">{{ product.name }}</h1>
+            <h1 class="text-xl font-bold text-gray-900 tracking-tight truncate">
+              {{ product.name }}
+            </h1>
             @if (product.description) {
               <p class="mt-0.5 text-sm text-gray-500 leading-snug">{{ product.description }}</p>
             }
             @if (hasPromotion()) {
-              <span class="mt-1 inline-flex items-center gap-1 text-[11px] font-bold px-1.5 py-0.5 rounded-full bg-[var(--terminal-color-primary-soft,#ede9fe)] text-[var(--terminal-color-primary-active,#6d28d9)]">
+              <span
+                class="mt-1 inline-flex items-center gap-1 text-sm font-bold px-1.5 py-0.5 rounded-full bg-[var(--terminal-color-primary-soft,#ede9fe)] text-[var(--terminal-color-primary-active,#6d28d9)]"
+              >
                 <app-lucide-icon name="percent" [size]="10" />
                 Promoción
               </span>
             }
           </span>
-          <app-button variant="ghost" size="sm" icon="close" ariaLabel="Cerrar ventana" class="absolute top-2 right-2" (clicked)="cancelled.emit()" />
+          <app-button
+            variant="ghost"
+            size="sm"
+            icon="close"
+            ariaLabel="Cerrar ventana"
+            class="absolute top-2 right-2"
+            (clicked)="cancelled.emit()"
+          />
         </header>
 
         <main class="flex-1 overflow-y-auto px-5 py-1 space-y-5">
           @if (unavailableChosen().length > 0) {
             <div data-testid="no-disponibles" class="space-y-2">
               @for (c of unavailableChosen(); track c.option.id) {
-                <div class="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-red-50 border border-red-200">
+                <div
+                  class="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-red-50 border border-red-200"
+                >
                   <span class="text-sm text-red-700 min-w-0">
                     <span class="line-through">{{ c.option.name }}</span> · No disponible
                   </span>
-                  <app-button variant="danger" size="sm" (clicked)="removeChosen(c.option)">Quitar</app-button>
+                  <app-button variant="danger" size="sm" (clicked)="removeChosen(c.option)"
+                    >Quitar</app-button
+                  >
                 </div>
               }
             </div>
           }
           @if (staleOptionNames.length > 0) {
-            <p data-testid="adicionales-retirados" role="status"
-              class="rounded-xl bg-amber-50 border border-amber-200 px-3 py-2 text-sm text-amber-800">
+            <p
+              data-testid="adicionales-retirados"
+              role="status"
+              class="rounded-xl bg-amber-50 border border-amber-200 px-3 py-2 text-sm text-amber-800"
+            >
               {{ staleOptionNames.join(', ') }}
-              {{ staleOptionNames.length === 1 ? 'ya no está disponible y se quitará' : 'ya no están disponibles y se quitarán' }}
+              {{
+                staleOptionNames.length === 1
+                  ? 'ya no está disponible y se quitará'
+                  : 'ya no están disponibles y se quitarán'
+              }}
               al guardar.
             </p>
           }
@@ -131,26 +175,47 @@ export interface ProductSelection {
           <!-- Presentación: cuadrícula de tarjetas en vez de lista con radio. -->
           @if (product.variants.length > 0) {
             <section>
-              <div class="text-xs font-semibold tracking-wide uppercase text-gray-500 mb-2.5">Presentación</div>
-              <div class="grid grid-cols-2 sm:grid-cols-3 gap-2.5" role="radiogroup" aria-label="Presentación">
+              <div class="text-xs font-semibold tracking-wide uppercase text-gray-500 mb-2.5">
+                Presentación
+              </div>
+              <div
+                class="grid grid-cols-2 sm:grid-cols-3 gap-2.5"
+                role="radiogroup"
+                aria-label="Presentación"
+              >
                 @for (v of product.variants; track v.id) {
-                  <button type="button" role="radio" [attr.aria-checked]="variantId() === v.id"
+                  <button
+                    type="button"
+                    role="radio"
+                    [attr.aria-checked]="variantId() === v.id"
                     [disabled]="v.available === false"
                     (click)="selectVariant(v)"
                     class="flex flex-col items-center justify-center min-h-[80px] p-1 rounded-xl border text-center transition-colors"
-                    [class]="v.available === false
-                      ? 'border-gray-200 bg-gray-50 text-gray-400 cursor-not-allowed'
-                      : variantId() === v.id
-                        ? 'border-[var(--terminal-color-primary-active,#6d28d9)] bg-[var(--terminal-color-primary,#7c3aed)] text-white cursor-pointer'
-                        : 'border-gray-200 bg-white text-gray-900 hover:border-gray-300 cursor-pointer'"
+                    [class]="
+                      v.available === false
+                        ? 'border-gray-200 bg-gray-50 text-gray-400 cursor-not-allowed'
+                        : variantId() === v.id
+                          ? 'border-[var(--terminal-color-primary-active,#6d28d9)] bg-[var(--terminal-color-primary,#7c3aed)] text-white cursor-pointer'
+                          : 'border-gray-200 bg-white text-gray-900 hover:border-gray-300 cursor-pointer'
+                    "
                   >
-                    <span data-testid="variant-name" class="text-sm font-bold break-words">{{ v.name }}</span>
+                    <span data-testid="variant-name" class="text-sm font-bold break-words">{{
+                      v.name
+                    }}</span>
                     @if (v.available === false) {
-                      <span class="text-xs font-semibold" [class]="variantId() === v.id ? 'text-white/80' : 'text-gray-400'">Agotado</span>
+                      <span
+                        class="text-xs font-semibold"
+                        [class]="variantId() === v.id ? 'text-white/80' : 'text-gray-400'"
+                        >Agotado</span
+                      >
                     } @else if (discountFor(v); as disc) {
                       <span class="flex items-baseline gap-1 whitespace-nowrap">
-                        <span class="text-[10px] line-through opacity-70">{{ disc.original | money }}</span>
-                        <span class="font-sora text-base font-extrabold tabular-nums">{{ disc.discounted | money }}</span>
+                        <span class="text-[10px] line-through opacity-70">{{
+                          disc.original | money
+                        }}</span>
+                        <span class="font-sora text-base font-extrabold tabular-nums">{{
+                          disc.discounted | money
+                        }}</span>
                       </span>
                     } @else if (v.promotion) {
                       <!-- Solo el precio por unidad tachado -- el precio de la promoción ya
@@ -160,20 +225,34 @@ export interface ProductSelection {
                            para mostrar cualquier cosa de la promoción, y con la cantidad
                            inicial en 1 nunca se cumplía, así que la presentación parecía no
                            tener promoción. -->
-                      <span class="text-xs line-through opacity-70">{{ variantPrice(v) | money }}</span>
+                      <span class="text-xs line-through opacity-70">{{
+                        variantPrice(v) | money
+                      }}</span>
                     } @else {
-                      <span class="font-sora text-sm font-bold tabular-nums">{{ variantPrice(v) | money }}</span>
+                      <span class="font-sora text-sm font-bold tabular-nums">{{
+                        variantPrice(v) | money
+                      }}</span>
                     }
                     @if (v.available !== false && v.promotion; as promo) {
-                      <span class="text-[11px] font-bold px-2 py-1 rounded-lg text-white"
-                        [style]="variantId() === v.id ? 'background:rgba(255,255,255,.18)' : 'background:var(--terminal-color-primary,#7c3aed)'"
-                        >{{ promo.short_condition }}</span>
+                      <span
+                        class="text-sm font-bold px-2 py-1 rounded-lg text-white"
+                        [style]="
+                          variantId() === v.id
+                            ? 'background:rgba(255,255,255,.18)'
+                            : 'background:var(--terminal-color-primary,#7c3aed)'
+                        "
+                        >{{ promo.short_condition }}</span
+                      >
                     }
                   </button>
                 }
               </div>
               @if (selectedVariant()?.promotion; as promo) {
-                <p class="mt-2 text-sm font-bold text-white bg-[var(--terminal-color-primary-active,#6d28d9)] px-2.5 py-1 rounded-lg w-fit">{{ promo.condition_text }}</p>
+                <p
+                  class="mt-2 text-sm font-bold text-white bg-[var(--terminal-color-primary-active,#6d28d9)] px-2.5 py-1 rounded-lg w-fit"
+                >
+                  {{ promo.condition_text }}
+                </p>
               }
             </section>
           }
@@ -182,44 +261,74 @@ export interface ProductSelection {
           @for (group of activeGroups(); track group.id) {
             <section>
               <div class="rounded-2xl border border-gray-100 overflow-hidden">
-                <button type="button" (click)="toggleGroup(group.id)"
-                  class="w-full flex items-center justify-between gap-2 px-4 py-3 text-left hover:bg-gray-50 transition-colors">
+                <button
+                  type="button"
+                  (click)="toggleGroup(group.id)"
+                  class="w-full flex items-center justify-between gap-2 px-4 py-3 text-left hover:bg-gray-50 transition-colors"
+                >
                   <span class="min-w-0">
-                    <span class="block text-sm font-bold text-gray-900 truncate">{{ group.name }}</span>
+                    <span class="block text-sm font-bold text-gray-900 truncate">{{
+                      group.name
+                    }}</span>
                     @if (!isExpanded(group.id) && chosenCount(group) > 0) {
-                      <span class="block text-xs text-[var(--terminal-color-primary,#7c3aed)] truncate">{{ chosenNames(group) }}</span>
+                      <span
+                        class="block text-xs text-[var(--terminal-color-primary,#7c3aed)] truncate"
+                        >{{ chosenNames(group) }}</span
+                      >
                     }
                   </span>
                   <span class="flex items-center gap-2 shrink-0">
-                    <span class="text-[11px] font-bold tracking-wide uppercase px-2 py-0.5 rounded"
-                      [class]="requiredCount(group) > 0 ? 'bg-gray-200 text-gray-700' : 'bg-[var(--terminal-color-primary-soft,#ede9fe)] text-[var(--terminal-color-primary-active,#6d28d9)]'">
+                    <span
+                      class="text-sm font-bold tracking-wide uppercase px-2 py-0.5 rounded"
+                      [class]="
+                        requiredCount(group) > 0
+                          ? 'bg-gray-200 text-gray-700'
+                          : 'bg-[var(--terminal-color-primary-soft,#ede9fe)] text-[var(--terminal-color-primary-active,#6d28d9)]'
+                      "
+                    >
                       {{ requiredCount(group) > 0 ? 'Obligatorio' : 'Opcional' }}
                     </span>
-                    <span class="text-xs font-medium"
-                      [class]="isComplete(group) ? 'text-emerald-600' : 'text-gray-400'">
+                    <span
+                      class="text-xs font-medium"
+                      [class]="isComplete(group) ? 'text-emerald-600' : 'text-gray-400'"
+                    >
                       {{ groupHint(group) }}
                     </span>
-                    <span class="text-gray-400 text-xs">{{ isExpanded(group.id) ? '▲' : '▼' }}</span>
+                    <span class="text-gray-400 text-xs">{{
+                      isExpanded(group.id) ? '▲' : '▼'
+                    }}</span>
                   </span>
                 </button>
 
                 @if (isExpanded(group.id)) {
-                  <div class="px-4 pb-4 space-y-3 bg-gradient-to-br from-violet-50/40 via-white to-white">
+                  <div
+                    class="px-4 pb-4 space-y-3 bg-gradient-to-br from-violet-50/40 via-white to-white"
+                  >
                     @if (showSearch(group)) {
-                      <input type="search" [value]="filterValue(group.id)"
+                      <input
+                        type="search"
+                        [value]="filterValue(group.id)"
                         (input)="setFilter(group.id, $any($event.target).value)"
                         [placeholder]="'Buscar en ' + group.name + '…'"
-                        class="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm bg-white focus:outline-none focus:ring-2 focus:ring-violet-400" />
+                        class="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm bg-white focus:outline-none focus:ring-2 focus:ring-violet-400"
+                      />
                     }
 
                     @if (group.selection_mode === 'cantidad') {
                       <div class="space-y-2">
                         @for (opt of visibleOptions(group); track opt.id) {
-                          <div data-testid="cantidad-row" class="flex items-center justify-between gap-2 px-3 py-2.5 bg-white rounded-xl border border-gray-200">
+                          <div
+                            data-testid="cantidad-row"
+                            class="flex items-center justify-between gap-2 px-3 py-2.5 bg-white rounded-xl border border-gray-200"
+                          >
                             <span class="min-w-0">
-                              <span class="block text-sm font-medium text-gray-800 truncate">{{ opt.name }}</span>
+                              <span class="block text-sm font-medium text-gray-800 truncate">{{
+                                opt.name
+                              }}</span>
                               @if (opt.extra_price > 0) {
-                                <span class="block text-xs text-gray-500">+ {{ opt.extra_price | money }}</span>
+                                <span class="block text-xs text-gray-500"
+                                  >+ {{ opt.extra_price | money }}</span
+                                >
                               }
                             </span>
                             <app-quantity-stepper
@@ -237,24 +346,42 @@ export interface ProductSelection {
                     } @else {
                       <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                         @for (opt of visibleOptions(group); track opt.id) {
-                          <label data-testid="conteo-option"
+                          <label
+                            data-testid="conteo-option"
                             class="flex items-center justify-between gap-2 p-3 bg-white rounded-xl border-2 shadow-sm cursor-pointer transition-colors"
-                            [class]="isSelected(opt.id) ? 'border-[var(--terminal-color-primary-active,#8b5cf6)]' : 'border-gray-100 hover:border-gray-300'"
+                            [class]="
+                              isSelected(opt.id)
+                                ? 'border-[var(--terminal-color-primary-active,#8b5cf6)]'
+                                : 'border-gray-100 hover:border-gray-300'
+                            "
                           >
                             <span class="flex items-center gap-2.5 min-w-0">
-                              <input type="checkbox" class="w-4 h-4 rounded text-[var(--terminal-color-primary,#7c3aed)] border-gray-300 focus:ring-violet-500 shrink-0"
+                              <input
+                                type="checkbox"
+                                class="w-4 h-4 rounded text-[var(--terminal-color-primary,#7c3aed)] border-gray-300 focus:ring-violet-500 shrink-0"
                                 [checked]="isSelected(opt.id)"
-                                [disabled]="!isSelected(opt.id) && group.max_select > 0 && chosenCount(group) >= group.max_select"
-                                (change)="toggleOption(group, opt)" />
-                              <span class="text-xs font-semibold text-gray-800 truncate">{{ opt.name }}</span>
+                                [disabled]="
+                                  !isSelected(opt.id) &&
+                                  group.max_select > 0 &&
+                                  chosenCount(group) >= group.max_select
+                                "
+                                (change)="toggleOption(group, opt)"
+                              />
+                              <span class="text-xs font-semibold text-gray-800 truncate">{{
+                                opt.name
+                              }}</span>
                               @if (isSelected(opt.id) && group.max_select > 1) {
-                                <span class="shrink-0 w-4 h-4 rounded-full bg-[var(--terminal-color-primary-soft,#ede9fe)] text-[var(--terminal-color-primary-active,#6d28d9)] text-[10px] font-bold flex items-center justify-center">
+                                <span
+                                  class="shrink-0 w-4 h-4 rounded-full bg-[var(--terminal-color-primary-soft,#ede9fe)] text-[var(--terminal-color-primary-active,#6d28d9)] text-[10px] font-bold flex items-center justify-center"
+                                >
                                   {{ selectionOrder(group, opt.id) }}
                                 </span>
                               }
                             </span>
                             @if (opt.extra_price > 0) {
-                              <span class="text-xs font-semibold text-gray-500 shrink-0">+ {{ opt.extra_price | money }}</span>
+                              <span class="text-xs font-semibold text-gray-500 shrink-0"
+                                >+ {{ opt.extra_price | money }}</span
+                              >
                             }
                           </label>
                         }
@@ -270,7 +397,9 @@ export interface ProductSelection {
                         <p class="text-xs font-medium text-gray-400 mb-1.5">Agotados</p>
                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                           @for (opt of soldOutOptions(group); track opt.id) {
-                            <span class="px-3 py-2 rounded-xl bg-gray-50 text-sm text-gray-400 line-through">
+                            <span
+                              class="px-3 py-2 rounded-xl bg-gray-50 text-sm text-gray-400 line-through"
+                            >
                               {{ opt.name }}
                             </span>
                           }
@@ -290,7 +419,9 @@ export interface ProductSelection {
           <!-- Adiciones (adiciones de producto, independientes de la presentación). -->
           @if ((product.toppings ?? []).length > 0) {
             <section class="pb-2">
-              <div class="text-xs font-semibold tracking-wide uppercase text-gray-500 mb-2.5">Adiciones</div>
+              <div class="text-xs font-semibold tracking-wide uppercase text-gray-500 mb-2.5">
+                Adiciones
+              </div>
               <div class="flex flex-col gap-2.5">
                 @for (topping of product.toppings; track topping.id) {
                   <app-addition-row
@@ -310,7 +441,9 @@ export interface ProductSelection {
           <div class="flex items-center justify-between">
             <span class="text-sm font-bold text-gray-900">Cantidad</span>
             @if (quantityLocked) {
-              <span data-testid="cantidad-fija" class="text-lg font-semibold text-gray-800">{{ quantity() }}</span>
+              <span data-testid="cantidad-fija" class="text-lg font-semibold text-gray-800">{{
+                quantity()
+              }}</span>
             } @else {
               <app-quantity-stepper
                 size="lg"
@@ -324,9 +457,17 @@ export interface ProductSelection {
             }
           </div>
           @if (externalError) {
-            <p data-testid="error-externo" role="alert" class="text-red-600 text-xs">{{ externalError }}</p>
+            <p data-testid="error-externo" role="alert" class="text-red-600 text-xs">
+              {{ externalError }}
+            </p>
           }
-          <app-button variant="primary" [fullWidth]="true" class="h-14" [disabled]="!canConfirm()" (clicked)="confirm()">
+          <app-button
+            variant="primary"
+            [fullWidth]="true"
+            class="h-14"
+            [disabled]="!canConfirm()"
+            (clicked)="confirm()"
+          >
             <!-- Spec 134 (FR-021, nivel B): [textContent] reemplaza todos los hijos del <span> en
                  cada cambio, así la etiqueta y el total siguen al estado real aunque un traductor
                  haya envuelto su texto. -->
@@ -441,8 +582,10 @@ export class ProductSelectPosComponent implements OnChanges {
    *  promoción vigente en cualquier presentación, sin importar cuál esté
    *  elegida -- igual que la insignia de la tarjeta del catálogo
    *  (`pos-catalog-drawer.component.ts`, `store.cardPromotionText`). */
-  readonly hasPromotion = computed(() =>
-    this.productSig()?.variants.some((v) => v.promotion != null || v.discounted_price != null) ?? false,
+  readonly hasPromotion = computed(
+    () =>
+      this.productSig()?.variants.some((v) => v.promotion != null || v.discounted_price != null) ??
+      false,
   );
 
   selectVariant(v: MenuVariant): void {
@@ -455,8 +598,8 @@ export class ProductSelectPosComponent implements OnChanges {
       const next: Record<string, Record<string, number>> = {};
       for (const group of v.option_groups) {
         const previo = map[group.id] ?? {};
-        const validIds = Object.keys(previo).filter((id) =>
-          group.options.some((o) => o.id === id && o.available) && previo[id] > 0,
+        const validIds = Object.keys(previo).filter(
+          (id) => group.options.some((o) => o.id === id && o.available) && previo[id] > 0,
         );
         if (validIds.length === 0) continue;
         if (group.selection_mode === 'cantidad') {
@@ -483,7 +626,10 @@ export class ProductSelectPosComponent implements OnChanges {
         const quantity = entry[opt.id] ?? 0;
         if (quantity > 0) {
           chosen.push({
-            option: opt, quantity, groupName: group.name, selectionMode: group.selection_mode,
+            option: opt,
+            quantity,
+            groupName: group.name,
+            selectionMode: group.selection_mode,
           });
         }
       }
@@ -492,7 +638,10 @@ export class ProductSelectPosComponent implements OnChanges {
   });
 
   private readonly currentOptionKey = computed(() =>
-    this.selectedOptions().map((c) => c.option.id).sort().join(','),
+    this.selectedOptions()
+      .map((c) => c.option.id)
+      .sort()
+      .join(','),
   );
 
   readonly selectedToppingsList = computed<ChosenMenuTopping[]>(() => {
@@ -548,11 +697,12 @@ export class ProductSelectPosComponent implements OnChanges {
       : effectivePrice(variant.price, variant.discounted_price) * quantity;
     const extra = this.selectedOptions().reduce((sum, c) => {
       const addon = c.option.extra_price * c.quantity;
-      const multiplier = c.selectionMode === 'cantidad' ? 1 : (this.addonsPerLine ? 1 : quantity);
+      const multiplier = c.selectionMode === 'cantidad' ? 1 : this.addonsPerLine ? 1 : quantity;
       return sum + addon * multiplier;
     }, 0);
     const toppingsExtra = this.selectedToppingsList().reduce(
-      (sum, c) => sum + c.topping.unit_price * c.quantity, 0,
+      (sum, c) => sum + c.topping.unit_price * c.quantity,
+      0,
     );
     return base + extra + toppingsExtra;
   });
@@ -612,7 +762,11 @@ export class ProductSelectPosComponent implements OnChanges {
 
   private syncExpanded(): void {
     this.expanded.set(
-      new Set(this.activeGroups().filter((g) => !this.isComplete(g)).map((g) => g.id)),
+      new Set(
+        this.activeGroups()
+          .filter((g) => !this.isComplete(g))
+          .map((g) => g.id),
+      ),
     );
   }
 
@@ -710,9 +864,7 @@ export class ProductSelectPosComponent implements OnChanges {
       if (g.selection_mode === 'cantidad') continue;
       const faltan = this.requiredCount(g) - this.chosenCount(g);
       if (faltan > 0) {
-        return faltan === 1
-          ? `Elige 1 más de ${g.name}`
-          : `Elige ${faltan} más de ${g.name}`;
+        return faltan === 1 ? `Elige 1 más de ${g.name}` : `Elige ${faltan} más de ${g.name}`;
       }
     }
     return null;
@@ -772,7 +924,10 @@ export class ProductSelectPosComponent implements OnChanges {
     if (group.max_quantity_per_option !== null && current >= group.max_quantity_per_option * qty) {
       return false;
     }
-    if (group.max_total_quantity !== null && this.chosenTotal(group) >= group.max_total_quantity * qty) {
+    if (
+      group.max_total_quantity !== null &&
+      this.chosenTotal(group) >= group.max_total_quantity * qty
+    ) {
       return false;
     }
     return true;

@@ -6,7 +6,7 @@ export type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'danger' | 'succ
 export type ButtonSize = 'sm' | 'md' | 'lg';
 
 const SIZE_CLASS: Record<ButtonSize, string> = {
-  sm: 'text-[13px] gap-1.5',
+  sm: 'text-sm gap-1.5',
   md: 'text-sm gap-2',
   lg: 'text-[15px] gap-2.5',
 };
@@ -66,8 +66,10 @@ const VARIANT_SEVERITY: Record<ButtonVariant, ButtonSeverity> = {
       [style.border-radius]="'var(--radius-md)'"
     >
       @if (loading) {
-        <span class="inline-block h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent"
-              aria-hidden="true"></span>
+        <span
+          class="inline-block h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent"
+          aria-hidden="true"
+        ></span>
       } @else if (icon) {
         <app-mi-icon [name]="icon" [size]="iconSize()" [class]="iconClass" />
       }
@@ -114,7 +116,8 @@ export class ButtonComponent {
   }
 
   hostClass(): string {
-    const base = 'inline-flex items-center justify-center font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500';
+    const base =
+      'inline-flex items-center justify-center font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500';
     const width = this.fullWidth ? 'w-full' : '';
     return `${base} ${SIZE_CLASS[this.size]} ${width}`;
   }

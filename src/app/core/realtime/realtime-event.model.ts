@@ -33,7 +33,7 @@ export interface OrderConfirmedEvent extends RealtimeBase {
 }
 
 /** Spec 147 (FR-020, R8): el pedido completo (y todos sus ítems `pendiente`)
- *  pasó a `entregada` con la acción única "Entregar". */
+ *  pasó a `entregado` con la acción única "Entregar". */
 export interface OrderDeliveredEvent extends RealtimeBase {
   readonly type: 'order.delivered';
   readonly order_id: string;

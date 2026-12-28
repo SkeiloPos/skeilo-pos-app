@@ -1,4 +1,11 @@
-import { ChangeDetectionStrategy, Component, OnDestroy, OnInit, computed, inject } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  OnDestroy,
+  OnInit,
+  computed,
+  inject,
+} from '@angular/core';
 import { CashArqueoModalComponent } from '../components/cash-arqueo-modal.component';
 import { CashDashboardComponent } from '../components/cash-dashboard.component';
 import { CashMovementModalComponent } from '../components/cash-movement-modal.component';
@@ -38,10 +45,17 @@ import { ButtonComponent } from '../../../shared/atoms/button/button.component';
   template: `
     <div class="min-h-full flex flex-col -m-4 sm:-m-6">
       <!-- Barra superior (spec 089: no se imprime; el reporte ya trae su propio encabezado) -->
-      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 sm:gap-4 px-4 py-3 border-b-2 border-gray-100 bg-white print:hidden">
+      <div
+        class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 sm:gap-4 px-4 py-3 border-b-2 border-gray-100 bg-white print:hidden"
+      >
         <div class="flex items-center gap-3 sm:gap-4 flex-wrap">
           @if (store.isAdmin() && store.screen() !== 'overview') {
-            <app-button variant="secondary" size="sm" icon="arrow_back" (clicked)="store.backToOverview()">
+            <app-button
+              variant="secondary"
+              size="sm"
+              icon="arrow_back"
+              (clicked)="store.backToOverview()"
+            >
               Cajas
             </app-button>
             <div class="w-px h-[22px] bg-gray-200 hidden sm:block"></div>
@@ -52,37 +66,57 @@ import { ButtonComponent } from '../../../shared/atoms/button/button.component';
         </div>
         <div class="flex items-center gap-x-3 gap-y-1.5 sm:gap-4 flex-wrap">
           @if (store.screen() !== 'overview' && store.screen() !== 'history') {
-            <div class="text-[13px] text-gray-400">{{ store.cajaLabel() }}</div>
-            <span class="inline-flex items-center text-[11px] px-2.5 py-0.5 rounded-md" [class]="statusClass()">{{ statusLabel() }}</span>
+            <div class="text-sm text-gray-400">{{ store.cajaLabel() }}</div>
+            <span
+              class="inline-flex items-center text-sm px-2.5 py-0.5 rounded-md"
+              [class]="statusClass()"
+              >{{ statusLabel() }}</span
+            >
           }
           @if (store.screen() === 'dashboard') {
-            <div class="flex items-center gap-1.5 text-[13px] text-gray-500">
+            <div class="flex items-center gap-1.5 text-sm text-gray-500">
               <app-mi-icon name="schedule" [size]="14" />
               {{ store.turnoDuracion() }}
             </div>
           }
-          <div class="text-[13px] font-semibold text-gray-900">{{ store.cajero() }}</div>
+          <div class="text-sm font-semibold text-gray-900">{{ store.cajero() }}</div>
         </div>
       </div>
 
       <!-- Pantalla activa -->
       @if (store.loading()) {
-        <div class="flex-1 flex items-center justify-center p-10 text-sm text-gray-400">Cargando caja…</div>
+        <div class="flex-1 flex items-center justify-center p-10 text-sm text-gray-400">
+          Cargando caja…
+        </div>
       } @else {
         @switch (store.screen()) {
-          @case ('overview') { <app-cash-overview /> }
-          @case ('history') { <app-cash-history /> }
-          @case ('apertura') { <app-cash-open /> }
-          @case ('dashboard') { <app-cash-dashboard /> }
-          @case ('report') { <app-cash-report /> }
+          @case ('overview') {
+            <app-cash-overview />
+          }
+          @case ('history') {
+            <app-cash-history />
+          }
+          @case ('apertura') {
+            <app-cash-open />
+          }
+          @case ('dashboard') {
+            <app-cash-dashboard />
+          }
+          @case ('report') {
+            <app-cash-report />
+          }
         }
       }
 
       <!-- Modales -->
       @switch (store.modal()) {
-        @case ('arqueo') { <app-cash-arqueo-modal /> }
+        @case ('arqueo') {
+          <app-cash-arqueo-modal />
+        }
         @case (null) {}
-        @default { <app-cash-movement-modal /> }
+        @default {
+          <app-cash-movement-modal />
+        }
       }
     </div>
   `,
