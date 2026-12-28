@@ -46,13 +46,18 @@ import {
   hasPendingKitchenWork,
   kitchenBoardStatusClass,
   kitchenBoardStatusLabel,
+  kitchenBoardStatusSeverity,
   orderAttendedBy,
+  orderChannelIcon,
   orderChannelLabel,
   orderStatusClass,
   orderStatusLabel,
+  orderStatusSeverity,
   paymentStatusClass,
   paymentStatusLabel,
+  paymentStatusSeverity,
 } from '../../orders/order-status.util';
+import { TagSeverity } from '../../../shared/atoms/tag/tag.component';
 import { ChosenMenuOption, ChosenMenuTopping, ProductSelection } from '../components/product-select.component';
 import { buildMenuLookup, formatQuantifiedLabel, MenuLookup } from './menu-lookup';
 import { TableService } from './table.service';
@@ -171,10 +176,14 @@ export interface OrderSummaryCardView {
   title: string;
   statusLabel: string;
   statusClass: string;
+  /** Severidad semántica equivalente a `statusClass`, para `app-tag` (rediseño
+   *  visual de la tarjeta) — mismo valor, otro vocabulario. */
+  statusSeverity: TagSeverity;
   /** spec 146 (FR-002, A-150): presentes solo cuando la tarjeta representa
    *  una orden única — ver `order-summary-card.component.ts`. */
   paymentStatusLabel?: string;
   paymentStatusClass?: string;
+  paymentStatusSeverity?: TagSeverity;
   secondaryLabel: string;
   elapsedLabel: string;
   totalLabel: string;
@@ -184,22 +193,28 @@ export interface OrderSummaryCardView {
   attendedByLabel?: string;
   attendedByValue?: string;
   channelLabel?: string;
+  /** Ícono de `app-lucide-icon` para `channelLabel` (jerarquía ícono + texto
+   *  corto a pedido del usuario: caja/menú QR/WhatsApp/API). */
+  channelIcon?: string;
   /** spec 151 (ajuste post-implementación): estado del tablero de cocina,
    *  presente solo con el módulo "cocina" activo — ver `order-status.util.ts`. */
   kitchenStatusLabel?: string;
   kitchenStatusClass?: string;
+  kitchenStatusSeverity?: TagSeverity;
 }
 
-const STATUS_META: Record<TableDisplayStatus, { label: string; chip: string }> = {
-  libre: { label: 'Libre', chip: 'bg-gray-100 text-gray-600' },
+const STATUS_META: Record<TableDisplayStatus, { label: string; chip: string; severity: TagSeverity }> = {
+  libre: { label: 'Libre', chip: 'bg-gray-100 text-gray-600', severity: 'secondary' },
   por_confirmar: {
     label: 'Por confirmar',
     chip: 'bg-[var(--terminal-color-warning,#f59e0b)] text-[var(--terminal-color-canvas,#090d16)]',
+    severity: 'warn',
   },
   en_preparacion: {
     label: 'En preparación',
     chip:
       'bg-[var(--terminal-color-success-soft,rgba(0,255,135,0.1))] text-[var(--terminal-color-success,#00ff87)]',
+    severity: 'success',
   },
   // Ya se cobró, pero cocina todavía no termina -- distinto de 'listo' (paga
   // Y lista) y de 'en_preparacion' a secas (sin pagar todavía). Sin esto, un
@@ -207,11 +222,12 @@ const STATUS_META: Record<TableDisplayStatus, { label: string; chip: string }> =
   pagado: {
     label: 'Pagado',
     chip: 'bg-[var(--terminal-color-info-soft,rgba(96,165,250,0.12))] text-[var(--terminal-color-info,#60a5fa)]',
+    severity: 'info',
   },
-  listo: { label: 'Listo', chip: 'bg-green-100 text-green-700' },
-  pago_pendiente: { label: 'Pago pendiente', chip: 'bg-violet-600 text-white' },
-  ocupada: { label: 'Ocupada', chip: 'bg-sky-100 text-sky-700' },
-  reservada: { label: 'Reservada', chip: 'bg-gray-200 text-gray-700' },
+  listo: { label: 'Listo', chip: 'bg-green-100 text-green-700', severity: 'success' },
+  pago_pendiente: { label: 'Pago pendiente', chip: 'bg-violet-600 text-white', severity: 'danger' },
+  ocupada: { label: 'Ocupada', chip: 'bg-sky-100 text-sky-700', severity: 'info' },
+  reservada: { label: 'Reservada', chip: 'bg-gray-200 text-gray-700', severity: 'secondary' },
 };
 
 /**
@@ -1291,8 +1307,10 @@ export class PosTerminalStore {
           statusLabel: meta.label,
           statusLabelShort: latest ? orderStatusLabel(latest.status) : SHORT_STATUS_LABEL[status],
           chipClass: latest ? orderStatusClass(latest.status) : meta.chip,
+          chipSeverity: latest ? orderStatusSeverity(latest.status) : meta.severity,
           paymentStatusLabel: latest?.payment_status ? paymentStatusLabel(latest.payment_status) : undefined,
           paymentStatusClass: latest?.payment_status ? paymentStatusClass(latest.payment_status) : undefined,
+          paymentStatusSeverity: latest?.payment_status ? paymentStatusSeverity(latest.payment_status) : undefined,
           // spec 151 (ajuste post-implementación): estado del tablero de
           // cocina del último pedido, visible solo con el módulo "cocina"
           // activo para el tenant.
@@ -1304,12 +1322,17 @@ export class PosTerminalStore {
             this.planSummary.includes('cocina') && latest?.kitchen_status
               ? kitchenBoardStatusClass(latest.kitchen_status)
               : undefined,
+          kitchenStatusSeverity:
+            this.planSummary.includes('cocina') && latest?.kitchen_status
+              ? kitchenBoardStatusSeverity(latest.kitchen_status)
+              : undefined,
           // spec 147: igual que paymentStatusLabel, del último pedido de la
           // mesa -- con varios, a quién atendió el pedido más reciente sigue
           // siendo un dato útil en la tarjeta.
           attendedByLabel: attendedBy?.label,
           attendedByValue: attendedBy?.value,
           channelLabel: latest ? orderChannelLabel(latest.channel) : undefined,
+          channelIcon: latest ? orderChannelIcon(latest.channel) : undefined,
           itemsLabel: `${items} ${items === 1 ? 'producto' : 'productos'}`,
           elapsedLabel: this.sinceLabel(oldest),
           // Mockup de referencia (terminal-de-mesas/code.html): una mesa sin
@@ -1407,21 +1430,26 @@ export class PosTerminalStore {
       title: o.order_type === 'DELIVERY' ? 'Domicilio' : 'Para llevar',
       statusLabel: orderStatusLabel(o.status),
       statusClass: orderStatusClass(o.status),
+      statusSeverity: orderStatusSeverity(o.status),
       // spec 146 (FR-002, A-150): siempre una orden única aquí -- mismo
       // criterio que `tablesView()` con una sola orden.
       paymentStatusLabel: o.payment_status ? paymentStatusLabel(o.payment_status) : undefined,
       paymentStatusClass: o.payment_status ? paymentStatusClass(o.payment_status) : undefined,
+      paymentStatusSeverity: o.payment_status ? paymentStatusSeverity(o.payment_status) : undefined,
       // spec 151 (ajuste post-implementación): mismo criterio que
       // `tablesView()` -- visible solo con el módulo "cocina" activo.
       kitchenStatusLabel:
         this.planSummary.includes('cocina') && o.kitchen_status ? kitchenBoardStatusLabel(o.kitchen_status) : undefined,
       kitchenStatusClass:
         this.planSummary.includes('cocina') && o.kitchen_status ? kitchenBoardStatusClass(o.kitchen_status) : undefined,
+      kitchenStatusSeverity:
+        this.planSummary.includes('cocina') && o.kitchen_status ? kitchenBoardStatusSeverity(o.kitchen_status) : undefined,
       secondaryLabel: o.customer_name || 'Consumidor final',
       elapsedLabel: this.sinceLabel(new Date(o.created_at).getTime()),
       attendedByLabel: attendedBy?.label,
       attendedByValue: attendedBy?.value,
       channelLabel: orderChannelLabel(o.channel),
+      channelIcon: orderChannelIcon(o.channel),
       // spec 078 (US1, FR-001/FR-002; research.md D1; A-71 punto 2): la tarjeta
       // muestra el total **real a cobrar** = subtotal de productos post-descuento
       // + valor del domicilio, el mismo importe que `GET /orders/{id}/checkout-preview`
