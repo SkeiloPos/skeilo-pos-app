@@ -137,7 +137,7 @@ export function orderChannelLabel(channel: string | null | undefined): string | 
 
 /** Ícono de `app-lucide-icon` para cada canal (ver `CHANNEL_LABELS`). */
 const CHANNEL_ICONS: Record<string, string> = {
-  POS: 'store',
+  POS: 'cash-register',
   QR_MENU: 'qr-code',
   WHATSAPP: 'phone',
   API: 'info',
