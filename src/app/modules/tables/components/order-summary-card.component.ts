@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, EventEmitter, Input, Output } from '@angular/core';
 import { Card } from 'primeng/card';
+import { IconLucideComponent } from '../../../shared/atoms/icon-lucide/icon-lucide.component';
 import { TagComponent, TagSeverity } from '../../../shared/atoms/tag/tag.component';
 
 /**
@@ -28,7 +29,7 @@ import { TagComponent, TagSeverity } from '../../../shared/atoms/tag/tag.compone
   selector: 'app-order-summary-card',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [Card, TagComponent],
+  imports: [Card, TagComponent, IconLucideComponent],
   // `contents`: el host no debe tener caja propia — el `p-card` de adentro
   // necesita ser hijo directo del contenedor CSS grid del padre para
   // convertirse él mismo en la celda de la grilla (mismo rol que tenía el
@@ -93,14 +94,27 @@ import { TagComponent, TagSeverity } from '../../../shared/atoms/tag/tag.compone
                 }
               </div>
               @if (attendedByLabel && attendedByValue) {
-                <div class="truncate text-[11px] sm:text-[12px]" style="color:var(--terminal-color-text-secondary)">
-                  <span style="color:var(--terminal-color-text-muted)">{{ attendedByLabel }}:</span>
-                  {{ attendedByValue }}
+                <!-- A pedido del usuario: ícono de usuario en vez del texto
+                     "Atendido por"/"Cliente" -- el atributo title conserva esa
+                     distinción como texto accesible, sin mostrarla visualmente. -->
+                <div
+                  class="flex items-center gap-1.5 truncate text-[11px] sm:text-[12px]"
+                  style="color:var(--terminal-color-text-secondary)"
+                  [attr.title]="attendedByLabel"
+                >
+                  <app-lucide-icon name="user" [size]="12" style="color:var(--terminal-color-text-muted)" />
+                  <span class="truncate">{{ attendedByValue }}</span>
                 </div>
               }
               @if (channelLabel) {
-                <div class="truncate text-[11px] sm:text-[12px]" style="color:var(--terminal-color-text-muted)">
-                  {{ channelLabel }}
+                <!-- Jerarquía a pedido del usuario: ícono de caja/QR + etiqueta
+                     corta ("Caja"/"Menú QR") en vez de la frase completa. -->
+                <div
+                  class="flex items-center gap-1.5 truncate text-[11px] sm:text-[12px]"
+                  style="color:var(--terminal-color-text-muted)"
+                >
+                  <app-lucide-icon [name]="channelIcon ?? 'info'" [size]="12" />
+                  <span class="truncate">{{ channelLabel }}</span>
                 </div>
               }
             </div>
@@ -176,6 +190,9 @@ export class OrderSummaryCardComponent {
   @Input() attendedByLabel?: string;
   @Input() attendedByValue?: string;
   @Input() channelLabel?: string;
+  /** Ícono de `app-lucide-icon` para `channelLabel` (jerarquía ícono + texto
+   *  corto: caja/menú QR/WhatsApp/API) -- `'info'` si no llega ninguno. */
+  @Input() channelIcon?: string;
   /** Spec 151: estado del tablero de cocina (`SIN_PREPARAR`/`EN_PROGRESO`/
    *  `LISTO`), ya traducido -- ausente si el módulo "cocina" no está activo
    *  o la orden no tiene `kitchen_status`. */

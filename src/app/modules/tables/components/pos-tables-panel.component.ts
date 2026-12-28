@@ -55,6 +55,7 @@ import { IconLucideComponent } from '../../../shared/atoms/icon-lucide/icon-luci
                 [attendedByLabel]="t.attendedByLabel"
                 [attendedByValue]="t.attendedByValue"
                 [channelLabel]="t.channelLabel"
+                [channelIcon]="t.channelIcon"
                 [selected]="t.selected"
                 (select)="goToTable(t)"
               />
@@ -90,6 +91,7 @@ import { IconLucideComponent } from '../../../shared/atoms/icon-lucide/icon-luci
                 [attendedByLabel]="o.attendedByLabel"
                 [attendedByValue]="o.attendedByValue"
                 [channelLabel]="o.channelLabel"
+                [channelIcon]="o.channelIcon"
                 [selected]="o.id === store.selectedOrderId() && !store.selectedTableId()"
                 (select)="goToStandaloneOrder(o.id)"
               />

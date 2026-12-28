@@ -48,6 +48,7 @@ import {
   kitchenBoardStatusLabel,
   kitchenBoardStatusSeverity,
   orderAttendedBy,
+  orderChannelIcon,
   orderChannelLabel,
   orderStatusClass,
   orderStatusLabel,
@@ -192,6 +193,9 @@ export interface OrderSummaryCardView {
   attendedByLabel?: string;
   attendedByValue?: string;
   channelLabel?: string;
+  /** Ícono de `app-lucide-icon` para `channelLabel` (jerarquía ícono + texto
+   *  corto a pedido del usuario: caja/menú QR/WhatsApp/API). */
+  channelIcon?: string;
   /** spec 151 (ajuste post-implementación): estado del tablero de cocina,
    *  presente solo con el módulo "cocina" activo — ver `order-status.util.ts`. */
   kitchenStatusLabel?: string;
@@ -1328,6 +1332,7 @@ export class PosTerminalStore {
           attendedByLabel: attendedBy?.label,
           attendedByValue: attendedBy?.value,
           channelLabel: latest ? orderChannelLabel(latest.channel) : undefined,
+          channelIcon: latest ? orderChannelIcon(latest.channel) : undefined,
           itemsLabel: `${items} ${items === 1 ? 'producto' : 'productos'}`,
           elapsedLabel: this.sinceLabel(oldest),
           // Mockup de referencia (terminal-de-mesas/code.html): una mesa sin
@@ -1444,6 +1449,7 @@ export class PosTerminalStore {
       attendedByLabel: attendedBy?.label,
       attendedByValue: attendedBy?.value,
       channelLabel: orderChannelLabel(o.channel),
+      channelIcon: orderChannelIcon(o.channel),
       // spec 078 (US1, FR-001/FR-002; research.md D1; A-71 punto 2): la tarjeta
       // muestra el total **real a cobrar** = subtotal de productos post-descuento
       // + valor del domicilio, el mismo importe que `GET /orders/{id}/checkout-preview`

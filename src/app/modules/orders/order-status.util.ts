@@ -119,17 +119,33 @@ export function paymentStatusSeverity(paymentStatus: string): TagSeverity {
 /**
  * Canal por el que entró el pedido (`DiningOrder.channel`). Un valor no
  * reconocido se muestra crudo, mismo criterio que `orderStatusLabel`.
+ *
+ * Jerarquía a pedido del usuario (tarjeta de mesa): ícono + etiqueta corta
+ * en vez de la frase completa ("Pedido desde caja" → ícono de caja + "Caja").
  */
 const CHANNEL_LABELS: Record<string, string> = {
-  POS: 'Pedido desde caja',
-  QR_MENU: 'Pedido desde QR',
-  WHATSAPP: 'Pedido por WhatsApp',
-  API: 'Pedido por API',
+  POS: 'Caja',
+  QR_MENU: 'Menú QR',
+  WHATSAPP: 'WhatsApp',
+  API: 'API',
 };
 
 export function orderChannelLabel(channel: string | null | undefined): string | undefined {
   if (!channel) return undefined;
   return CHANNEL_LABELS[channel] ?? channel;
+}
+
+/** Ícono de `app-lucide-icon` para cada canal (ver `CHANNEL_LABELS`). */
+const CHANNEL_ICONS: Record<string, string> = {
+  POS: 'store',
+  QR_MENU: 'qr-code',
+  WHATSAPP: 'phone',
+  API: 'info',
+};
+
+export function orderChannelIcon(channel: string | null | undefined): string | undefined {
+  if (!channel) return undefined;
+  return CHANNEL_ICONS[channel] ?? 'info';
 }
 
 /**
