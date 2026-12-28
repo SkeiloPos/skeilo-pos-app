@@ -16,11 +16,12 @@ import {
 } from '@angular/forms';
 import { Table, TableForm } from '../interfaces/table.interface';
 import { TableService } from '../services/table.service';
+import { ButtonComponent } from '../../../shared/atoms/button/button.component';
 
 @Component({
   selector: 'app-table-form',
   standalone: true,
-  imports: [ReactiveFormsModule],
+  imports: [ReactiveFormsModule, ButtonComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="fixed inset-0 bg-black/40 flex items-center justify-center z-50 p-4">
@@ -29,9 +30,7 @@ import { TableService } from '../services/table.service';
           <h2 class="text-lg font-semibold text-gray-900">
             {{ table ? 'Editar mesa' : 'Nueva mesa' }}
           </h2>
-          <button type="button" (click)="onCancel()" class="text-gray-400 hover:text-gray-600 transition-colors">
-            ✕
-          </button>
+          <app-button variant="ghost" size="sm" icon="close" ariaLabel="Cerrar" (clicked)="onCancel()" />
         </div>
 
         <form [formGroup]="form" (ngSubmit)="onSubmit()" novalidate class="px-6 py-5 space-y-4">
@@ -82,20 +81,12 @@ import { TableService } from '../services/table.service';
 
           <!-- Actions -->
           <div class="flex gap-3 pt-2">
-            <button
-              type="button"
-              (click)="onCancel()"
-              class="flex-1 px-4 py-2 border border-gray-200 rounded-lg text-sm font-medium text-gray-600 hover:bg-gray-50 transition-colors"
-            >
+            <app-button variant="secondary" class="flex-1 block" [fullWidth]="true" (clicked)="onCancel()">
               Cancelar
-            </button>
-            <button
-              type="submit"
-              [disabled]="tableService.isSubmitting()"
-              class="flex-1 px-4 py-2 bg-indigo-600 text-white rounded-lg text-sm font-medium hover:bg-indigo-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
-            >
+            </app-button>
+            <app-button type="submit" variant="primary" class="flex-1 block" [fullWidth]="true" [loading]="tableService.isSubmitting()">
               {{ tableService.isSubmitting() ? 'Guardando...' : 'Guardar' }}
-            </button>
+            </app-button>
           </div>
         </form>
       </div>

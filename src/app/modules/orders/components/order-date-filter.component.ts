@@ -14,8 +14,18 @@ import { TenantDatePipe } from '../../../shared/pipes/tenant-date.pipe';
 import { IconMiComponent } from '../../../shared/atoms/icon-mi/icon-mi.component';
 
 const MESES = [
-  'enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio',
-  'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre',
+  'enero',
+  'febrero',
+  'marzo',
+  'abril',
+  'mayo',
+  'junio',
+  'julio',
+  'agosto',
+  'septiembre',
+  'octubre',
+  'noviembre',
+  'diciembre',
 ];
 const DIAS_SEMANA = ['L', 'M', 'X', 'J', 'V', 'S', 'D'];
 
@@ -102,22 +112,30 @@ function addDays(iso: string, delta: number): string {
               type="button"
               (click)="pickQuick(today(), today())"
               class="h-9 rounded-lg border border-gray-200 text-sm font-semibold text-gray-700 hover:bg-gray-50"
-            >Hoy</button>
+            >
+              Hoy
+            </button>
             <button
               type="button"
               (click)="pickQuick(yesterday(), yesterday())"
               class="h-9 rounded-lg border border-gray-200 text-sm font-semibold text-gray-700 hover:bg-gray-50"
-            >Ayer</button>
+            >
+              Ayer
+            </button>
             <button
               type="button"
               (click)="pickQuick(addDays(today(), -6), today())"
               class="h-9 rounded-lg border border-gray-200 text-sm font-semibold text-gray-700 hover:bg-gray-50"
-            >Últimos 7 días</button>
+            >
+              Últimos 7 días
+            </button>
             <button
               type="button"
               (click)="pickQuick(startOfMonth(today()), today())"
               class="h-9 rounded-lg border border-gray-200 text-sm font-semibold text-gray-700 hover:bg-gray-50"
-            >Este mes</button>
+            >
+              Este mes
+            </button>
           </div>
 
           @if (pendingFrom()) {
@@ -132,7 +150,9 @@ function addDays(iso: string, delta: number): string {
               aria-label="Mes anterior"
               (click)="prevMonth()"
               class="w-8 h-8 rounded-lg hover:bg-gray-100 flex items-center justify-center text-gray-600"
-            ><app-mi-icon name="chevron_left" [size]="18" /></button>
+            >
+              <app-mi-icon name="chevron_left" [size]="18" />
+            </button>
             <b class="text-sm text-gray-900">{{ monthLabel() }}</b>
             <button
               type="button"
@@ -140,12 +160,14 @@ function addDays(iso: string, delta: number): string {
               [disabled]="nextMonthDisabled()"
               (click)="nextMonth()"
               class="w-8 h-8 rounded-lg hover:bg-gray-100 flex items-center justify-center text-gray-600 disabled:opacity-30 disabled:hover:bg-transparent"
-            ><app-mi-icon name="chevron_right" [size]="18" /></button>
+            >
+              <app-mi-icon name="chevron_right" [size]="18" />
+            </button>
           </div>
 
           <div class="grid grid-cols-7 gap-1 text-center">
             @for (w of weekDays; track w) {
-              <div class="text-[11px] font-semibold text-gray-400 py-1">{{ w }}</div>
+              <div class="text-sm font-semibold text-gray-400 py-1">{{ w }}</div>
             }
             @for (c of cells(); track $index) {
               @if (c.day === null) {
@@ -161,9 +183,13 @@ function addDays(iso: string, delta: number): string {
                   [class.text-white]="c.isRangeStart || c.isRangeEnd"
                   [class.bg-indigo-50]="c.isInRange && !c.isRangeStart && !c.isRangeEnd"
                   [class.font-bold]="c.isRangeStart || c.isRangeEnd || c.isToday"
-                  [class.hover:bg-gray-100]="!c.isRangeStart && !c.isRangeEnd && !c.isInRange && !c.isFuture"
+                  [class.hover:bg-gray-100]="
+                    !c.isRangeStart && !c.isRangeEnd && !c.isInRange && !c.isFuture
+                  "
                   [class.text-gray-700]="!c.isRangeStart && !c.isRangeEnd"
-                >{{ c.day }}</button>
+                >
+                  {{ c.day }}
+                </button>
               }
             }
           </div>
@@ -241,14 +267,22 @@ export class OrderDateFilterComponent {
   readonly cells = computed<Celda[]>(() => {
     const { y, m } = parseIso(this.viewIso());
     const from = this.pendingFrom() ?? this.from() ?? this.today();
-    const to = this.pendingFrom() ? this.pendingFrom()! : (this.to() || from);
+    const to = this.pendingFrom() ? this.pendingFrom()! : this.to() || from;
     const [rangeStart, rangeEnd] = from <= to ? [from, to] : [to, from];
     const todayIso = this.today();
     const firstDow = (new Date(y, m, 1).getDay() + 6) % 7; // lunes = 0
     const daysInMonth = new Date(y, m + 1, 0).getDate();
     const cells: Celda[] = [];
     for (let i = 0; i < firstDow; i++) {
-      cells.push({ day: null, iso: '', isToday: false, isRangeStart: false, isRangeEnd: false, isInRange: false, isFuture: false });
+      cells.push({
+        day: null,
+        iso: '',
+        isToday: false,
+        isRangeStart: false,
+        isRangeEnd: false,
+        isInRange: false,
+        isFuture: false,
+      });
     }
     for (let d = 1; d <= daysInMonth; d++) {
       const iso = toIso(y, m, d);

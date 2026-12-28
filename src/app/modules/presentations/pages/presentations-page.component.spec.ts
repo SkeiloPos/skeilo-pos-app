@@ -76,7 +76,7 @@ describe('PresentationsPageComponent', () => {
     expect(rows[1].textContent).toContain('Inactiva');
   });
 
-  it('(pageChange)/(sizeChange) de app-pagination-bar delegan la paginación al servicio', () => {
+  it('(load) de app-data-table delega la paginación al servicio', () => {
     svc.presentations.set([makePresentation()]);
     svc.page.set(2);
     svc.size.set(20);
@@ -84,11 +84,11 @@ describe('PresentationsPageComponent', () => {
     svc.totalPages.set(3);
     fixture.detectChanges();
 
-    const bar = fixture.debugElement.query(By.css('app-pagination-bar'));
-    bar.componentInstance.pageChange.emit(3);
+    const table = fixture.debugElement.query(By.css('app-data-table'));
+    table.componentInstance.load.emit({ page: 3, size: 20 });
     expect(svc.loadPresentations).toHaveBeenLastCalledWith(3, 20);
 
-    bar.componentInstance.sizeChange.emit(50);
+    table.componentInstance.load.emit({ page: 1, size: 50 });
     expect(svc.loadPresentations).toHaveBeenLastCalledWith(1, 50);
   });
 

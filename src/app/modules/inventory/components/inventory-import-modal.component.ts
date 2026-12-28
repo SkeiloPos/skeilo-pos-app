@@ -1,4 +1,13 @@
-import { ChangeDetectionStrategy, Component, EventEmitter, OnDestroy, OnInit, Output, inject, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  EventEmitter,
+  OnDestroy,
+  OnInit,
+  Output,
+  inject,
+  signal,
+} from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
 import { ApiErrorBody } from '../../../core/auth/auth.models';
 import { InventoryImportJob } from '../interfaces/inventory.interface';
@@ -29,7 +38,11 @@ import { startVisibleInterval, VisibleInterval } from '../../../core/realtime/vi
       <div class="bg-white rounded-2xl shadow-xl w-full max-w-md">
         <div class="px-6 py-4 border-b border-gray-100 flex items-center justify-between">
           <h2 class="text-base font-bold text-gray-900">Importar inventario</h2>
-          <button type="button" (click)="onClose()" class="text-gray-400 hover:text-gray-600 transition-colors">
+          <button
+            type="button"
+            (click)="onClose()"
+            class="text-gray-400 hover:text-gray-600 transition-colors"
+          >
             <app-mi-icon name="close" ariaLabel="Cerrar" [size]="20" />
           </button>
         </div>
@@ -42,19 +55,30 @@ import { startVisibleInterval, VisibleInterval } from '../../../core/realtime/vi
               Sube un archivo <code>.xlsx</code> exportado desde este módulo (o basado en su
               plantilla) para crear o actualizar insumos de forma masiva.
             </p>
-            <input #fileInput type="file" accept=".xlsx"
+            <input
+              #fileInput
+              type="file"
+              accept=".xlsx"
               class="w-full text-sm border border-gray-300 rounded-xl px-3 py-2"
-              (change)="onFileSelected($event)">
+              (change)="onFileSelected($event)"
+            />
             @if (error()) {
               <p class="text-red-600 text-sm">{{ error() }}</p>
             }
             <div class="flex gap-3 pt-2">
-              <button type="button" (click)="onClose()"
-                class="flex-1 py-2.5 border border-gray-300 rounded-xl text-sm font-medium text-gray-700 hover:bg-gray-50 transition-colors">
+              <button
+                type="button"
+                (click)="onClose()"
+                class="flex-1 py-2.5 border border-gray-300 rounded-xl text-sm font-medium text-gray-700 hover:bg-gray-50 transition-colors"
+              >
                 Cerrar
               </button>
-              <button type="button" (click)="upload()" [disabled]="!selectedFile() || uploading()"
-                class="flex-1 py-2.5 bg-indigo-600 text-white rounded-xl text-sm font-semibold hover:bg-indigo-700 disabled:opacity-40 transition-colors">
+              <button
+                type="button"
+                (click)="upload()"
+                [disabled]="!selectedFile() || uploading()"
+                class="flex-1 py-2.5 bg-indigo-600 text-white rounded-xl text-sm font-semibold hover:bg-indigo-700 disabled:opacity-40 transition-colors"
+              >
                 {{ uploading() ? 'Subiendo...' : 'Importar' }}
               </button>
             </div>
@@ -62,47 +86,64 @@ import { startVisibleInterval, VisibleInterval } from '../../../core/realtime/vi
 
           @if (current && current.status === 'procesando') {
             <div class="flex items-center gap-3 py-4">
-              <div class="h-5 w-5 rounded-full border-2 border-indigo-200 border-t-indigo-600 animate-spin"></div>
+              <div
+                class="h-5 w-5 rounded-full border-2 border-indigo-200 border-t-indigo-600 animate-spin"
+              ></div>
               <p class="text-sm text-gray-600">
                 Importando "{{ current.file_name }}" ({{ current.total_rows }} filas)... puedes
                 cerrar esta ventana y seguir usando el sistema.
               </p>
             </div>
-            <button type="button" (click)="cancel(current)" [disabled]="cancelling()"
-              class="w-full py-2 border border-red-200 text-red-600 rounded-xl text-sm font-medium hover:bg-red-50 disabled:opacity-40 transition-colors">
+            <button
+              type="button"
+              (click)="cancel(current)"
+              [disabled]="cancelling()"
+              class="w-full py-2 border border-red-200 text-red-600 rounded-xl text-sm font-medium hover:bg-red-50 disabled:opacity-40 transition-colors"
+            >
               {{ cancelling() ? 'Cancelando...' : 'Cancelar importación' }}
             </button>
           }
 
           @if (current && current.status !== 'procesando') {
             <div class="rounded-xl bg-gray-50 border border-gray-100 p-4 space-y-2">
-              <p class="text-sm font-medium text-gray-900">Resultado de "{{ current.file_name }}"</p>
+              <p class="text-sm font-medium text-gray-900">
+                Resultado de "{{ current.file_name }}"
+              </p>
               <div class="grid grid-cols-3 gap-2 text-center">
                 <div>
                   <p class="text-lg font-bold text-green-600">{{ current.created_count }}</p>
-                  <p class="text-[11px] text-gray-400 uppercase">Creados</p>
+                  <p class="text-sm text-gray-400 uppercase">Creados</p>
                 </div>
                 <div>
                   <p class="text-lg font-bold text-indigo-600">{{ current.updated_count }}</p>
-                  <p class="text-[11px] text-gray-400 uppercase">Actualizados</p>
+                  <p class="text-sm text-gray-400 uppercase">Actualizados</p>
                 </div>
                 <div>
-                  <p class="text-lg font-bold" [class]="current.failed_count > 0 ? 'text-red-600' : 'text-gray-400'">
+                  <p
+                    class="text-lg font-bold"
+                    [class]="current.failed_count > 0 ? 'text-red-600' : 'text-gray-400'"
+                  >
                     {{ current.failed_count }}
                   </p>
-                  <p class="text-[11px] text-gray-400 uppercase">Fallidos</p>
+                  <p class="text-sm text-gray-400 uppercase">Fallidos</p>
                 </div>
               </div>
               @if (current.has_errors) {
-                <button type="button" (click)="downloadErrors(current)"
-                  class="w-full mt-2 py-2 border border-gray-300 rounded-lg text-sm font-medium text-gray-700 hover:bg-gray-100 transition-colors flex items-center justify-center gap-2">
+                <button
+                  type="button"
+                  (click)="downloadErrors(current)"
+                  class="w-full mt-2 py-2 border border-gray-300 rounded-lg text-sm font-medium text-gray-700 hover:bg-gray-100 transition-colors flex items-center justify-center gap-2"
+                >
                   <app-mi-icon name="download" [size]="16" />
                   Descargar reporte de errores
                 </button>
               }
             </div>
-            <button type="button" (click)="reset()"
-              class="w-full py-2.5 bg-indigo-600 text-white rounded-xl text-sm font-semibold hover:bg-indigo-700 transition-colors">
+            <button
+              type="button"
+              (click)="reset()"
+              class="w-full py-2.5 bg-indigo-600 text-white rounded-xl text-sm font-semibold hover:bg-indigo-700 transition-colors"
+            >
               Importar otro archivo
             </button>
           }
@@ -166,14 +207,15 @@ export class InventoryImportModalComponent implements OnInit, OnDestroy {
 
   async downloadErrors(job: InventoryImportJob): Promise<void> {
     try {
-      const resp = await new Promise<{ body: Blob | null; headers: { get(name: string): string | null } }>(
-        (resolve, reject) => {
-          this.service.downloadImportErrors(job.id).subscribe({
-            next: (r) => resolve({ body: r.body, headers: r.headers }),
-            error: reject,
-          });
-        },
-      );
+      const resp = await new Promise<{
+        body: Blob | null;
+        headers: { get(name: string): string | null };
+      }>((resolve, reject) => {
+        this.service.downloadImportErrors(job.id).subscribe({
+          next: (r) => resolve({ body: r.body, headers: r.headers }),
+          error: reject,
+        });
+      });
       if (!resp.body) return;
       const url = URL.createObjectURL(resp.body);
       const a = document.createElement('a');

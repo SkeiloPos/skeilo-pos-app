@@ -117,7 +117,7 @@ const ROLE_LABELS: Record<UserRole, string> = {
           <span class="w-[18px] h-[18px] block"><app-icon name="bell" /></span>
           @if (notificationCenter.pendingCount() > 0) {
             <span
-              class="absolute -top-1.5 -right-1.5 min-w-[18px] h-[18px] px-1 rounded-full bg-[var(--panel-color-primary)] text-white text-[11px] font-bold flex items-center justify-center"
+              class="absolute -top-1.5 -right-1.5 min-w-[18px] h-[18px] px-1 rounded-full bg-[var(--panel-color-primary)] text-white text-sm font-bold flex items-center justify-center"
               style="border: 2px solid var(--panel-color-surface)"
             >
               {{ notificationCenter.pendingCount() > 9 ? '9+' : notificationCenter.pendingCount() }}
@@ -133,7 +133,9 @@ const ROLE_LABELS: Record<UserRole, string> = {
             <div
               class="px-4 py-3 border-b flex items-center justify-between gap-2 border-[var(--panel-color-border)]"
             >
-              <p class="text-sm font-semibold text-[var(--panel-color-text-primary)]">Notificaciones</p>
+              <p class="text-sm font-semibold text-[var(--panel-color-text-primary)]">
+                Notificaciones
+              </p>
               @if (showEnablePush()) {
                 <button
                   (click)="enablePush()"
@@ -152,10 +154,14 @@ const ROLE_LABELS: Record<UserRole, string> = {
                 @for (n of notificationCenter.list(); track n.id) {
                   <li
                     class="px-4 py-3 flex items-start gap-2"
-                    [style.background-color]="!n.attended_at ? 'var(--panel-color-primary-soft)' : null"
+                    [style.background-color]="
+                      !n.attended_at ? 'var(--panel-color-primary-soft)' : null
+                    "
                   >
                     <div class="flex-1 min-w-0">
-                      <p class="text-sm text-[var(--panel-color-text-secondary)]">{{ summarize(n) }}</p>
+                      <p class="text-sm text-[var(--panel-color-text-secondary)]">
+                        {{ summarize(n) }}
+                      </p>
                       <p class="text-xs text-[var(--panel-color-text-subtle)]">
                         {{ n.created_at | tenantDate: 'short' }}
                       </p>
@@ -190,10 +196,10 @@ const ROLE_LABELS: Record<UserRole, string> = {
             {{ userInitial() }}
           </div>
           <div class="text-left hidden md:block leading-tight">
-            <p class="text-[13px] font-semibold text-[var(--panel-color-text-primary)]">
+            <p class="text-sm font-semibold text-[var(--panel-color-text-primary)]">
               {{ currentUser()?.name }}
             </p>
-            <p class="text-[11px] text-[var(--panel-color-text-muted)]">{{ roleLabel() }}</p>
+            <p class="text-sm text-[var(--panel-color-text-muted)]">{{ roleLabel() }}</p>
           </div>
           <span class="w-3.5 h-3.5 shrink-0 text-[var(--panel-color-text-muted)]">
             <app-icon name="chevron-down" />
@@ -232,6 +238,17 @@ const ROLE_LABELS: Record<UserRole, string> = {
                 >
                   <span class="w-[18px] h-[18px]"><app-icon name="badge-check" /></span>
                   Mi plan
+                </a>
+              }
+              @if (showSettingsOption()) {
+                <a
+                  routerLink="/dashboard/ajustes"
+                  (click)="dropdownOpen.set(false)"
+                  class="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg transition-colors text-sm font-medium
+                         text-[var(--panel-color-text-primary)] hover:bg-[var(--panel-color-overlay-hover)]"
+                >
+                  <span class="w-[18px] h-[18px]"><app-icon name="settings" /></span>
+                  Ajustes
                 </a>
               }
               <div class="h-px my-1 bg-[var(--panel-color-border)]"></div>
@@ -339,6 +356,10 @@ export class TenantHeaderComponent {
     const role = this.currentUser()?.role;
     return role === UserRole.ADMIN || role === UserRole.CASHIER;
   });
+
+  /** HU-017c: "Ajustes" se retira del sidebar y pasa al menú del usuario --
+   *  mismo criterio de rol que tenía en `navigation.config.ts` (solo ADMIN). */
+  readonly showSettingsOption = computed(() => this.currentUser()?.role === UserRole.ADMIN);
 
   userInitial = computed(() => this.currentUser()?.name?.[0]?.toUpperCase() ?? '?');
   roleLabel = computed(() => {

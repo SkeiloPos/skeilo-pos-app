@@ -57,7 +57,8 @@ describe('CartItemOptionsComponent', () => {
   // La caja que agrupa sabores/toppings es un `<div>` con esquinas de 8px;
   // la nota es un `<span data-testid="item-note">` aparte -- selectores
   // distintos para no confundir una con otra (las dos tienen clase `border`).
-  const box = (): HTMLElement | null => fixture.nativeElement.querySelector('div[class*="rounded-[8px]"]');
+  const box = (): HTMLElement | null =>
+    fixture.nativeElement.querySelector('div[class*="rounded-[8px]"]');
 
   it('con opciones y nota, la nota se ve dentro de la misma caja', () => {
     setInputs([{ groupLabel: 'Sabores', text: 'Fresa' }], 'sin azucar por favor');
@@ -99,15 +100,22 @@ describe('CartItemOptionsComponent', () => {
     expect(clases.contains('italic')).toBe(false);
     expect(clases.contains('rounded-full')).toBe(false);
     expect(clases.contains('rounded-lg')).toBe(true);
-    // Rediseño (design/nueva-orden.html): el fondo/color de alto contraste
-    // vienen de los tokens --terminal-color-* (inline style), no de clases
-    // Tailwind planas -- mismo criterio de alto contraste (texto
-    // --terminal-color-text-primary sobre --terminal-color-warning-soft).
+    // Rediseño (a pedido del usuario, Impeccable): la nota es una observación
+    // del comensal/mesero, no una alerta -- se recategoriza de los tokens de
+    // advertencia a los de información (misma fórmula de contraste en
+    // tokens.css: texto --terminal-color-text-primary sobre
+    // --terminal-color-info-soft).
     const style = notas()[0].getAttribute('style') ?? '';
-    expect(style).toContain('--terminal-color-warning-soft');
+    expect(style).toContain('--terminal-color-info-soft');
     expect(style).toContain('--terminal-color-text-primary');
     expect(notas()[0].textContent).toContain('Nota:');
     expect(notas()[0].textContent).toContain('sin azúcar');
+  });
+
+  it('FR-017 (rediseño): el ícono de la nota es un SVG real, no un glifo unicode', () => {
+    setInputs([], 'sin azúcar');
+    expect(notas()[0].textContent).not.toContain('ℹ️');
+    expect(notas()[0].querySelector('svg')).toBeTruthy();
   });
 
   it('FR-017: sin nota no hay contenedor de nota, con o sin opciones', () => {
@@ -119,7 +127,10 @@ describe('CartItemOptionsComponent', () => {
   });
 
   it('FR-017: una nota larga conserva el ajuste de línea (no desborda la tarjeta)', () => {
-    setInputs([], 'sin azúcar, poco hielo, servir en vaso grande y entregar primero en la mesa cuatro por favor');
+    setInputs(
+      [],
+      'sin azúcar, poco hielo, servir en vaso grande y entregar primero en la mesa cuatro por favor',
+    );
 
     const clases = notas()[0].classList;
     expect(clases.contains('break-words')).toBe(true);

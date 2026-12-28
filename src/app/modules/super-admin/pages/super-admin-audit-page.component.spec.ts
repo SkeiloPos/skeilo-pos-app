@@ -152,7 +152,7 @@ describe('SuperAdminAuditPageComponent — auditoría administrativa (spec 159, 
     await settle(fixture);
 
     expect(el.querySelector('[data-testid="clear-filters"]')).toBeTruthy();
-    (el.querySelector('[data-testid="clear-filters"]') as HTMLButtonElement).click();
+    (el.querySelector('[data-testid="clear-filters"] button') as HTMLButtonElement).click();
     fixture.detectChanges();
     await tick();
 

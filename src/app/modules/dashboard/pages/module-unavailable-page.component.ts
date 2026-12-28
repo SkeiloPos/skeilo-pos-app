@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../../core/services/auth.service';
+import { ButtonComponent } from '../../../shared/atoms/button/button.component';
 
 /**
  * Destino seguro para cualquier rol cuando ni `roleGuard` ni `planModuleGuard`
@@ -19,7 +20,7 @@ import { AuthService } from '../../../core/services/auth.service';
   selector: 'app-module-unavailable-page',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink],
+  imports: [RouterLink, ButtonComponent],
   template: `
     <div class="min-h-[60vh] flex flex-col items-center justify-center px-4 text-center">
       <div class="text-5xl mb-4">🔒</div>
@@ -35,13 +36,7 @@ import { AuthService } from '../../../core/services/auth.service';
         >
           Mi cuenta
         </a>
-        <button
-          type="button"
-          (click)="logout()"
-          class="px-4 py-2 rounded-lg text-sm font-medium bg-indigo-600 text-white hover:bg-indigo-700"
-        >
-          Cerrar sesión
-        </button>
+        <app-button variant="primary" (clicked)="logout()">Cerrar sesión</app-button>
       </div>
     </div>
   `,

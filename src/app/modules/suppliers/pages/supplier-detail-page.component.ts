@@ -11,6 +11,7 @@ import {
 import { SupplierItemListComponent } from '../../supplier-items/components/supplier-item-list.component';
 import { ToastService } from '../../../shared/molecules/feedback/toast.service';
 import { IconMiComponent } from '../../../shared/atoms/icon-mi/icon-mi.component';
+import { ButtonComponent } from '../../../shared/atoms/button/button.component';
 
 /**
  * Detalle de proveedor (spec 106): pestaña "Insumos que vende" -- mismo dato que la
@@ -19,7 +20,14 @@ import { IconMiComponent } from '../../../shared/atoms/icon-mi/icon-mi.component
 @Component({
   selector: 'app-supplier-detail-page',
   standalone: true,
-  imports: [FormsModule, RouterLink, IconMiComponent, SupplierItemFormComponent, SupplierItemListComponent],
+  imports: [
+    FormsModule,
+    RouterLink,
+    IconMiComponent,
+    SupplierItemFormComponent,
+    SupplierItemListComponent,
+    ButtonComponent,
+  ],
   template: `
     <div class="space-y-6">
       <div class="flex items-center gap-3">
@@ -50,11 +58,9 @@ import { IconMiComponent } from '../../../shared/atoms/icon-mi/icon-mi.component
             <input type="checkbox" [ngModel]="includeInactive()" (ngModelChange)="onToggleInactive($event)" />
             Mostrar inactivas
           </label>
-          <button (click)="openCreate()"
-            class="flex items-center gap-2 px-3 py-1.5 bg-indigo-600 text-white text-sm font-semibold rounded-xl hover:bg-indigo-700 transition-colors">
-            <app-mi-icon name="add" [size]="16" />
+          <app-button variant="primary" size="sm" icon="add" (clicked)="openCreate()">
             Vincular insumo
-          </button>
+          </app-button>
         </div>
 
         <app-supplier-item-list [items]="relations()" mode="supplier"

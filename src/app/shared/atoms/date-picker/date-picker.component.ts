@@ -13,8 +13,18 @@ import { IconMiComponent } from '../icon-mi/icon-mi.component';
 import { nextFormFieldId } from '../form-field-id.util';
 
 const MESES = [
-  'enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio',
-  'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre',
+  'enero',
+  'febrero',
+  'marzo',
+  'abril',
+  'mayo',
+  'junio',
+  'julio',
+  'agosto',
+  'septiembre',
+  'octubre',
+  'noviembre',
+  'diciembre',
 ];
 const DIAS_SEMANA = ['L', 'M', 'X', 'J', 'V', 'S', 'D'];
 
@@ -62,7 +72,10 @@ function todayIso(): string {
   template: `
     <div>
       @if (label) {
-        <label [for]="fieldId" class="block mb-1 text-sm font-medium text-[var(--color-text-secondary)]">
+        <label
+          [for]="fieldId"
+          class="block mb-1 text-sm font-medium text-[var(--color-text-secondary)]"
+        >
           {{ label }}
         </label>
       }
@@ -76,8 +89,14 @@ function todayIso(): string {
         [class]="hostClass()"
         [style.border-radius]="'var(--radius-md)'"
       >
-        <app-mi-icon name="calendar_month" [size]="16" class="text-[var(--color-text-muted)] shrink-0" />
-        <span class="truncate" [class.text-[var(--color-text-muted)]]="!value()">{{ displayLabel() }}</span>
+        <app-mi-icon
+          name="calendar_month"
+          [size]="16"
+          class="text-[var(--color-text-muted)] shrink-0"
+        />
+        <span class="truncate" [class.text-[var(--color-text-muted)]]="!value()">{{
+          displayLabel()
+        }}</span>
       </button>
 
       @if (open()) {
@@ -88,21 +107,29 @@ function todayIso(): string {
           [style.border-radius]="'var(--radius-md)'"
         >
           <div class="flex items-center justify-between">
-            <button type="button" aria-label="Mes anterior" (click)="prevMonth()"
+            <button
+              type="button"
+              aria-label="Mes anterior"
+              (click)="prevMonth()"
               class="w-7 h-7 flex items-center justify-center text-[var(--color-text-secondary)] hover:bg-[var(--color-surface-soft)]"
-              [style.border-radius]="'var(--radius-sm)'">
+              [style.border-radius]="'var(--radius-sm)'"
+            >
               <app-mi-icon name="chevron_left" [size]="16" />
             </button>
             <b class="text-sm text-[var(--color-text-primary)]">{{ monthLabel() }}</b>
-            <button type="button" aria-label="Mes siguiente" (click)="nextMonth()"
+            <button
+              type="button"
+              aria-label="Mes siguiente"
+              (click)="nextMonth()"
               class="w-7 h-7 flex items-center justify-center text-[var(--color-text-secondary)] hover:bg-[var(--color-surface-soft)]"
-              [style.border-radius]="'var(--radius-sm)'">
+              [style.border-radius]="'var(--radius-sm)'"
+            >
               <app-mi-icon name="chevron_right" [size]="16" />
             </button>
           </div>
           <div class="grid grid-cols-7 gap-1 text-center">
             @for (w of weekDays; track w) {
-              <div class="text-[11px] font-semibold text-[var(--color-text-muted)] py-1">{{ w }}</div>
+              <div class="text-sm font-semibold text-[var(--color-text-muted)] py-1">{{ w }}</div>
             }
             @for (c of cells(); track $index) {
               @if (c.day === null) {
@@ -116,16 +143,22 @@ function todayIso(): string {
                   class="h-8 text-sm disabled:opacity-30 disabled:cursor-not-allowed"
                   [style.border-radius]="'var(--radius-sm)'"
                   [class]="dayClass(c)"
-                >{{ c.day }}</button>
+                >
+                  {{ c.day }}
+                </button>
               }
             }
           </div>
         </div>
       }
       @if (errorMessage) {
-        <p [id]="messageId" class="mt-1 text-[13px] text-[var(--color-error)]">{{ errorMessage }}</p>
+        <p [id]="messageId" class="mt-1 text-sm text-[var(--color-error)]">
+          {{ errorMessage }}
+        </p>
       } @else if (helperText) {
-        <p [id]="messageId" class="mt-1 text-[13px] text-[var(--color-text-muted)]">{{ helperText }}</p>
+        <p [id]="messageId" class="mt-1 text-sm text-[var(--color-text-muted)]">
+          {{ helperText }}
+        </p>
       }
     </div>
   `,
@@ -171,7 +204,9 @@ export class DatePickerComponent implements ControlValueAccessor, OnInit {
   hostClass(): string {
     const base =
       'w-full flex items-center gap-2 border bg-[var(--color-surface-card)] text-[var(--color-text-primary)] h-10 px-3 text-sm text-left transition focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 disabled:bg-[var(--color-surface-soft)] disabled:text-[var(--color-text-muted)] disabled:cursor-not-allowed';
-    const border = this.invalid ? 'border-[var(--color-error)]' : 'border-[var(--color-border-strong)]';
+    const border = this.invalid
+      ? 'border-[var(--color-error)]'
+      : 'border-[var(--color-border-strong)]';
     return `${base} ${border}`;
   }
 
@@ -191,7 +226,8 @@ export class DatePickerComponent implements ControlValueAccessor, OnInit {
 
   dayClass(c: Celda): string {
     if (c.isSelected) return 'bg-[var(--color-primary)] text-[var(--color-on-primary)] font-bold';
-    if (c.isToday) return 'font-bold text-[var(--color-text-primary)] hover:bg-[var(--color-surface-soft)]';
+    if (c.isToday)
+      return 'font-bold text-[var(--color-text-primary)] hover:bg-[var(--color-surface-soft)]';
     return 'text-[var(--color-text-primary)] hover:bg-[var(--color-surface-soft)]';
   }
 
@@ -212,7 +248,8 @@ export class DatePickerComponent implements ControlValueAccessor, OnInit {
         iso,
         isToday: iso === today,
         isSelected: iso === selected,
-        isDisabled: (!!this.minDate && iso < this.minDate) || (!!this.maxDate && iso > this.maxDate),
+        isDisabled:
+          (!!this.minDate && iso < this.minDate) || (!!this.maxDate && iso > this.maxDate),
       });
     }
     return cells;

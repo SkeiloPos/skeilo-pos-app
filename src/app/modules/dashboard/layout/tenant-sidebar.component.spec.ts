@@ -174,24 +174,39 @@ describe('TenantSidebarComponent (spec 116)', () => {
     expect(routes).not.toContain('/dashboard/proveedores');
   });
 
-  it('sin el módulo desaparece también el encabezado de sección «Inventario», sin bloque vacío (spec 141, SC-004)', () => {
+  it('sin el módulo, «Inventario»/«Proveedores» desaparecen del encabezado «Control» sin dejarlo vacío (spec 141, SC-004)', () => {
+    // Desde HU-017b «Inventario»/«Proveedores» viven bajo el encabezado «Control»
+    // (ya no tienen su propio grupo) junto con Reportes/Cajas, que no dependen
+    // del módulo -- por eso «Control» nunca queda vacío al apagar el módulo.
     currentUser.set(makeUser({ role: UserRole.ADMIN }));
     planSummary.set(makeSummary({ modules: { inventario: false, promociones: true, cocina: false } }));
     createComponent();
 
-    const titulos = fixture.componentInstance.groupedItems().map((g) => g.title);
-    expect(titulos).not.toContain('Inventario');
+    const grupo = fixture.componentInstance
+      .groupedItems()
+      .find((g) => g.title === 'Control');
+    expect(grupo?.items.map((i) => i.route)).toEqual([
+      '/dashboard/reports',
+      '/dashboard/caja',
+      '/dashboard/users',
+    ]);
     expect(fixture.componentInstance.groupedItems().every((g) => g.items.length > 0)).toBe(true);
     expect((fixture.nativeElement as HTMLElement).textContent).not.toContain('Proveedores');
   });
 
-  it('con el módulo aparecen «Inventario» y «Proveedores» bajo el encabezado «Inventario» (spec 141, US3.2)', () => {
+  it('con el módulo, «Inventario» y «Proveedores» aparecen bajo el encabezado «Control» (spec 141, US3.2)', () => {
     currentUser.set(makeUser({ role: UserRole.ADMIN }));
     planSummary.set(makeSummary({ modules: { inventario: true, promociones: true, cocina: false } }));
     createComponent();
 
-    const grupo = fixture.componentInstance.groupedItems().find((g) => g.title === 'Inventario');
-    expect(grupo?.items.map((i) => i.route)).toEqual(['/dashboard/inventario', '/dashboard/proveedores']);
+    const grupo = fixture.componentInstance.groupedItems().find((g) => g.title === 'Control');
+    expect(grupo?.items.map((i) => i.route)).toEqual([
+      '/dashboard/reports',
+      '/dashboard/inventario',
+      '/dashboard/proveedores',
+      '/dashboard/caja',
+      '/dashboard/users',
+    ]);
   });
 
   it('con el plan desconocido (summary = null) el menú muestra ambos: fail-open (spec 141, edge case)', () => {
@@ -225,7 +240,7 @@ describe('TenantSidebarComponent (spec 116)', () => {
     const activeLink = (fixture.nativeElement as HTMLElement).querySelector(
       'a[href="/dashboard/caja"]',
     )!;
-    expect(activeLink.className).toContain('var(--panel-color-primary-soft)');
+    expect(activeLink.className).toContain('p-menu-item-link-active');
   });
 
   it('resalta el ítem padre en una subvista sin ítem propio en el Sidebar (FR-004)', async () => {
@@ -239,7 +254,7 @@ describe('TenantSidebarComponent (spec 116)', () => {
     const activeLink = (fixture.nativeElement as HTMLElement).querySelector(
       'a[href="/dashboard/inventario"]',
     )!;
-    expect(activeLink.className).toContain('var(--panel-color-primary-soft)');
+    expect(activeLink.className).toContain('p-menu-item-link-active');
   });
 
   it('no confunde módulos cuyas rutas comparten prefijo de texto (FR-004)', async () => {
@@ -259,8 +274,8 @@ describe('TenantSidebarComponent (spec 116)', () => {
     const sesiones = (fixture.nativeElement as HTMLElement).querySelector(
       'a[href="/dashboard/mesas-sesiones"]',
     )!;
-    expect(mesas.className).not.toContain('var(--panel-color-primary-soft)');
-    expect(sesiones.className).toContain('var(--panel-color-primary-soft)');
+    expect(mesas.className).not.toContain('p-menu-item-link-active');
+    expect(sesiones.className).toContain('p-menu-item-link-active');
   });
 
   // research.md R15 (revierte R13 para este punto): Layout base.dc.html
@@ -297,41 +312,43 @@ describe('TenantSidebarComponent (spec 116)', () => {
     expect(router.url).toBe('/dashboard/caja');
   });
 
-  // research.md R7: el tooltip del ítem colapsado usa position: fixed,
-  // calculado desde el rect del ítem en foco/hover -- no CSS :hover puro,
-  // porque el <nav> con overflow-y: auto recorta el eje horizontal también
-  // (regla "contradictory overflow" de CSS2.1), verificado con Chrome real.
-  it('showTooltip() calcula la posición desde el rect del ítem y hideTooltip() la limpia', () => {
+  // HU-012: el tooltip del ítem colapsado usa la directiva pTooltip de
+  // PrimeNG (appendTo="body", role="tooltip" nativo de la librería) en vez
+  // del cálculo manual de posición de antes -- se habilita/deshabilita según
+  // `collapsed()` vía `tooltipDisabled`, reflejado también en
+  // `data-tooltip-disabled` para poder afirmarlo sin depender del overlay
+  // interno de PrimeNG.
+  it('el tooltip del ítem (pTooltip) se habilita solo cuando el sidebar está colapsado', () => {
     currentUser.set(makeUser({ role: UserRole.ADMIN }));
     createComponent();
+
+    const link = (fixture.nativeElement as HTMLElement).querySelector(
+      'a[href="/dashboard/caja"]',
+    )!;
+    expect(link.getAttribute('data-tooltip-disabled')).toBe('true');
+
     layoutService.toggleDesktopCollapsed();
     fixture.detectChanges();
 
-    const fakeRect = { top: 100, height: 40, right: 72 } as DOMRect;
-    const target = { getBoundingClientRect: () => fakeRect } as unknown as HTMLElement;
-    const event = { currentTarget: target } as unknown as MouseEvent;
-
-    fixture.componentInstance.showTooltip(event, 'Ventas');
-    expect(fixture.componentInstance.tooltip()).toEqual({ top: 120, left: 82, label: 'Ventas' });
-
-    fixture.componentInstance.hideTooltip();
-    expect(fixture.componentInstance.tooltip()).toBeNull();
+    expect(link.getAttribute('data-tooltip-disabled')).toBe('false');
   });
 
-  it('el tooltip solo se renderiza cuando el sidebar está colapsado', () => {
+  it('al pasar el mouse con el sidebar colapsado, PrimeNG muestra el tooltip con el label del ítem', () => {
     currentUser.set(makeUser({ role: UserRole.ADMIN }));
     createComponent();
-    fixture.componentInstance.tooltip.set({ top: 10, left: 20, label: 'Ventas' });
-    fixture.detectChanges();
-
-    expect((fixture.nativeElement as HTMLElement).querySelector('[role="tooltip"]')).toBeNull();
-
     layoutService.toggleDesktopCollapsed();
     fixture.detectChanges();
 
-    expect((fixture.nativeElement as HTMLElement).querySelector('[role="tooltip"]')?.textContent?.trim()).toBe(
-      'Ventas',
-    );
+    const link = (fixture.nativeElement as HTMLElement).querySelector(
+      'a[href="/dashboard/caja"]',
+    )!;
+    link.dispatchEvent(new MouseEvent('mouseenter'));
+    fixture.detectChanges();
+
+    const tip = document.body.querySelector('[role="tooltip"]');
+    expect(tip?.textContent?.trim()).toBe('Cajas');
+
+    link.dispatchEvent(new MouseEvent('mouseleave'));
   });
 
   it('un nombre de negocio largo se trunca sin romper el layout del encabezado', () => {
@@ -391,21 +408,19 @@ describe('TenantSidebarComponent (spec 116)', () => {
 
   // ── Historia 3 — responsive (data-model.md §3; T028) ─────────────────────
 
-  it('con un ancho simulado < 1024px, el sidebar inicia oculto y el scrim aparece al abrirlo', () => {
+  it('con un ancho simulado < 1024px, el sidebar inicia oculto y el scrim (mask de p-drawer) aparece al abrirlo', () => {
     currentUser.set(makeUser({ role: UserRole.ADMIN }));
     createComponent(900);
 
     expect(fixture.componentInstance.viewMode()).toBe('drawer');
     expect(fixture.componentInstance.isVisible()).toBe(false);
-    expect((fixture.nativeElement as HTMLElement).querySelector('div.bg-black\\/40')).toBeNull();
+    expect(document.body.querySelector('.p-drawer-mask')).toBeNull();
 
     layoutService.open();
     fixture.detectChanges();
 
     expect(fixture.componentInstance.isVisible()).toBe(true);
-    expect(
-      (fixture.nativeElement as HTMLElement).querySelector('div.bg-black\\/40'),
-    ).not.toBeNull();
+    expect(document.body.querySelector('.p-drawer-mask')).not.toBeNull();
   });
 
   it('seleccionar un ítem en modo drawer cierra el sidebar', () => {
@@ -419,15 +434,13 @@ describe('TenantSidebarComponent (spec 116)', () => {
     expect(layoutService.sidebarOpen()).toBe(false);
   });
 
-  it('"tocar" el scrim cierra el sidebar', () => {
+  it('"tocar" el scrim (mask de p-drawer) cierra el sidebar', () => {
     currentUser.set(makeUser({ role: UserRole.ADMIN }));
     createComponent(900);
     layoutService.open();
     fixture.detectChanges();
 
-    const scrim = (fixture.nativeElement as HTMLElement).querySelector(
-      'div.bg-black\\/40',
-    ) as HTMLElement;
+    const scrim = document.body.querySelector('.p-drawer-mask') as HTMLElement;
     scrim.click();
 
     expect(layoutService.sidebarOpen()).toBe(false);

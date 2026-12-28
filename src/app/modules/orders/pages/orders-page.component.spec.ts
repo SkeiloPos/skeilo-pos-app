@@ -2,7 +2,7 @@ import { signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
-import { ActivatedRoute, provideRouter } from '@angular/router';
+import { ActivatedRoute, provideRouter, Router } from '@angular/router';
 import { By } from '@angular/platform-browser';
 import { QueryClient, provideTanStackQuery } from '@tanstack/angular-query-experimental';
 import { OrdersPageComponent } from './orders-page.component';
@@ -39,12 +39,12 @@ class FakeOrdersListService {
   size = signal(20);
   loading = signal(false);
   error = signal<string | null>(null);
-  status = signal<'' | 'pendiente' | 'entregada' | 'cancelada'>('');
+  status = signal<'' | 'pendiente' | 'entregado' | 'cancelada'>('');
   orderType = signal<'' | 'DINE_IN' | 'TAKEAWAY' | 'DELIVERY'>('');
   search = signal('');
   dateFrom = signal('');
   dateTo = signal('');
-  entregadasSinCobrar = signal(false);
+  entregadosSinCobrar = signal(false);
 
   list = vi.fn();
   setStatus = vi.fn((v: string) => this.status.set(v as never));
@@ -54,7 +54,7 @@ class FakeOrdersListService {
     this.dateFrom.set(from);
     this.dateTo.set(to);
   });
-  setEntregadasSinCobrar = vi.fn((v: boolean) => this.entregadasSinCobrar.set(v));
+  setentregadosSinCobrar = vi.fn((v: boolean) => this.entregadosSinCobrar.set(v));
 }
 
 describe('OrdersPageComponent', () => {
@@ -103,7 +103,11 @@ describe('OrdersPageComponent', () => {
 
   it('la tarjeta muestra cliente (o "Cliente sin nombre"), código de orden, hora, ítems, ubicación y los dos badges', () => {
     svc.orders.set([
-      order('11111111-2222-3333-4444-555555abcdef', { customer_name: 'María Restrepo', paid: true, items: [{ quantity: 2 } as never] }),
+      order('11111111-2222-3333-4444-555555abcdef', {
+        customer_name: 'María Restrepo',
+        paid: true,
+        items: [{ quantity: 2 } as never],
+      }),
       order('22222222-2222-3333-4444-555555abcdef', { customer_name: null, paid: false }),
     ]);
     fixture.detectChanges();
@@ -150,19 +154,21 @@ describe('OrdersPageComponent', () => {
   it('una orden sin `total` (compat con un backend anterior) no muestra ningún monto inventado', () => {
     svc.orders.set([order('o1', { total: null } as never)]);
     fixture.detectChanges();
-    const card = fixture.nativeElement.querySelector('a[href^="/dashboard/orders/"]') as HTMLElement;
+    const card = fixture.nativeElement.querySelector(
+      'a[href^="/dashboard/orders/"]',
+    ) as HTMLElement;
     expect(card.textContent).not.toContain('$');
   });
 
   it('el badge de estado muestra el status crudo, sin sustituirlo por paid (spec 146, FR-008)', () => {
     svc.orders.set([
       order('o1', { paid: true, status: 'pendiente' }),
-      order('o2', { paid: false, status: 'entregada' }),
+      order('o2', { paid: false, status: 'entregado' }),
     ]);
     fixture.detectChanges();
     const text = fixture.nativeElement.textContent as string;
     expect(text).toContain('pendiente'); // status crudo, no "Pagada" aunque paid sea true
-    expect(text).toContain('entregada');
+    expect(text).toContain('entregado');
   });
 
   it('hay <select> de estado, botones segmentados de tipo (ya no <select> de tipo), buscador y filtro de fecha', () => {
@@ -210,14 +216,16 @@ describe('OrdersPageComponent', () => {
   it('cambiar el <select> de estado llama svc.setStatus (que vuelve a la página 1)', () => {
     fixture.detectChanges();
     const estado = fixture.nativeElement.querySelector('select') as HTMLSelectElement;
-    estado.value = 'entregada';
+    estado.value = 'entregado';
     estado.dispatchEvent(new Event('change'));
-    expect(svc.setStatus).toHaveBeenCalledWith('entregada');
+    expect(svc.setStatus).toHaveBeenCalledWith('entregado');
   });
 
   it('presionar un botón del segmentado de tipo llama svc.setOrderType', () => {
     fixture.detectChanges();
-    const buttons = Array.from(fixture.nativeElement.querySelectorAll('button')) as HTMLButtonElement[];
+    const buttons = Array.from(
+      fixture.nativeElement.querySelectorAll('button'),
+    ) as HTMLButtonElement[];
     const domicilio = buttons.find((b) => b.textContent?.trim() === 'Domicilio')!;
     domicilio.click();
     expect(svc.setOrderType).toHaveBeenCalledWith('DELIVERY');
@@ -260,8 +268,8 @@ describe('OrdersPageComponent', () => {
     fixture.detectChanges(); // ngOnInit fija dateFrom/dateTo = hoy
     svc.orders.set([]);
     fixture.detectChanges();
-    expect((fixture.nativeElement.textContent as string)).toContain('No hay órdenes');
-    expect((fixture.nativeElement.textContent as string)).not.toContain('con estos filtros');
+    expect(fixture.nativeElement.textContent as string).toContain('No hay órdenes');
+    expect(fixture.nativeElement.textContent as string).not.toContain('con estos filtros');
   });
 
   it('con un filtro activo y 0 resultados: "No hay órdenes con estos filtros"', () => {
@@ -284,21 +292,29 @@ describe('OrdersPageComponent', () => {
     expect(text).toContain('No hay órdenes con estos filtros');
   });
 
-  it('"Nueva orden" enlaza al flujo existente de creación de pedido manual (FR-010)', () => {
+  it('"Nueva orden" navega al flujo existente de creación de pedido manual (FR-010)', () => {
     fixture.detectChanges();
-    const link = fixture.nativeElement.querySelector('a[href="/dashboard/mesas-sesiones/orden-manual"]');
-    expect(link).toBeTruthy();
-    expect((link as HTMLElement).textContent).toContain('Nueva orden');
+    const router = TestBed.inject(Router);
+    const navigateSpy = vi.spyOn(router, 'navigate').mockResolvedValue(true);
+    const buttons = Array.from(
+      fixture.nativeElement.querySelectorAll('button'),
+    ) as HTMLButtonElement[];
+    const nuevaOrden = buttons.find((b) => b.textContent?.includes('Nueva orden'));
+    expect(nuevaOrden).toBeTruthy();
+    nuevaOrden!.click();
+    expect(navigateSpy).toHaveBeenCalledWith(['/dashboard/mesas-sesiones/orden-manual']);
   });
 
   it('cada tarjeta lleva los filtros vigentes como query params (FR-011)', () => {
     fixture.detectChanges();
     svc.orders.set([order('o1')]);
-    svc.status.set('entregada');
+    svc.status.set('entregado');
     svc.search.set('Deimer');
     fixture.detectChanges();
-    const card = fixture.nativeElement.querySelector('a[href^="/dashboard/orders/"]') as HTMLAnchorElement;
-    expect(card.getAttribute('href')).toContain('status=entregada');
+    const card = fixture.nativeElement.querySelector(
+      'a[href^="/dashboard/orders/"]',
+    ) as HTMLAnchorElement;
+    expect(card.getAttribute('href')).toContain('status=entregado');
     expect(card.getAttribute('href')).toContain('search=Deimer');
   });
 
@@ -316,7 +332,9 @@ describe('OrdersPageComponent', () => {
         { provide: OrdersListService, useClass: FakeOrdersListService },
         {
           provide: ActivatedRoute,
-          useValue: { snapshot: { queryParams: { status: 'cancelada', search: 'Ana', page: '3' } } },
+          useValue: {
+            snapshot: { queryParams: { status: 'cancelada', search: 'Ana', page: '3' } },
+          },
         },
       ],
     });
@@ -343,6 +361,8 @@ describe('OrdersPageComponent', () => {
     const ligaduras = Array.from(el.querySelectorAll('app-mi-icon .material-icons-outlined')).map(
       (n) => n.textContent?.trim(),
     );
-    expect(ligaduras).toEqual(expect.arrayContaining(['autorenew', 'add', 'schedule', 'restaurant']));
+    expect(ligaduras).toEqual(
+      expect.arrayContaining(['autorenew', 'add', 'schedule', 'restaurant']),
+    );
   });
 });

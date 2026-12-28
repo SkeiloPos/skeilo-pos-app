@@ -46,6 +46,13 @@ describe('ButtonComponent (HU-006a)', () => {
     expect(boton(fixture).disabled).toBe(true);
   });
 
+  it('ariaLabel pone aria-label en el <button> nativo (HU-011 R3, ícono-solo)', () => {
+    const fixture = crear();
+    fixture.componentRef.setInput('ariaLabel', 'Eliminar producto');
+    fixture.detectChanges();
+    expect(boton(fixture).getAttribute('aria-label')).toBe('Eliminar producto');
+  });
+
   it('emite (clicked) al hacer clic', () => {
     const fixture = crear();
     fixture.detectChanges();
@@ -55,10 +62,54 @@ describe('ButtonComponent (HU-006a)', () => {
     expect(spy).toHaveBeenCalledTimes(1);
   });
 
-  it('variant="danger" usa el token de error, no un hex hardcodeado', () => {
+  it('variant="danger" usa severity="danger" de PrimeNG (HU-011)', () => {
     const fixture = crear();
     fixture.componentRef.setInput('variant', 'danger');
     fixture.detectChanges();
-    expect(boton(fixture).className).toContain('bg-[var(--color-error)]');
+    expect(boton(fixture).classList.contains('p-button-danger')).toBe(true);
+  });
+
+  it('variant="secondary" se ve outlined (HU-011: pButton sin relleno)', () => {
+    const fixture = crear();
+    fixture.componentRef.setInput('variant', 'secondary');
+    fixture.detectChanges();
+    expect(boton(fixture).classList.contains('p-button-outlined')).toBe(true);
+  });
+
+  it('variant="ghost" se ve como botón de texto (HU-011: pButton sin fondo/borde)', () => {
+    const fixture = crear();
+    fixture.componentRef.setInput('variant', 'ghost');
+    fixture.detectChanges();
+    expect(boton(fixture).classList.contains('p-button-text')).toBe(true);
+  });
+
+  it('variant="success" usa severity="success" de PrimeNG (acciones positivas, p. ej. "Marcar disponible"/"Activar")', () => {
+    const fixture = crear();
+    fixture.componentRef.setInput('variant', 'success');
+    fixture.detectChanges();
+    expect(boton(fixture).classList.contains('p-button-success')).toBe(true);
+  });
+
+  it('variant="neutral" usa severity="contrast" de PrimeNG (acciones no destructivas, p. ej. "Bloquear"/"Editar")', () => {
+    const fixture = crear();
+    fixture.componentRef.setInput('variant', 'neutral');
+    fixture.detectChanges();
+    expect(boton(fixture).classList.contains('p-button-contrast')).toBe(true);
+  });
+
+  it('ariaLabel también pone title (tooltip nativo) en el <button>', () => {
+    const fixture = crear();
+    fixture.componentRef.setInput('ariaLabel', 'Bloquear');
+    fixture.detectChanges();
+    expect(boton(fixture).getAttribute('title')).toBe('Bloquear');
+  });
+
+  it('iconClass tiñe el ícono líder sin cambiar el color del botón (p. ej. acento ámbar de estado)', () => {
+    const fixture = crear();
+    fixture.componentRef.setInput('icon', 'lock_open');
+    fixture.componentRef.setInput('iconClass', 'text-amber-600');
+    fixture.detectChanges();
+    const icon = boton(fixture).querySelector('app-mi-icon')!;
+    expect(icon.classList.contains('text-amber-600')).toBe(true);
   });
 });

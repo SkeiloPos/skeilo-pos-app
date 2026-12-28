@@ -25,6 +25,7 @@ import { formatMoney } from '../../../shared/money';
 import { roundingSuggestions } from '../services/payment-draft.util';
 import { BillSummaryComponent } from './bill-summary.component';
 import { IconLucideComponent } from '../../../shared/atoms/icon-lucide/icon-lucide.component';
+import { ButtonComponent } from '../../../shared/atoms/button/button.component';
 
 /**
  * Revisión de pagos del cajero para una orden (spec 024): aprobar/rechazar el
@@ -55,7 +56,7 @@ import { IconLucideComponent } from '../../../shared/atoms/icon-lucide/icon-luci
 @Component({
   selector: 'app-payment-attempt-review-panel',
   standalone: true,
-  imports: [FormsModule, MoneyInputComponent, BillSummaryComponent, IconLucideComponent],
+  imports: [FormsModule, MoneyInputComponent, BillSummaryComponent, IconLucideComponent, ButtonComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (loading()) {
@@ -100,12 +101,9 @@ import { IconLucideComponent } from '../../../shared/atoms/icon-lucide/icon-luci
         } @else if (checkoutPreviewError()) {
           <div class="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700 flex items-center justify-between gap-2">
             <span>No se pudo calcular el total.</span>
-            <button
-              (click)="loadCheckoutPreview()"
-              class="px-2.5 py-1 rounded-md bg-red-600 text-white text-xs font-semibold hover:bg-red-700 transition-colors"
-            >
+            <app-button variant="danger" size="sm" (clicked)="loadCheckoutPreview()">
               Reintentar
-            </button>
+            </app-button>
           </div>
         } @else {
           <!-- FR-024 → regla de FR-007a: nunca un total provisional mientras
@@ -160,28 +158,16 @@ import { IconLucideComponent } from '../../../shared/atoms/icon-lucide/icon-luci
             </p>
             <div class="flex items-center gap-2 flex-wrap">
               @if (attempt.receipt_file_url) {
-                <button
-                  type="button"
-                  (click)="receiptPreviewOpen.set(true)"
-                  class="text-sm font-medium hover:underline" style="color:var(--terminal-color-primary,#4f46e5)"
-                >
+                <app-button variant="ghost" size="sm" (clicked)="receiptPreviewOpen.set(true)">
                   Ver comprobante
-                </button>
+                </app-button>
               }
-              <button
-                (click)="approve(attempt)"
-                [disabled]="busy() || !cashShiftId || actionsBlocked()"
-                class="min-h-11 px-4 py-2 text-sm font-semibold text-white bg-emerald-600 rounded-lg hover:bg-emerald-700 disabled:opacity-40 transition-colors"
-              >
+              <app-button variant="primary" [disabled]="busy() || !cashShiftId || actionsBlocked()" (clicked)="approve(attempt)">
                 Aprobar transferencia
-              </button>
-              <button
-                (click)="showReject.set(!showReject())"
-                [disabled]="busy()"
-                class="min-h-11 px-4 py-2 text-sm font-semibold text-red-600 border border-red-200 rounded-lg hover:bg-red-50 disabled:opacity-40 transition-colors"
-              >
+              </app-button>
+              <app-button variant="danger" [disabled]="busy()" (clicked)="showReject.set(!showReject())">
                 Rechazar
-              </button>
+              </app-button>
             </div>
             @if (!cashShiftId) {
               <p class="text-sm text-red-600">Abre un turno de caja para poder aprobar el pago.</p>
@@ -197,13 +183,9 @@ import { IconLucideComponent } from '../../../shared/atoms/icon-lucide/icon-luci
                     <option [value]="o.value">{{ o.label }}</option>
                   }
                 </select>
-                <button
-                  (click)="reject(attempt)"
-                  [disabled]="busy() || !rejectReason"
-                  class="min-h-11 px-4 py-2 text-sm font-semibold text-white bg-red-600 rounded-lg hover:bg-red-700 disabled:opacity-40 transition-colors"
-                >
+                <app-button variant="danger" [disabled]="busy() || !rejectReason" (clicked)="reject(attempt)">
                   Confirmar rechazo
-                </button>
+                </app-button>
               </div>
             }
           } @else {
@@ -264,13 +246,9 @@ import { IconLucideComponent } from '../../../shared/atoms/icon-lucide/icon-luci
                   </span>
                 </div>
               }
-              <button
-                (click)="confirmMixedCash(attempt)"
-                [disabled]="busy() || cambioMixto === null || cambioMixto < 0 || !cashShiftId || actionsBlocked()"
-                class="w-full min-h-11 px-4 py-2 text-sm font-semibold text-white bg-emerald-600 rounded-lg hover:bg-emerald-700 disabled:opacity-40 transition-colors"
-              >
+              <app-button variant="primary" [fullWidth]="true" class="block" [disabled]="busy() || cambioMixto === null || cambioMixto < 0 || !cashShiftId || actionsBlocked()" [loading]="busy()" (clicked)="confirmMixedCash(attempt)">
                 {{ busy() ? 'Confirmando…' : 'Confirmar efectivo' }}
-              </button>
+              </app-button>
             </div>
             @if (!cashShiftId) {
               <p class="text-sm text-red-600">Abre un turno de caja para poder confirmar el efectivo.</p>
@@ -283,13 +261,9 @@ import { IconLucideComponent } from '../../../shared/atoms/icon-lucide/icon-luci
           }
 
           <div class="flex items-center gap-2 flex-wrap">
-            <button
-              (click)="showRejectOrder.set(!showRejectOrder())"
-              [disabled]="busy()"
-              class="min-h-11 px-4 py-2 text-sm font-semibold text-red-600 border border-red-200 rounded-lg hover:bg-red-50 disabled:opacity-40 transition-colors"
-            >
+            <app-button variant="danger" [disabled]="busy()" (clicked)="showRejectOrder.set(!showRejectOrder())">
               Rechazar pedido
-            </button>
+            </app-button>
           </div>
         } @else if (attempt.is_cash) {
           <!-- Efectivo: el cajero registra el monto, el backend calcula el cambio. -->
@@ -352,20 +326,12 @@ import { IconLucideComponent } from '../../../shared/atoms/icon-lucide/icon-luci
               </div>
             }
             <div class="flex items-center gap-2 flex-wrap">
-              <button
-                (click)="confirmCash(attempt)"
-                [disabled]="busy() || cambio === null || cambio < 0 || !cashShiftId || actionsBlocked()"
-                class="min-h-11 px-4 py-2 text-sm font-semibold text-white bg-emerald-600 rounded-lg hover:bg-emerald-700 disabled:opacity-40 transition-colors"
-              >
+              <app-button variant="primary" [disabled]="busy() || cambio === null || cambio < 0 || !cashShiftId || actionsBlocked()" [loading]="busy()" (clicked)="confirmCash(attempt)">
                 {{ busy() ? 'Confirmando…' : 'Confirmar efectivo' }}
-              </button>
-              <button
-                (click)="showRejectOrder.set(!showRejectOrder())"
-                [disabled]="busy()"
-                class="min-h-11 px-4 py-2 text-sm font-semibold text-red-600 border border-red-200 rounded-lg hover:bg-red-50 disabled:opacity-40 transition-colors"
-              >
+              </app-button>
+              <app-button variant="danger" [disabled]="busy()" (clicked)="showRejectOrder.set(!showRejectOrder())">
                 Rechazar pedido
-              </button>
+              </app-button>
             </div>
           </div>
           @if (!cashShiftId) {
@@ -378,28 +344,16 @@ import { IconLucideComponent } from '../../../shared/atoms/icon-lucide/icon-luci
                cajero mismo adjuntó una foto opcional. -->
           <div class="flex items-center gap-2 flex-wrap">
             @if (attempt.receipt_file_url) {
-              <button
-                type="button"
-                (click)="receiptPreviewOpen.set(true)"
-                class="text-sm font-medium hover:underline" style="color:var(--terminal-color-primary,#4f46e5)"
-              >
+              <app-button variant="ghost" size="sm" (clicked)="receiptPreviewOpen.set(true)">
                 Ver comprobante
-              </button>
+              </app-button>
             }
-            <button
-              (click)="approve(attempt)"
-              [disabled]="busy() || !cashShiftId || actionsBlocked()"
-              class="min-h-11 px-4 py-2 text-sm font-semibold text-white bg-emerald-600 rounded-lg hover:bg-emerald-700 disabled:opacity-40 transition-colors"
-            >
+            <app-button variant="primary" [disabled]="busy() || !cashShiftId || actionsBlocked()" (clicked)="approve(attempt)">
               Aprobar
-            </button>
-            <button
-              (click)="showReject.set(!showReject())"
-              [disabled]="busy()"
-              class="min-h-11 px-4 py-2 text-sm font-semibold text-red-600 border border-red-200 rounded-lg hover:bg-red-50 disabled:opacity-40 transition-colors"
-            >
+            </app-button>
+            <app-button variant="danger" [disabled]="busy()" (clicked)="showReject.set(!showReject())">
               Rechazar
-            </button>
+            </app-button>
           </div>
           @if (!cashShiftId) {
             <p class="text-sm text-red-600">Abre un turno de caja para poder aprobar el pago.</p>
@@ -416,13 +370,9 @@ import { IconLucideComponent } from '../../../shared/atoms/icon-lucide/icon-luci
                   <option [value]="o.value">{{ o.label }}</option>
                 }
               </select>
-              <button
-                (click)="reject(attempt)"
-                [disabled]="busy() || !rejectReason"
-                class="min-h-11 px-4 py-2 text-sm font-semibold text-white bg-red-600 rounded-lg hover:bg-red-700 disabled:opacity-40 transition-colors"
-              >
+              <app-button variant="danger" [disabled]="busy() || !rejectReason" (clicked)="reject(attempt)">
                 Confirmar rechazo
-              </button>
+              </app-button>
             </div>
           }
         }
@@ -439,13 +389,9 @@ import { IconLucideComponent } from '../../../shared/atoms/icon-lucide/icon-luci
               placeholder="Motivo del rechazo (obligatorio)"
               class="flex-1 min-h-11 px-2 py-1 text-base border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-red-300"
             />
-            <button
-              (click)="rejectOrder(order)"
-              [disabled]="busy() || !rejectOrderReason.trim()"
-              class="min-h-11 px-4 py-2 text-sm font-semibold text-white bg-red-600 rounded-lg hover:bg-red-700 disabled:opacity-40 transition-colors"
-            >
+            <app-button variant="danger" [disabled]="busy() || !rejectOrderReason.trim()" (clicked)="rejectOrder(order)">
               Confirmar rechazo del pedido
-            </button>
+            </app-button>
           </div>
         }
       </div>
@@ -482,29 +428,17 @@ import { IconLucideComponent } from '../../../shared/atoms/icon-lucide/icon-luci
         </p>
         @if (showCancelImpago()) {
           <div class="flex items-center gap-2 pt-1 flex-wrap">
-            <button
-              (click)="cancelAsImpago(order)"
-              [disabled]="busy()"
-              class="min-h-11 px-4 py-2 text-sm font-semibold text-white bg-red-600 rounded-lg hover:bg-red-700 disabled:opacity-40 transition-colors"
-            >
+            <app-button variant="danger" [disabled]="busy()" (clicked)="cancelAsImpago(order)">
               Confirmar cancelación por impago
-            </button>
-            <button
-              (click)="showCancelImpago.set(false)"
-              [disabled]="busy()"
-              class="min-h-11 px-4 py-2 text-sm font-semibold text-gray-600 border border-gray-200 rounded-lg hover:bg-gray-50 disabled:opacity-40 transition-colors"
-            >
+            </app-button>
+            <app-button variant="secondary" [disabled]="busy()" (clicked)="showCancelImpago.set(false)">
               Cancelar
-            </button>
+            </app-button>
           </div>
         } @else {
-          <button
-            (click)="showCancelImpago.set(true)"
-            [disabled]="busy()"
-            class="mt-2 min-h-11 px-4 py-2 text-sm font-semibold text-red-600 border border-red-200 rounded-lg hover:bg-red-50 disabled:opacity-40 transition-colors"
-          >
+          <app-button variant="danger" class="mt-2 block" [disabled]="busy()" (clicked)="showCancelImpago.set(true)">
             Cancelar pedido por impago
-          </button>
+          </app-button>
         }
       }
     } @else {
@@ -524,13 +458,9 @@ import { IconLucideComponent } from '../../../shared/atoms/icon-lucide/icon-luci
       >
         <div class="max-w-2xl max-h-[90vh] flex flex-col items-center gap-3" (click)="$event.stopPropagation()">
           <img [src]="url" alt="Comprobante de pago" class="max-w-full max-h-[80vh] rounded-lg shadow-xl object-contain" />
-          <button
-            type="button"
-            (click)="receiptPreviewOpen.set(false)"
-            class="min-h-11 px-5 py-2 bg-white text-gray-800 text-sm font-semibold rounded-xl hover:bg-gray-100"
-          >
+          <app-button variant="secondary" (clicked)="receiptPreviewOpen.set(false)">
             Cerrar
-          </button>
+          </app-button>
         </div>
       </div>
     }

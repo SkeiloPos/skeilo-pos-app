@@ -11,19 +11,19 @@ import {
 import { Table } from '../interfaces/table.interface';
 import { TableService } from '../services/table.service';
 import { QrPreset, labeledQrDataUrl, menuUrlForToken, qrDataUrl } from '../services/table-qr.util';
+import { ButtonComponent } from '../../../shared/atoms/button/button.component';
 
 @Component({
   selector: 'app-table-qr',
   standalone: true,
+  imports: [ButtonComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="fixed inset-0 bg-black/40 flex items-center justify-center z-50 p-4">
       <div class="bg-white rounded-2xl shadow-xl w-full max-w-sm">
         <div class="flex items-center justify-between px-6 py-4 border-b border-gray-100">
           <h2 class="text-lg font-semibold text-gray-900">QR — Mesa {{ table.number }}</h2>
-          <button type="button" (click)="onClose()" class="text-gray-400 hover:text-gray-600 transition-colors">
-            ✕
-          </button>
+          <app-button variant="ghost" size="sm" icon="close" ariaLabel="Cerrar" (clicked)="onClose()" />
         </div>
 
         <div class="px-6 py-5 flex flex-col items-center gap-4">
@@ -42,29 +42,15 @@ import { QrPreset, labeledQrDataUrl, menuUrlForToken, qrDataUrl } from '../servi
           }
 
           <div class="flex gap-3 w-full">
-            <button
-              type="button"
-              (click)="onClose()"
-              class="flex-1 px-4 py-2 border border-gray-200 rounded-lg text-sm font-medium text-gray-600 hover:bg-gray-50 transition-colors"
-            >
+            <app-button variant="secondary" class="flex-1 block" [fullWidth]="true" (clicked)="onClose()">
               Cerrar
-            </button>
-            <button
-              type="button"
-              (click)="download('mostrador')"
-              [disabled]="loading() || !!error() || downloading()"
-              class="flex-1 px-4 py-2 bg-indigo-600 text-white rounded-lg text-sm font-medium hover:bg-indigo-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
-            >
+            </app-button>
+            <app-button variant="primary" class="flex-1 block" [fullWidth]="true" [disabled]="loading() || !!error() || downloading()" (clicked)="download('mostrador')">
               Mostrador
-            </button>
-            <button
-              type="button"
-              (click)="download('sticker')"
-              [disabled]="loading() || !!error() || downloading()"
-              class="flex-1 px-4 py-2 bg-indigo-600 text-white rounded-lg text-sm font-medium hover:bg-indigo-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
-            >
+            </app-button>
+            <app-button variant="primary" class="flex-1 block" [fullWidth]="true" [disabled]="loading() || !!error() || downloading()" (clicked)="download('sticker')">
               Sticker
-            </button>
+            </app-button>
           </div>
         </div>
       </div>

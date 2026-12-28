@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@ang
 import { RouterLink } from '@angular/router';
 import { TableService } from '../services/table.service';
 import { buildTableQr } from '../services/table-qr.util';
+import { ButtonComponent } from '../../../shared/atoms/button/button.component';
 
 interface TableQrCard {
   id: string;
@@ -22,7 +23,7 @@ interface TableQrCard {
 @Component({
   selector: 'app-table-qr-sheet',
   standalone: true,
-  imports: [RouterLink],
+  imports: [RouterLink, ButtonComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="force-light-surface max-w-5xl mx-auto">
@@ -42,13 +43,9 @@ interface TableQrCard {
             >
               Volver
             </a>
-            <button
-              (click)="print()"
-              [disabled]="loading()"
-              class="px-4 py-2 rounded-xl bg-indigo-600 text-white text-sm font-semibold hover:bg-indigo-700 disabled:opacity-40 transition-colors"
-            >
+            <app-button variant="primary" [disabled]="loading()" (clicked)="print()">
               Imprimir
-            </button>
+            </app-button>
           </div>
         </div>
 

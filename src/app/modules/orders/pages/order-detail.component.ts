@@ -20,9 +20,11 @@ import {
 } from '../order-status.util';
 import { TenantDatePipe } from '../../../shared/pipes/tenant-date.pipe';
 import { IconMiComponent } from '../../../shared/atoms/icon-mi/icon-mi.component';
+import { ButtonComponent } from '../../../shared/atoms/button/button.component';
 import { MoneyPipe } from '../../../shared/money.pipe';
 import { ToastService } from '../../../shared/molecules/feedback/toast.service';
 import { To12HourTimePipe } from '../pipes/to-12-hour-time.pipe';
+import { DataTableComponent } from '../../../shared/organisms/data-table/data-table.component';
 
 /**
  * spec 094 — los tres avisos de la pantalla, como constantes del archivo.
@@ -44,7 +46,15 @@ const TOAST_FALLO_AL_COPIAR = 'No se pudieron copiar los datos';
 @Component({
   selector: 'app-order-detail',
   standalone: true,
-  imports: [RouterLink, TenantDatePipe, IconMiComponent, MoneyPipe, To12HourTimePipe],
+  imports: [
+    RouterLink,
+    TenantDatePipe,
+    IconMiComponent,
+    MoneyPipe,
+    To12HourTimePipe,
+    ButtonComponent,
+    DataTableComponent,
+  ],
   template: `
     <div class="space-y-6">
       <div class="flex items-center gap-3">
@@ -63,28 +73,41 @@ const TOAST_FALLO_AL_COPIAR = 'No se pudieron copiar los datos';
       </div>
 
       @if (isLoading()) {
-        <div class="bg-white rounded-2xl p-6 shadow-sm border border-gray-100 animate-pulse space-y-4">
+        <div
+          class="bg-white rounded-2xl p-6 shadow-sm border border-gray-100 animate-pulse space-y-4"
+        >
           <div class="h-4 bg-gray-200 rounded w-1/3"></div>
           <div class="h-4 bg-gray-200 rounded w-1/2"></div>
           <div class="h-20 bg-gray-200 rounded"></div>
         </div>
       } @else if (!order()) {
-        <div class="bg-white rounded-2xl p-10 shadow-sm border border-gray-100 text-center text-gray-400">
+        <div
+          class="bg-white rounded-2xl p-10 shadow-sm border border-gray-100 text-center text-gray-400"
+        >
           <app-mi-icon name="search" [size]="40" class="mb-3" />
           <p class="font-medium text-gray-600">Orden no encontrada</p>
-          <a routerLink="/dashboard/orders" [queryParams]="backQueryParams()" class="mt-3 inline-block text-sm text-indigo-600 hover:underline">
-            Volver a la lista
+          <a
+            routerLink="/dashboard/orders"
+            [queryParams]="backQueryParams()"
+            class="mt-3 inline-block text-sm text-indigo-600 hover:underline"
+          >
+            Volver
           </a>
         </div>
       } @else {
         <div class="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
           <div class="px-5 py-4 border-b border-gray-100 flex items-center justify-between gap-3">
             <div class="min-w-0">
-              <p class="text-xs font-bold text-indigo-600 uppercase tracking-wide">Detalle de orden</p>
+              <p class="text-xs font-bold text-indigo-600 uppercase tracking-wide">
+                Detalle de orden
+              </p>
               <p class="text-base font-bold text-gray-900 truncate">Orden {{ code() }}</p>
               <p class="text-xs text-gray-400 mt-0.5">Canal: {{ order()!.channel }}</p>
             </div>
-            <span class="text-sm px-3 py-1.5 rounded-full font-semibold shrink-0" [class]="statusClass(order()!.status)">
+            <span
+              class="text-sm px-3 py-1.5 rounded-full font-semibold shrink-0"
+              [class]="statusClass(order()!.status)"
+            >
               {{ statusLabel(order()!.status) }}
             </span>
           </div>
@@ -93,9 +116,14 @@ const TOAST_FALLO_AL_COPIAR = 'No se pudieron copiar los datos';
                "Información de la orden" reutiliza el rótulo/valor de spec 094
                (Mesa | Tipo de pedido) tal cual -- no reintroduce "Mostrador",
                que esa misma spec retiró por confuso (research.md D13). -->
-          <div class="px-5 py-4 grid gap-5 border-b border-gray-100 text-sm" style="grid-template-columns:repeat(auto-fit,minmax(200px,1fr))">
+          <div
+            class="px-5 py-4 grid gap-5 border-b border-gray-100 text-sm"
+            style="grid-template-columns:repeat(auto-fit,minmax(200px,1fr))"
+          >
             <div>
-              <p class="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-2">Información de la orden</p>
+              <p class="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-2">
+                Información de la orden
+              </p>
               <div class="space-y-1.5">
                 <div>
                   <p class="text-xs text-gray-400">{{ rotuloEncabezado() }}</p>
@@ -103,7 +131,9 @@ const TOAST_FALLO_AL_COPIAR = 'No se pudieron copiar los datos';
                 </div>
                 <div>
                   <p class="text-xs text-gray-400">Hora</p>
-                  <p class="font-medium text-gray-800">{{ order()!.created_at | tenantDate: 'HH:mm' | to12HourTime }}</p>
+                  <p class="font-medium text-gray-800">
+                    {{ order()!.created_at | tenantDate: 'HH:mm' | to12HourTime }}
+                  </p>
                 </div>
                 @if (order()!.staff_user_name) {
                   <div>
@@ -115,7 +145,9 @@ const TOAST_FALLO_AL_COPIAR = 'No se pudieron copiar los datos';
             </div>
 
             <div>
-              <p class="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-2">Información del cliente</p>
+              <p class="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-2">
+                Información del cliente
+              </p>
               <div class="space-y-1.5">
                 <div>
                   <!-- spec 094 (FR-013, US4): "Comensal" solo era correcto en mesa; el
@@ -124,7 +156,9 @@ const TOAST_FALLO_AL_COPIAR = 'No se pudieron copiar los datos';
                   <!-- spec 087 (FR-004, A-88): destacado -- "Cliente sin nombre"
                        solo para pedidos históricos anteriores a esta spec
                        (customer_name nulo/vacío), nunca migrados. -->
-                  <p class="font-bold text-[15px] text-gray-900">{{ order()!.customer_name?.trim() || 'Cliente sin nombre' }}</p>
+                  <p class="font-bold text-[15px] text-gray-900">
+                    {{ order()!.customer_name?.trim() || 'Cliente sin nombre' }}
+                  </p>
                 </div>
                 @if (clientIdentification(); as id) {
                   <div>
@@ -136,7 +170,9 @@ const TOAST_FALLO_AL_COPIAR = 'No se pudieron copiar los datos';
             </div>
 
             <div>
-              <p class="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-2">Información de factura</p>
+              <p class="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-2">
+                Información de factura
+              </p>
               <div class="space-y-1.5">
                 <div>
                   <p class="text-xs text-gray-400">Referencia</p>
@@ -145,7 +181,8 @@ const TOAST_FALLO_AL_COPIAR = 'No se pudieron copiar los datos';
                 <div>
                   <p class="text-xs text-gray-400">Fecha</p>
                   <p class="font-medium text-gray-800">
-                    {{ order()!.created_at | tenantDate: 'dd/MM/yyyy' }} · {{ order()!.created_at | tenantDate: 'HH:mm' | to12HourTime }}
+                    {{ order()!.created_at | tenantDate: 'dd/MM/yyyy' }} ·
+                    {{ order()!.created_at | tenantDate: 'HH:mm' | to12HourTime }}
                   </p>
                 </div>
                 @if (paymentBreakdown().length > 0) {
@@ -165,8 +202,11 @@ const TOAST_FALLO_AL_COPIAR = 'No se pudieron copiar los datos';
                   <p class="text-xs text-gray-400">Estado de pago</p>
                   <span
                     class="inline-block px-2 py-0.5 rounded-full text-xs font-semibold"
-                    [class]="order()!.paid ? 'bg-green-100 text-green-700' : 'bg-amber-100 text-amber-700'"
-                  >{{ paymentStatusLabel() }}</span>
+                    [class]="
+                      order()!.paid ? 'bg-green-100 text-green-700' : 'bg-amber-100 text-amber-700'
+                    "
+                    >{{ paymentStatusLabel() }}</span
+                  >
                 </div>
               </div>
             </div>
@@ -180,69 +220,117 @@ const TOAST_FALLO_AL_COPIAR = 'No se pudieron copiar los datos';
           }
 
           <div class="px-5 py-4">
-            <p class="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-3">Resumen de la orden</p>
+            <p class="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-3">
+              Resumen de la orden
+            </p>
             <!-- spec 120 (FR-014, diseño original "RESUMEN DE LA ORDEN" en
                  SkeiloPOS App.dc.html): tabla real de 4 columnas (Producto,
                  Cantidad, Precio unit., Subtotal), fiel al diseño -- la
                  cantidad es su propia columna, no un sello junto al nombre. -->
             <div class="border border-gray-100 rounded-xl overflow-x-auto">
-              <table class="w-full border-collapse" style="min-width:480px">
-                <thead>
+              <app-data-table
+                [card]="false"
+                [value]="order()!.items ?? []"
+                [tableStyle]="{ 'min-width': '480px' }"
+              >
+                <ng-template #header>
                   <tr>
-                    <th scope="col" class="text-left px-4 py-3 text-[11px] font-semibold text-gray-400 uppercase tracking-wide bg-gray-50">Producto</th>
-                    <th scope="col" class="text-right px-4 py-3 text-[11px] font-semibold text-gray-400 uppercase tracking-wide bg-gray-50">Cantidad</th>
-                    <th scope="col" class="text-right px-4 py-3 text-[11px] font-semibold text-gray-400 uppercase tracking-wide bg-gray-50">Precio unit.</th>
-                    <th scope="col" class="text-right px-4 py-3 text-[11px] font-semibold text-gray-400 uppercase tracking-wide bg-gray-50">Subtotal</th>
+                    <th
+                      scope="col"
+                      class="text-left px-4 py-3 text-sm font-semibold text-gray-400 uppercase tracking-wide bg-gray-50"
+                    >
+                      Producto
+                    </th>
+                    <th
+                      scope="col"
+                      class="text-right px-4 py-3 text-sm font-semibold text-gray-400 uppercase tracking-wide bg-gray-50"
+                    >
+                      Cantidad
+                    </th>
+                    <th
+                      scope="col"
+                      class="text-right px-4 py-3 text-sm font-semibold text-gray-400 uppercase tracking-wide bg-gray-50"
+                    >
+                      Precio unit.
+                    </th>
+                    <th
+                      scope="col"
+                      class="text-right px-4 py-3 text-sm font-semibold text-gray-400 uppercase tracking-wide bg-gray-50"
+                    >
+                      Subtotal
+                    </th>
                   </tr>
-                </thead>
-                <tbody>
-                  @for (item of order()!.items ?? []; track item.id) {
-                    <tr data-testid="item-row" class="border-t border-gray-100">
-                      <td class="px-4 py-3">
-                        <div class="flex items-center gap-3">
-                          <span class="w-10 h-10 rounded-lg bg-gray-50 flex items-center justify-center text-gray-400 shrink-0">
-                            <app-mi-icon name="restaurant" [size]="18" />
-                          </span>
-                          <div class="min-w-0">
-                            <p class="text-sm font-semibold text-gray-900">{{ variantLabel(item.product_variant_id) }}</p>
-                            @if (optionLabels(item)) {
-                              <p class="text-xs text-gray-400">{{ optionLabels(item) }}</p>
-                            }
-                            @if (item.notes) {
-                              <p class="text-xs text-amber-600 italic">“{{ item.notes }}”</p>
-                            }
-                            <!-- FR-004: con adicionales por línea, el monto se muestra para que
-                                 "unitario × cantidad" no parezca contradecir el importe. -->
-                            @if (muestraImportes() && item.estado_cocina !== 'cancelado' && tieneAdicionales(item)) {
-                              <p class="text-xs text-gray-400">Adicionales: {{ item.addons_total | money }}</p>
-                            }
-                          </div>
+                </ng-template>
+                <ng-template #body let-item>
+                  <tr data-testid="item-row" class="border-t border-gray-100">
+                    <td class="px-4 py-3">
+                      <div class="flex items-center gap-3">
+                        <span
+                          class="w-10 h-10 rounded-lg bg-gray-50 flex items-center justify-center text-gray-400 shrink-0"
+                        >
+                          <app-mi-icon name="restaurant" [size]="18" />
+                        </span>
+                        <div class="min-w-0">
+                          <p class="text-sm font-semibold text-gray-900">
+                            {{ variantLabel(item.product_variant_id) }}
+                          </p>
+                          @if (optionLabels(item)) {
+                            <p class="text-xs text-gray-400">{{ optionLabels(item) }}</p>
+                          }
+                          @if (item.notes) {
+                            <p class="text-xs text-amber-600 italic">“{{ item.notes }}”</p>
+                          }
+                          <!-- FR-004: con adicionales por línea, el monto se muestra para que
+                               "unitario × cantidad" no parezca contradecir el importe. -->
+                          @if (
+                            muestraImportes() &&
+                            item.estado_cocina !== 'cancelado' &&
+                            tieneAdicionales(item)
+                          ) {
+                            <p class="text-xs text-gray-400">
+                              Adicionales: {{ item.addons_total | money }}
+                            </p>
+                          }
                         </div>
+                      </div>
+                    </td>
+                    <td class="px-4 py-3 text-right tabular-nums text-sm text-gray-700">
+                      {{ item.quantity }}
+                    </td>
+                    <!-- FR-019a (research.md D9): el ítem anulado conserva su línea visible y
+                         lleva el distintivo EN LUGAR del importe. No se pinta un importe
+                         tachado: un número tachado sigue leyéndose como dinero al ojear la
+                         columna, y ensucia la suma a mano que SC-007 pide verificar. -->
+                    @if (item.estado_cocina === 'cancelado') {
+                      <td class="px-4 py-3 text-right" colspan="2">
+                        <span
+                          class="text-sm px-2 py-0.5 rounded-full font-semibold"
+                          [class]="kitchenClass('cancelado')"
+                          >{{ kitchenLabel('cancelado') }}</span
+                        >
                       </td>
-                      <td class="px-4 py-3 text-right tabular-nums text-sm text-gray-700">{{ item.quantity }}</td>
-                      <!-- FR-019a (research.md D9): el ítem anulado conserva su línea visible y
-                           lleva el distintivo EN LUGAR del importe. No se pinta un importe
-                           tachado: un número tachado sigue leyéndose como dinero al ojear la
-                           columna, y ensucia la suma a mano que SC-007 pide verificar. -->
-                      @if (item.estado_cocina === 'cancelado') {
-                        <td class="px-4 py-3 text-right" colspan="2">
-                          <span
-                            class="text-[11px] px-2 py-0.5 rounded-full font-semibold"
-                            [class]="kitchenClass('cancelado')"
-                          >{{ kitchenLabel('cancelado') }}</span>
-                        </td>
-                      } @else if (muestraImportes()) {
-                        <td class="px-4 py-3 text-right tabular-nums text-sm text-gray-600">{{ item.unit_price | money }}</td>
-                        <td class="px-4 py-3 text-right tabular-nums text-sm font-semibold text-gray-900">{{ importeDeLinea(item) | money }}</td>
-                      } @else {
-                        <td class="px-4 py-3" colspan="2"></td>
-                      }
-                    </tr>
-                  } @empty {
-                    <tr><td colspan="4" class="px-4 py-6 text-sm text-gray-400 text-center">Sin ítems</td></tr>
-                  }
-                </tbody>
-              </table>
+                    } @else if (muestraImportes()) {
+                      <td class="px-4 py-3 text-right tabular-nums text-sm text-gray-600">
+                        {{ item.unit_price | money }}
+                      </td>
+                      <td
+                        class="px-4 py-3 text-right tabular-nums text-sm font-semibold text-gray-900"
+                      >
+                        {{ importeDeLinea(item) | money }}
+                      </td>
+                    } @else {
+                      <td class="px-4 py-3" colspan="2"></td>
+                    }
+                  </tr>
+                </ng-template>
+                <ng-template #emptymessage>
+                  <tr>
+                    <td colspan="4" class="px-4 py-6 text-sm text-gray-400 text-center">
+                      Sin ítems
+                    </td>
+                  </tr>
+                </ng-template>
+              </app-data-table>
             </div>
           </div>
 
@@ -260,21 +348,36 @@ const TOAST_FALLO_AL_COPIAR = 'No se pudieron copiar los datos';
                    de pagado) no reproduce. RN-004 se conserva tal cual: Domicilio
                    y Descuento solo aparecen si son mayores a $0. -->
               <div class="flex justify-end">
-                <div data-testid="totales" class="w-full sm:w-[340px] border border-gray-100 rounded-xl overflow-hidden">
-                  <div class="flex justify-between items-center gap-3 px-4 py-3 text-sm text-gray-500">
+                <div
+                  data-testid="totales"
+                  class="w-full sm:w-[340px] border border-gray-100 rounded-xl overflow-hidden"
+                >
+                  <div
+                    class="flex justify-between items-center gap-3 px-4 py-3 text-sm text-gray-500"
+                  >
                     <span>Subtotal</span>
-                    <span class="font-semibold text-gray-900 tabular-nums">{{ numero(billing.subtotal) | money }}</span>
+                    <span class="font-semibold text-gray-900 tabular-nums">{{
+                      numero(billing.subtotal) | money
+                    }}</span>
                   </div>
                   @if (numero(billing.delivery_fee) > 0) {
-                    <div class="flex justify-between items-center gap-3 px-4 py-3 border-t border-gray-100 text-sm text-gray-500">
+                    <div
+                      class="flex justify-between items-center gap-3 px-4 py-3 border-t border-gray-100 text-sm text-gray-500"
+                    >
                       <span>Domicilio</span>
-                      <span class="font-semibold text-gray-900 tabular-nums">{{ numero(billing.delivery_fee) | money }}</span>
+                      <span class="font-semibold text-gray-900 tabular-nums">{{
+                        numero(billing.delivery_fee) | money
+                      }}</span>
                     </div>
                   }
                   @if (numero(billing.discount) > 0) {
-                    <div class="flex justify-between items-center gap-3 px-4 py-3 border-t border-gray-100 text-sm text-gray-500">
+                    <div
+                      class="flex justify-between items-center gap-3 px-4 py-3 border-t border-gray-100 text-sm text-gray-500"
+                    >
                       <span>{{ billing.discount_label ?? 'Descuento' }}</span>
-                      <span class="font-semibold text-gray-900 tabular-nums">− {{ numero(billing.discount) | money }}</span>
+                      <span class="font-semibold text-gray-900 tabular-nums"
+                        >− {{ numero(billing.discount) | money }}</span
+                      >
                     </div>
                   }
                   <!-- Corrección: el diseño original (support.js de SkeiloPOS
@@ -284,26 +387,38 @@ const TOAST_FALLO_AL_COPIAR = 'No se pudieron copiar los datos';
                        ya es el alias de ese mismo "surface-soft" en este panel
                        (claro y oscuro), así que el texto sigue el color normal
                        de la fila, nunca blanco fijo. -->
-                  <div class="flex justify-between items-center gap-3 px-4 py-3 border-t border-gray-100 bg-gray-50 font-bold text-gray-900">
+                  <div
+                    class="flex justify-between items-center gap-3 px-4 py-3 border-t border-gray-100 bg-gray-50 font-bold text-gray-900"
+                  >
                     <span>Total</span>
                     <span class="tabular-nums">{{ numero(billing.total) | money }}</span>
                   </div>
                   @if (montoPagado(); as pagado) {
-                    <div class="flex justify-between items-center gap-3 px-4 py-3 border-t border-gray-100 text-sm text-gray-500">
+                    <div
+                      class="flex justify-between items-center gap-3 px-4 py-3 border-t border-gray-100 text-sm text-gray-500"
+                    >
                       <span>Pagado</span>
-                      <span class="font-semibold text-gray-900 tabular-nums">{{ pagado | money }}</span>
+                      <span class="font-semibold text-gray-900 tabular-nums">{{
+                        pagado | money
+                      }}</span>
                     </div>
                   }
                 </div>
               </div>
 
               @if (billing.state === 'factura_agrupada') {
-                <p class="text-xs text-amber-700 bg-amber-50 rounded-lg px-3 py-2">{{ avisoCuentaUnificada }}</p>
+                <p class="text-xs text-amber-700 bg-amber-50 rounded-lg px-3 py-2">
+                  {{ avisoCuentaUnificada }}
+                </p>
               } @else if (billing.state === 'sin_factura' && order()!.status !== 'cancelada') {
-                <p class="text-xs text-gray-500 bg-gray-50 rounded-lg px-3 py-2">{{ avisoPedidoSinCobrar }}</p>
+                <p class="text-xs text-gray-500 bg-gray-50 rounded-lg px-3 py-2">
+                  {{ avisoPedidoSinCobrar }}
+                </p>
               }
               @if (billing.sin_detalle_de_precios) {
-                <p class="text-xs text-gray-500 bg-gray-50 rounded-lg px-3 py-2">{{ avisoSinDetalleDePrecios }}</p>
+                <p class="text-xs text-gray-500 bg-gray-50 rounded-lg px-3 py-2">
+                  {{ avisoSinDetalleDePrecios }}
+                </p>
               }
             </div>
           }
@@ -313,22 +428,21 @@ const TOAST_FALLO_AL_COPIAR = 'No se pudieron copiar los datos';
                bloque con el botón deshabilitado, que es más honesto que esconder
                que el pedido es un domicilio. -->
           @if (order()!.order_type === 'DELIVERY') {
-            <div
-              data-testid="datos-de-entrega"
-              class="px-5 py-4 border-t border-gray-100"
-            >
+            <div data-testid="datos-de-entrega" class="px-5 py-4 border-t border-gray-100">
               <div class="flex items-center justify-between gap-3 mb-3">
-                <p class="text-xs font-semibold text-gray-500 uppercase tracking-wide">Datos de entrega</p>
-                <button
-                  type="button"
+                <p class="text-xs font-semibold text-gray-500 uppercase tracking-wide">
+                  Datos de entrega
+                </p>
+                <app-button
                   data-testid="copiar-datos"
+                  variant="ghost"
+                  size="sm"
+                  icon="content_copy"
                   [disabled]="camposDeEntrega().length === 0"
-                  (click)="copiarDatosDeEntrega()"
-                  class="flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-lg border border-gray-200 text-gray-600 hover:border-indigo-300 hover:text-indigo-700 disabled:opacity-40 disabled:cursor-not-allowed transition-all"
+                  (clicked)="copiarDatosDeEntrega()"
                 >
-                  <app-mi-icon name="content_copy" [size]="15" />
                   Copiar datos
-                </button>
+                </app-button>
               </div>
               <!-- Un campo omitido no deja etiqueta huérfana, línea en blanco, guion
                    de relleno ni la palabra "null" (FR-020, RN-003): el filtrado lo
@@ -597,7 +711,8 @@ export class OrderDetailComponent implements OnInit {
   optionLabels(item: DiningOrderItem): string {
     return (item.options ?? [])
       .map((o) => this.lookup().optionLabelWithQuantity(o.option_id, o.quantity ?? 1))
-      .filter(Boolean).join(', ');
+      .filter(Boolean)
+      .join(', ');
   }
 
   statusLabel = orderStatusLabel;

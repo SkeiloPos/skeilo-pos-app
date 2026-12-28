@@ -91,9 +91,7 @@ type ScreenState = 'checking' | 'form' | 'invalid' | 'network-error';
                 <app-mi-icon name="warning" [size]="26" />
               </div>
               <h1 data-testid="reset-invalid" class="auth-title">Este enlace ya no es válido</h1>
-              <p class="auth-subtitle leading-relaxed">
-                Pide uno nuevo para crear tu contraseña.
-              </p>
+              <p class="auth-subtitle leading-relaxed">Pide uno nuevo para crear tu contraseña.</p>
             </div>
             <a
               data-testid="reset-request-new"
@@ -129,7 +127,7 @@ type ScreenState = 'checking' | 'form' | 'invalid' | 'network-error';
                 [invalid]="invalid('new_password')"
               />
               @if (invalid('new_password')) {
-                <p class="text-[13px] font-medium" style="color: var(--auth-error)">
+                <p class="text-sm font-medium" style="color: var(--auth-error)">
                   La contraseña debe tener entre 8 y 12 caracteres
                 </p>
               }
@@ -177,7 +175,7 @@ type ScreenState = 'checking' | 'form' | 'invalid' | 'network-error';
                 [invalid]="confirmInvalid()"
               />
               @if (confirmInvalid()) {
-                <p role="alert" class="text-[13px] font-medium" style="color: var(--auth-error)">
+                <p role="alert" class="text-sm font-medium" style="color: var(--auth-error)">
                   Las contraseñas no coinciden
                 </p>
               }

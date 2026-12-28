@@ -18,7 +18,7 @@ export interface CloseBlockedDetail {
 
 /**
  * Spec 147 (FR-016/FR-017, SC-004): detalle del `409` al liberar -- la mesa
- * tiene alguna orden "abierta" (`status='pendiente'`, o `'entregada'` con
+ * tiene alguna orden "abierta" (`status='pendiente'`, o `'entregado'` con
  * `payment_status='UNPAID'`). El backend manda la lista completa para que el
  * cajero no tenga que buscarlas por separado.
  */

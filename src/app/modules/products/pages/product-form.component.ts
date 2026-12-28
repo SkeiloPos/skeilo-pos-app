@@ -48,6 +48,7 @@ import { InputComponent } from '../../../shared/atoms/input/input.component';
 import { TextareaComponent } from '../../../shared/atoms/textarea/textarea.component';
 import { SwitchComponent } from '../../../shared/atoms/switch/switch.component';
 import { ButtonComponent } from '../../../shared/atoms/button/button.component';
+import { DataTableComponent } from '../../../shared/organisms/data-table/data-table.component';
 
 /** Una fila del desglose: qué pasa si el cliente elige esta opción. */
 interface SlotBreakdownRow {
@@ -93,16 +94,23 @@ interface SlotBreakdown {
     TextareaComponent,
     SwitchComponent,
     ButtonComponent,
+    DataTableComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="max-w-3xl mx-auto space-y-5">
       <div class="flex flex-col gap-1">
-        <a routerLink="/dashboard/products" class="inline-flex items-center gap-1.5 text-sm font-semibold text-indigo-600 hover:text-indigo-700 w-fit">
+        <a
+          routerLink="/dashboard/products"
+          class="inline-flex items-center gap-1.5 text-sm font-semibold text-indigo-600 hover:text-indigo-700 w-fit"
+        >
           <app-mi-icon name="back" [size]="16" />
           Volver al catálogo
         </a>
-        <h1 class="mt-1 text-2xl font-bold text-gray-900" style="font-family:Sora,ui-sans-serif,system-ui,sans-serif">
+        <h1
+          class="mt-1 text-2xl font-bold text-gray-900"
+          style="font-family:Sora,ui-sans-serif,system-ui,sans-serif"
+        >
           {{ draft().id ? 'Editar producto' : 'Nuevo producto' }}
         </h1>
         <p class="text-sm text-gray-400">Completa los datos. Los campos con * son obligatorios.</p>
@@ -112,81 +120,150 @@ interface SlotBreakdown {
         <p class="text-sm text-gray-400">Cargando producto…</p>
       } @else {
         @if (service.error()) {
-          <div class="bg-red-50 border border-red-200 rounded-xl px-4 py-3 text-sm text-red-700">{{ service.error() }}</div>
+          <div class="bg-red-50 border border-red-200 rounded-xl px-4 py-3 text-sm text-red-700">
+            {{ service.error() }}
+          </div>
         }
 
         <!-- ===== 1. Datos generales ===== -->
         <section class="bg-white rounded-2xl border border-gray-100 shadow-sm p-6">
           <div class="mb-4">
-            <h2 class="text-base font-semibold text-gray-900" style="font-family:Sora,ui-sans-serif,system-ui,sans-serif">Datos generales</h2>
+            <h2
+              class="text-base font-semibold text-gray-900"
+              style="font-family:Sora,ui-sans-serif,system-ui,sans-serif"
+            >
+              Datos generales
+            </h2>
             <p class="text-xs text-gray-500 mt-1">Lo que verán tus clientes en la carta.</p>
           </div>
           <div class="flex flex-col sm:flex-row gap-5">
             <div class="shrink-0 flex flex-col items-start gap-2">
               @if (previewUrl() ?? draft().image_url; as img) {
-                <img [src]="img" alt="" class="w-[140px] h-[140px] rounded-xl object-cover border border-gray-100" />
+                <img
+                  [src]="img"
+                  alt=""
+                  class="w-[140px] h-[140px] rounded-xl object-cover border border-gray-100"
+                />
               } @else {
-                <div class="w-[140px] h-[140px] rounded-xl bg-gray-50 border border-dashed border-gray-300 flex flex-col items-center justify-center gap-1.5 text-gray-400">
+                <div
+                  class="w-[140px] h-[140px] rounded-xl bg-gray-50 border border-dashed border-gray-300 flex flex-col items-center justify-center gap-1.5 text-gray-400"
+                >
                   <app-mi-icon name="image-off" ariaLabel="Sin imagen" [size]="28" />
                   <span class="text-xs">Sin imagen</span>
                 </div>
               }
-              <label class="h-10 px-3.5 rounded-lg border border-gray-300 bg-white text-sm font-semibold text-gray-700 hover:bg-gray-50 cursor-pointer inline-flex items-center gap-2 transition-colors">
+              <label
+                class="h-10 px-3.5 rounded-lg border border-gray-300 bg-white text-sm font-semibold text-gray-700 hover:bg-gray-50 cursor-pointer inline-flex items-center gap-2 transition-colors"
+              >
                 <app-mi-icon name="upload" [size]="16" />
                 {{ uploading() ? 'Subiendo…' : 'Cambiar imagen' }}
-                <input type="file" accept="image/*" (change)="onImageSelected($event)" class="hidden" [disabled]="uploading()" />
+                <input
+                  type="file"
+                  accept="image/*"
+                  (change)="onImageSelected($event)"
+                  class="hidden"
+                  [disabled]="uploading()"
+                />
               </label>
-              <p class="text-[11px] text-gray-400">PNG, JPG o WEBP. Máx. 5 MB.</p>
+              <p class="text-sm text-gray-400">PNG, JPG o WEBP. Máx. 5 MB.</p>
               @if (pendingImage()) {
                 <div class="flex items-center gap-2">
-                  <p class="text-[11px] text-gray-400">Se subirá al guardar</p>
-                  <button type="button" (click)="clearPendingImage()" class="text-[11px] text-red-600 hover:text-red-700">Cancelar imagen</button>
+                  <p class="text-sm text-gray-400">Se subirá al guardar</p>
+                  <app-button variant="ghost" size="sm" (clicked)="clearPendingImage()"
+                    >Cancelar imagen</app-button
+                  >
                 </div>
               }
             </div>
             <div class="flex-1 space-y-4">
               <div>
-                <app-input label="Nombre *" [ngModel]="draft().name" (ngModelChange)="setField('name', $event)"
-                  placeholder="Ej. Copa de Helado" />
+                <app-input
+                  label="Nombre *"
+                  [ngModel]="draft().name"
+                  (ngModelChange)="setField('name', $event)"
+                  placeholder="Ej. Copa de Helado"
+                />
               </div>
               <div>
-                <label class="block mb-1 text-sm font-medium text-[var(--color-text-secondary)]">Categoría *</label>
-                <app-searchable-select [ngModel]="draft().category_id" (ngModelChange)="setField('category_id', $event)"
+                <label class="block mb-1 text-sm font-medium text-[var(--color-text-secondary)]"
+                  >Categoría *</label
+                >
+                <app-searchable-select
+                  [ngModel]="draft().category_id"
+                  (ngModelChange)="setField('category_id', $event)"
                   (optionPicked)="onCategoryPicked($event)"
-                  [options]="categoryOptions()" [search]="searchCategories" placeholder="Seleccionar categoría…" />
+                  [options]="categoryOptions()"
+                  [search]="searchCategories"
+                  placeholder="Seleccionar categoría…"
+                />
               </div>
               @if (!draft().hasSizes && activeVariant(); as av) {
                 <div>
-                  <label class="block mb-1 text-sm font-medium text-[var(--color-text-secondary)]">Precio *</label>
-                  <div class="flex items-center gap-1.5 h-10 px-3 w-full bg-[var(--color-surface-card)] border border-[var(--color-border-strong)] focus-within:ring-2 focus-within:ring-indigo-500 focus-within:border-transparent transition"
-                    style="border-radius: var(--radius-md)">
+                  <label class="block mb-1 text-sm font-medium text-[var(--color-text-secondary)]"
+                    >Precio *</label
+                  >
+                  <div
+                    class="flex items-center gap-1.5 h-10 px-3 w-full bg-[var(--color-surface-card)] border border-[var(--color-border-strong)] focus-within:ring-2 focus-within:ring-indigo-500 focus-within:border-transparent transition"
+                    style="border-radius: var(--radius-md)"
+                  >
                     <span class="text-[var(--color-text-muted)] text-sm">$</span>
-                    <app-money-input class="flex-1 min-w-0" [ngModel]="av.price"
+                    <app-money-input
+                      class="flex-1 min-w-0"
+                      [ngModel]="av.price"
                       (ngModelChange)="setVariantField(av.localId, 'price', $event ?? 0)"
-                      [bordered]="false" sizeClass="text-sm" />
+                      [bordered]="false"
+                      sizeClass="text-sm"
+                    />
                   </div>
                 </div>
               }
               <div>
-                <label class="block mb-1 text-sm font-medium text-[var(--color-text-secondary)]">Tipo de preparación</label>
-                <div role="radiogroup" aria-label="Tipo de preparación" class="inline-flex w-full rounded-xl border border-gray-300 overflow-hidden">
-                  <button type="button" role="radio" [attr.aria-checked]="draft().preparation_type === 'prepared'"
+                <label class="block mb-1 text-sm font-medium text-[var(--color-text-secondary)]"
+                  >Tipo de preparación</label
+                >
+                <div
+                  role="radiogroup"
+                  aria-label="Tipo de preparación"
+                  class="inline-flex w-full rounded-xl border border-gray-300 overflow-hidden"
+                >
+                  <button
+                    type="button"
+                    role="radio"
+                    [attr.aria-checked]="draft().preparation_type === 'prepared'"
                     (click)="setField('preparation_type', 'prepared')"
                     class="flex-1 px-4 py-2 text-sm font-semibold transition-colors"
-                    [class]="draft().preparation_type === 'prepared' ? 'bg-indigo-600 text-white' : 'bg-white text-gray-600 hover:bg-gray-50'">
+                    [class]="
+                      draft().preparation_type === 'prepared'
+                        ? 'bg-indigo-600 text-white'
+                        : 'bg-white text-gray-600 hover:bg-gray-50'
+                    "
+                  >
                     Preparado
                   </button>
-                  <button type="button" role="radio" [attr.aria-checked]="draft().preparation_type === 'packaged'"
+                  <button
+                    type="button"
+                    role="radio"
+                    [attr.aria-checked]="draft().preparation_type === 'packaged'"
                     (click)="setField('preparation_type', 'packaged')"
                     class="flex-1 px-4 py-2 text-sm font-semibold transition-colors border-l border-gray-300"
-                    [class]="draft().preparation_type === 'packaged' ? 'bg-indigo-600 text-white' : 'bg-white text-gray-600 hover:bg-gray-50'">
+                    [class]="
+                      draft().preparation_type === 'packaged'
+                        ? 'bg-indigo-600 text-white'
+                        : 'bg-white text-gray-600 hover:bg-gray-50'
+                    "
+                  >
                     Empacado
                   </button>
                 </div>
               </div>
               <div>
-                <app-textarea label="Descripción" [ngModel]="draft().description" (ngModelChange)="setField('description', $event)"
-                  [rows]="2" placeholder="Ingredientes, sabores o lo que quieras destacar" />
+                <app-textarea
+                  label="Descripción"
+                  [ngModel]="draft().description"
+                  (ngModelChange)="setField('description', $event)"
+                  [rows]="2"
+                  placeholder="Ingredientes, sabores o lo que quieras destacar"
+                />
               </div>
             </div>
           </div>
@@ -197,10 +274,17 @@ interface SlotBreakdown {
         <ng-template #sizeContextChips let-variants="variants">
           <div class="flex items-center gap-2 flex-wrap">
             @for (v of variants; track v.localId) {
-              <button type="button" (click)="activeLocalId.set(v.localId)"
+              <button
+                type="button"
+                (click)="activeLocalId.set(v.localId)"
                 [attr.aria-pressed]="v.localId === activeLocalId()"
                 class="h-9 px-3.5 rounded-full text-sm font-semibold border transition-colors whitespace-nowrap"
-                [class]="v.localId === activeLocalId() ? 'bg-indigo-600 text-white border-indigo-600' : 'bg-white text-gray-600 border-gray-300 hover:bg-gray-50'">
+                [class]="
+                  v.localId === activeLocalId()
+                    ? 'bg-indigo-600 text-white border-indigo-600'
+                    : 'bg-white text-gray-600 border-gray-300 hover:bg-gray-50'
+                "
+              >
                 {{ variantLabel(v) }}
               </button>
             }
@@ -211,16 +295,30 @@ interface SlotBreakdown {
         <section class="bg-white rounded-2xl border border-gray-100 shadow-sm p-6">
           <div class="flex items-start justify-between gap-4">
             <div>
-              <h2 class="text-base font-semibold text-gray-900" style="font-family:Sora,ui-sans-serif,system-ui,sans-serif">Tamaños y precios</h2>
-              <p class="text-xs text-gray-500 mt-1">Cada tamaño tiene su propio precio. Si el producto se vende en un solo tamaño, desactívalo.</p>
+              <h2
+                class="text-base font-semibold text-gray-900"
+                style="font-family:Sora,ui-sans-serif,system-ui,sans-serif"
+              >
+                Tamaños y precios
+              </h2>
+              <p class="text-xs text-gray-500 mt-1">
+                Cada tamaño tiene su propio precio. Si el producto se vende en un solo tamaño,
+                desactívalo.
+              </p>
             </div>
-            <app-switch class="shrink-0" [ngModel]="draft().hasSizes" (ngModelChange)="toggleHasSizes()"
-              [attr.title]="'Actívalo si este producto se vende en más de un tamaño'" />
+            <app-switch
+              class="shrink-0"
+              [ngModel]="draft().hasSizes"
+              (ngModelChange)="toggleHasSizes()"
+              [attr.title]="'Actívalo si este producto se vende en más de un tamaño'"
+            />
           </div>
 
           @if (draft().hasSizes) {
             <div class="mt-4 rounded-xl border border-gray-200 overflow-hidden">
-              <div class="grid grid-cols-[28px_28px_1fr_1fr_140px_150px] gap-x-3 items-center px-3 py-2 bg-gray-50 text-[11px] font-semibold text-gray-500 uppercase tracking-wide border-b border-gray-200">
+              <div
+                class="grid grid-cols-[28px_28px_1fr_1fr_140px_150px] gap-x-3 items-center px-3 py-2 bg-gray-50 text-sm font-semibold text-gray-500 uppercase tracking-wide border-b border-gray-200"
+              >
                 <span></span>
                 <span class="text-center">#</span>
                 <span>Presentación</span>
@@ -228,52 +326,90 @@ interface SlotBreakdown {
                 <span>Precio</span>
                 <span></span>
               </div>
-              <div cdkDropList [cdkDropListData]="draft().variants" (cdkDropListDropped)="onVariantDrop($event)"
-                class="divide-y divide-gray-100">
+              <div
+                cdkDropList
+                [cdkDropListData]="draft().variants"
+                (cdkDropListDropped)="onVariantDrop($event)"
+                class="divide-y divide-gray-100"
+              >
                 @for (v of draft().variants; track v.localId; let i = $index) {
-                  <div cdkDrag (click)="activeLocalId.set(v.localId)"
+                  <div
+                    cdkDrag
+                    (click)="activeLocalId.set(v.localId)"
                     class="grid grid-cols-[28px_28px_1fr_1fr_140px_150px] gap-x-3 items-center px-3 py-2 cursor-pointer transition-colors"
-                    [class]="v.localId === activeLocalId() ? 'bg-indigo-50' : 'hover:bg-gray-50'">
-                    <span cdkDragHandle (click)="$event.stopPropagation()"
-                      class="flex items-center justify-center text-gray-300 hover:text-gray-500 cursor-move">
+                    [class]="v.localId === activeLocalId() ? 'bg-indigo-50' : 'hover:bg-gray-50'"
+                  >
+                    <span
+                      cdkDragHandle
+                      (click)="$event.stopPropagation()"
+                      class="flex items-center justify-center text-gray-300 hover:text-gray-500 cursor-move"
+                    >
                       <app-mi-icon name="drag-handle" [size]="16" />
                     </span>
                     <span class="text-center text-xs text-gray-400">{{ i + 1 }}</span>
                     <div class="min-w-0">
-                      <app-searchable-select [ngModel]="v.presentationId ?? ''"
+                      <app-searchable-select
+                        [ngModel]="v.presentationId ?? ''"
                         (ngModelChange)="setVariantPresentation(v.localId, $event || null)"
                         (optionPicked)="onPresentationPicked(v.localId, $event)"
                         (click)="$event.stopPropagation()"
                         [attr.aria-invalid]="isPresentationMissing(v)"
-                        [options]="presentationSelectOptionsFor(v)" [search]="searchPresentations"
-                        placeholder="Elige una presentación" />
+                        [options]="presentationSelectOptionsFor(v)"
+                        [search]="searchPresentations"
+                        placeholder="Elige una presentación"
+                      />
                       @if (isPresentationMissing(v)) {
                         <p class="text-xs text-red-600 mt-1">
-                          @if (hasFreePresentations()) { <span>Elige una presentación</span> } @else { <span>No hay más presentaciones disponibles: créalas en Presentaciones</span> }
+                          @if (hasFreePresentations()) {
+                            <span>Elige una presentación</span>
+                          } @else {
+                            <span
+                              >No hay más presentaciones disponibles: créalas en
+                              Presentaciones</span
+                            >
+                          }
                         </p>
                       }
                     </div>
                     <div class="min-w-0">
-                      <app-input [ngModel]="v.name ?? ''"
+                      <app-input
+                        [ngModel]="v.name ?? ''"
                         (ngModelChange)="setVariantField(v.localId, 'name', $event)"
                         (click)="$event.stopPropagation()"
-                        [placeholder]="variantNamePlaceholder(v)" size="sm" />
+                        [placeholder]="variantNamePlaceholder(v)"
+                        size="sm"
+                      />
                     </div>
-                    <div class="flex items-center gap-1 h-8 px-2 bg-[var(--color-surface-card)] border border-[var(--color-border-strong)] focus-within:ring-2 focus-within:ring-indigo-500 focus-within:border-transparent transition"
-                      style="border-radius: var(--radius-md)">
+                    <div
+                      class="flex items-center gap-1 h-8 px-2 bg-[var(--color-surface-card)] border border-[var(--color-border-strong)] focus-within:ring-2 focus-within:ring-indigo-500 focus-within:border-transparent transition"
+                      style="border-radius: var(--radius-md)"
+                    >
                       <span class="text-[var(--color-text-muted)] text-sm">$</span>
-                      <app-money-input class="flex-1 min-w-0" [ngModel]="v.price"
+                      <app-money-input
+                        class="flex-1 min-w-0"
+                        [ngModel]="v.price"
                         (ngModelChange)="setVariantField(v.localId, 'price', $event ?? 0)"
-                        [bordered]="false" sizeClass="text-sm" />
+                        [bordered]="false"
+                        sizeClass="text-sm"
+                      />
                     </div>
                     <div class="flex items-center justify-end gap-1 flex-wrap">
                       @if (inventarioIncluido()) {
-                        <app-button variant="ghost" size="sm" icon="inventory"
-                          (clicked)="goToInventory(v.localId); $event.stopPropagation()">Inventario</app-button>
+                        <app-button
+                          variant="ghost"
+                          size="sm"
+                          icon="inventory"
+                          (clicked)="goToInventory(v.localId); $event.stopPropagation()"
+                          >Inventario</app-button
+                        >
                       }
                       @if (draft().variants.length > 1) {
-                        <app-button variant="danger" size="sm"
-                          (clicked)="removeVariant(v.localId); $event.stopPropagation()">Eliminar</app-button>
+                        <app-button
+                          variant="danger"
+                          size="sm"
+                          (clicked)="removeVariant(v.localId); $event.stopPropagation()"
+                          >Eliminar</app-button
+                        >
                       }
                     </div>
                   </div>
@@ -282,7 +418,9 @@ interface SlotBreakdown {
                   <p class="text-xs text-red-600 px-3 py-2">{{ variantNameError() }}</p>
                 }
               </div>
-              <app-button variant="ghost" [fullWidth]="true" icon="add" (clicked)="addVariant()">Agregar tamaño</app-button>
+              <app-button variant="ghost" [fullWidth]="true" icon="add" (clicked)="addVariant()"
+                >Agregar tamaño</app-button
+              >
             </div>
           }
         </section>
@@ -297,16 +435,33 @@ interface SlotBreakdown {
              con tracks_inventory/insumos ya guardados conserva ese valor intacto aunque
              la sección no se renderice mientras el plan no incluya el módulo. -->
         @if (inventarioIncluido()) {
-          <section id="product-form-inventario" class="bg-white rounded-2xl border border-gray-100 shadow-sm p-6">
+          <section
+            id="product-form-inventario"
+            class="bg-white rounded-2xl border border-gray-100 shadow-sm p-6"
+          >
             <div class="flex items-start justify-between gap-4">
               <div>
-                <h2 class="text-base font-semibold text-gray-900" style="font-family:Sora,ui-sans-serif,system-ui,sans-serif">Inventario</h2>
+                <h2
+                  class="text-base font-semibold text-gray-900"
+                  style="font-family:Sora,ui-sans-serif,system-ui,sans-serif"
+                >
+                  Inventario
+                </h2>
                 <p class="text-xs text-gray-500 mt-1">
-                  <span>Actívalo para descontar insumos del stock cada vez que se venda este producto.</span>
+                  <span
+                    >Actívalo para descontar insumos del stock cada vez que se venda este
+                    producto.</span
+                  >
                 </p>
               </div>
-              <app-switch class="shrink-0" [ngModel]="draft().tracks_inventory" (ngModelChange)="toggleTracksInventory()"
-                [attr.title]="'Actívalo si este producto descuenta insumos del inventario al venderse'" />
+              <app-switch
+                class="shrink-0"
+                [ngModel]="draft().tracks_inventory"
+                (ngModelChange)="toggleTracksInventory()"
+                [attr.title]="
+                  'Actívalo si este producto descuenta insumos del inventario al venderse'
+                "
+              />
             </div>
 
             <div class="mt-4 space-y-4">
@@ -314,47 +469,86 @@ interface SlotBreakdown {
                 <div class="rounded-xl border border-indigo-200 bg-indigo-50/60 p-3 space-y-2">
                   @if (activeVariant(); as av) {
                     <div class="text-sm text-indigo-800">
-                      Configurando el inventario de: <strong>{{ variantLabel(av) }}</strong> · $ {{ av.price | number: '1.0-0' }}
+                      Configurando el inventario de: <strong>{{ variantLabel(av) }}</strong> · $
+                      {{ av.price | number: '1.0-0' }}
                     </div>
                   }
-                  <ng-container [ngTemplateOutlet]="sizeContextChips" [ngTemplateOutletContext]="{ variants: draft().variants }" />
+                  <ng-container
+                    [ngTemplateOutlet]="sizeContextChips"
+                    [ngTemplateOutletContext]="{ variants: draft().variants }"
+                  />
                 </div>
               }
 
               @if (showsInventoryWarning()) {
-                <div class="rounded-xl border border-amber-200 bg-amber-50/40 p-3 text-sm text-amber-700">
-                  <app-mi-icon name="warning" [size]="16" class="inline-flex align-text-bottom" /> Este producto no podrá venderse hasta que se le configure al menos un insumo en alguna presentación.
+                <div
+                  class="rounded-xl border border-amber-200 bg-amber-50/40 p-3 text-sm text-amber-700"
+                >
+                  <app-mi-icon name="warning" [size]="16" class="inline-flex align-text-bottom" />
+                  Este producto no podrá venderse hasta que se le configure al menos un insumo en
+                  alguna presentación.
                 </div>
               }
 
               @if (activeVariant(); as av) {
                 @if (sectionsEnabled()) {
                   <div>
-                    <h4 class="text-xs font-semibold text-gray-700 uppercase tracking-wide">Insumos fijos</h4>
-                    <p class="text-xs text-gray-400 mt-0.5 mb-2">Se descuentan siempre que se venda este tamaño.</p>
+                    <h4 class="text-xs font-semibold text-gray-700 uppercase tracking-wide">
+                      Insumos fijos
+                    </h4>
+                    <p class="text-xs text-gray-400 mt-0.5 mb-2">
+                      Se descuentan siempre que se venda este tamaño.
+                    </p>
                     <div class="space-y-2">
                       @if (av.recipe.length === 0) {
                         <p class="text-sm text-gray-400">Ninguno todavía.</p>
                       }
                       @for (line of av.recipe; track $index) {
                         <div class="flex items-center gap-2">
-                          <app-searchable-select [ngModel]="line.inventory_item_id"
-                            (ngModelChange)="setRecipeField(av.localId, $index, 'inventory_item_id', $event)"
+                          <app-searchable-select
+                            [ngModel]="line.inventory_item_id"
+                            (ngModelChange)="
+                              setRecipeField(av.localId, $index, 'inventory_item_id', $event)
+                            "
                             (optionPicked)="onInventoryItemPicked($event)"
-                            [options]="inventoryOptions()" [search]="searchInventoryItems" placeholder="Insumo…" class="flex-1" />
-                          <app-input type="number" size="sm" class="w-24 text-right" [ngModel]="line.quantity.toString()"
-                            (ngModelChange)="setRecipeField(av.localId, $index, 'quantity', +$event)" placeholder="Cant." />
-                          <span class="w-12 text-xs text-gray-400">{{ unitAbbr(line.inventory_item_id) }}</span>
-                          <button type="button" (click)="removeRecipeLine(av.localId, $index)"
-                            class="px-2 py-1.5 text-xs font-medium text-gray-500 bg-gray-100 hover:bg-gray-200 rounded-lg"><app-mi-icon name="close" ariaLabel="Quitar" [size]="14" /></button>
+                            [options]="inventoryOptions()"
+                            [search]="searchInventoryItems"
+                            placeholder="Insumo…"
+                            class="flex-1"
+                          />
+                          <app-input
+                            type="number"
+                            size="sm"
+                            class="w-24 text-right"
+                            [ngModel]="line.quantity.toString()"
+                            (ngModelChange)="
+                              setRecipeField(av.localId, $index, 'quantity', +$event)
+                            "
+                            placeholder="Cant."
+                          />
+                          <span class="w-12 text-xs text-gray-400">{{
+                            unitAbbr(line.inventory_item_id)
+                          }}</span>
+                          <app-button
+                            variant="ghost"
+                            size="sm"
+                            icon="close"
+                            ariaLabel="Quitar"
+                            (clicked)="removeRecipeLine(av.localId, $index)"
+                          ></app-button>
                         </div>
                       }
-                      <app-button variant="ghost" size="sm" (clicked)="addRecipeLine(av.localId)">+ Agregar insumo</app-button>
+                      <app-button variant="ghost" size="sm" (clicked)="addRecipeLine(av.localId)"
+                        >+ Agregar insumo</app-button
+                      >
                     </div>
                   </div>
                 } @else {
-                  <div class="rounded-xl border border-gray-200 bg-gray-50 p-4 text-sm text-gray-500">
-                    Activa "Maneja inventario" arriba para configurar los insumos fijos que este tamaño descuenta.
+                  <div
+                    class="rounded-xl border border-gray-200 bg-gray-50 p-4 text-sm text-gray-500"
+                  >
+                    Activa "Maneja inventario" arriba para configurar los insumos fijos que este
+                    tamaño descuenta.
                   </div>
                 }
               }
@@ -370,12 +564,23 @@ interface SlotBreakdown {
              producto con el acceso por plan) dependen de inventario. -->
         <section class="bg-white rounded-2xl border border-gray-100 shadow-sm p-6">
           <div>
-            <h2 class="text-base font-semibold text-gray-900" style="font-family:Sora,ui-sans-serif,system-ui,sans-serif">Sabores a elegir</h2>
+            <h2
+              class="text-base font-semibold text-gray-900"
+              style="font-family:Sora,ui-sans-serif,system-ui,sans-serif"
+            >
+              Sabores a elegir
+            </h2>
             <p class="text-xs text-gray-500 mt-1">
               @if (sectionsEnabled()) {
-                <span>El cliente elige, y se descuenta la cantidad indicada del insumo de <strong>cada</strong> opción que elija.</span>
+                <span
+                  >El cliente elige, y se descuenta la cantidad indicada del insumo de
+                  <strong>cada</strong> opción que elija.</span
+                >
               } @else {
-                <span>El cliente elige entre las opciones del grupo (sin descuento de inventario).</span>
+                <span
+                  >El cliente elige entre las opciones del grupo (sin descuento de
+                  inventario).</span
+                >
               }
             </p>
           </div>
@@ -384,10 +589,14 @@ interface SlotBreakdown {
             <div class="mt-4 rounded-xl border border-indigo-200 bg-indigo-50/60 p-3 space-y-2">
               @if (activeVariant(); as av) {
                 <div class="text-sm text-indigo-800">
-                  Configurando sabores de: <strong>{{ variantLabel(av) }}</strong> · $ {{ av.price | number: '1.0-0' }}
+                  Configurando sabores de: <strong>{{ variantLabel(av) }}</strong> · $
+                  {{ av.price | number: '1.0-0' }}
                 </div>
               }
-              <ng-container [ngTemplateOutlet]="sizeContextChips" [ngTemplateOutletContext]="{ variants: draft().variants }" />
+              <ng-container
+                [ngTemplateOutlet]="sizeContextChips"
+                [ngTemplateOutletContext]="{ variants: draft().variants }"
+              />
             </div>
           }
 
@@ -400,24 +609,50 @@ interface SlotBreakdown {
                 @let bd = groupBreakdown(g);
                 <div class="rounded-xl border border-amber-200 bg-amber-50/40 p-3">
                   <div class="flex flex-wrap items-center gap-2">
-                    <app-searchable-select [ngModel]="g.option_group_id"
+                    <app-searchable-select
+                      [ngModel]="g.option_group_id"
                       (ngModelChange)="setGroupField(av.localId, $index, 'option_group_id', $event)"
-                      [options]="groupOptionsFor(av.localId, $index)" placeholder="Grupo…" class="flex-1 min-w-40" />
-                    <button type="button" (click)="removeGroup(av.localId, $index)"
-                      class="px-2 py-1.5 text-xs font-medium text-gray-500 bg-gray-100 hover:bg-gray-200 rounded-lg"><app-mi-icon name="close" ariaLabel="Quitar" [size]="14" /></button>
+                      [options]="groupOptionsFor(av.localId, $index)"
+                      placeholder="Grupo…"
+                      class="flex-1 min-w-40"
+                    />
+                    <app-button
+                      variant="ghost"
+                      size="sm"
+                      icon="close"
+                      ariaLabel="Quitar"
+                      (clicked)="removeGroup(av.localId, $index)"
+                    ></app-button>
                   </div>
 
                   <div class="flex flex-wrap items-center gap-x-3 gap-y-2 mt-2 text-sm">
                     <span class="text-gray-600">elige</span>
-                    <app-input type="number" size="sm" class="w-16 text-right" [ngModel]="g.min_select.toString()"
-                      (ngModelChange)="setGroupField(av.localId, $index, 'min_select', +$event)" />
+                    <app-input
+                      type="number"
+                      size="sm"
+                      class="w-16 text-right"
+                      [ngModel]="g.min_select.toString()"
+                      (ngModelChange)="setGroupField(av.localId, $index, 'min_select', +$event)"
+                    />
                     <span class="text-gray-600">a</span>
-                    <app-input type="number" size="sm" class="w-16 text-right" [ngModel]="g.max_select.toString()"
-                      (ngModelChange)="setGroupField(av.localId, $index, 'max_select', +$event)" />
+                    <app-input
+                      type="number"
+                      size="sm"
+                      class="w-16 text-right"
+                      [ngModel]="g.max_select.toString()"
+                      (ngModelChange)="setGroupField(av.localId, $index, 'max_select', +$event)"
+                    />
                     @if (sectionsEnabled()) {
                       <span class="text-gray-600 ml-2">descuenta</span>
-                      <app-input type="number" size="sm" class="w-24 text-right" [ngModel]="g.quantity_per_option.toString()"
-                        (ngModelChange)="setGroupField(av.localId, $index, 'quantity_per_option', +$event)" />
+                      <app-input
+                        type="number"
+                        size="sm"
+                        class="w-24 text-right"
+                        [ngModel]="g.quantity_per_option.toString()"
+                        (ngModelChange)="
+                          setGroupField(av.localId, $index, 'quantity_per_option', +$event)
+                        "
+                      />
                       <span class="text-gray-500 text-xs">{{ groupUnit(g) }} por cada uno</span>
                       @if (groupTotalHint(g); as hint) {
                         <span class="text-xs font-semibold text-gray-700">{{ hint }}</span>
@@ -430,7 +665,14 @@ interface SlotBreakdown {
                   }
                   @if (sectionsEnabled()) {
                     @for (w of groupWarnings(g); track w) {
-                      <p class="text-xs text-amber-700 mt-1.5"><app-mi-icon name="warning" [size]="14" class="inline-flex align-text-bottom" /> {{ w }}</p>
+                      <p class="text-xs text-amber-700 mt-1.5">
+                        <app-mi-icon
+                          name="warning"
+                          [size]="14"
+                          class="inline-flex align-text-bottom"
+                        />
+                        {{ w }}
+                      </p>
                     }
                   }
 
@@ -441,58 +683,81 @@ interface SlotBreakdown {
                           <span class="font-medium text-gray-600">Descuenta de:</span>
                           {{ bd.summary }}
                           @if (bd.missing > 0) {
-                            <span class="text-amber-700 font-medium inline-flex items-center gap-0.5">· <app-mi-icon name="warning" [size]="14" /> {{ bd.missing }} sin insumo</span>
+                            <span
+                              class="text-amber-700 font-medium inline-flex items-center gap-0.5"
+                              >· <app-mi-icon name="warning" [size]="14" /> {{ bd.missing }} sin
+                              insumo</span
+                            >
                           }
                         </p>
-                        <a routerLink="/dashboard/ajustes/grupos-opciones" target="_blank" rel="noopener"
+                        <a
+                          routerLink="/dashboard/ajustes/grupos-opciones"
+                          target="_blank"
+                          rel="noopener"
                           class="shrink-0 text-xs font-semibold text-indigo-600 hover:text-indigo-800 transition-colors"
-                          title="Se abre en otra pestaña para no perder los cambios sin guardar">
+                          title="Se abre en otra pestaña para no perder los cambios sin guardar"
+                        >
                           Editar grupo ↗
                         </a>
                       </div>
 
                       @if (bd.rows.length > 0) {
-                        <button type="button" (click)="toggleGroupDetail(av.localId, $index)"
-                          class="mt-1 text-xs font-medium text-gray-500 hover:text-gray-700">
-                          {{ isGroupOpen(av.localId, $index) ? 'Ocultar detalle ▴' : 'Ver detalle (' + bd.rows.length + ') ▾' }}
-                        </button>
+                        <app-button
+                          variant="ghost"
+                          size="sm"
+                          class="mt-1"
+                          (clicked)="toggleGroupDetail(av.localId, $index)"
+                        >
+                          {{
+                            isGroupOpen(av.localId, $index)
+                              ? 'Ocultar detalle ▴'
+                              : 'Ver detalle (' + bd.rows.length + ') ▾'
+                          }}
+                        </app-button>
 
                         @if (isGroupOpen(av.localId, $index)) {
-                          <div class="mt-2 rounded-lg bg-white border border-gray-100 overflow-hidden">
-                            <table class="w-full text-xs">
-                              <thead class="bg-gray-50 text-gray-500">
-                                <tr>
-                                  <th class="text-left font-medium px-3 py-1.5">Si elige…</th>
-                                  <th class="text-left font-medium px-3 py-1.5">Descuenta de</th>
-                                  <th class="text-right font-medium px-3 py-1.5">Cantidad</th>
-                                </tr>
-                              </thead>
-                              <tbody class="divide-y divide-gray-100">
-                                @for (r of bd.rows; track r.optionId) {
-                                  <tr [class]="r.itemName ? '' : 'bg-amber-50'">
-                                    <td class="px-3 py-1.5 text-gray-700">{{ r.optionName }}</td>
-                                    <td class="px-3 py-1.5" [class]="r.itemName ? 'text-gray-600' : 'text-amber-700'">
-                                      {{ r.itemName || 'Sin insumo asignado' }}
-                                    </td>
-                                    <td class="px-3 py-1.5 text-right whitespace-nowrap"
-                                      [class]="r.itemName ? 'text-gray-900 font-medium' : 'text-amber-700'">
-                                      {{ r.itemName ? r.amount : 'no descuenta' }}
-                                      @if (r.itemName && r.extra) {
-                                        <span class="block text-gray-400 font-normal">{{ r.extra }}</span>
-                                      }
-                                    </td>
-                                  </tr>
-                                }
-                              </tbody>
-                            </table>
-                          </div>
+                          <app-data-table [value]="bd.rows">
+                            <ng-template #header>
+                              <tr class="bg-gray-50 text-gray-500">
+                                <th class="text-left font-medium px-3 py-1.5">Si elige…</th>
+                                <th class="text-left font-medium px-3 py-1.5">Descuenta de</th>
+                                <th class="text-right font-medium px-3 py-1.5">Cantidad</th>
+                              </tr>
+                            </ng-template>
+                            <ng-template #body let-r>
+                              <tr [class]="r.itemName ? '' : 'bg-amber-50'">
+                                <td class="px-3 py-1.5 text-gray-700">{{ r.optionName }}</td>
+                                <td
+                                  class="px-3 py-1.5"
+                                  [class]="r.itemName ? 'text-gray-600' : 'text-amber-700'"
+                                >
+                                  {{ r.itemName || 'Sin insumo asignado' }}
+                                </td>
+                                <td
+                                  class="px-3 py-1.5 text-right whitespace-nowrap"
+                                  [class]="
+                                    r.itemName ? 'text-gray-900 font-medium' : 'text-amber-700'
+                                  "
+                                >
+                                  {{ r.itemName ? r.amount : 'no descuenta' }}
+                                  @if (r.itemName && r.extra) {
+                                    <span class="block text-gray-400 font-normal">{{
+                                      r.extra
+                                    }}</span>
+                                  }
+                                </td>
+                              </tr>
+                            </ng-template>
+                          </app-data-table>
                         }
                       }
                     </div>
                   }
                 </div>
               }
-              <app-button variant="ghost" size="sm" (clicked)="addGroup(av.localId)">+ Agregar sabores a elegir</app-button>
+              <app-button variant="ghost" size="sm" (clicked)="addGroup(av.localId)"
+                >+ Agregar sabores a elegir</app-button
+              >
 
               @if (draft().hasSizes && draft().variants.length > 1) {
                 <app-button variant="ghost" size="sm" (clicked)="copyConfigToOthers(av.localId)">
@@ -510,25 +775,45 @@ interface SlotBreakdown {
         @if (!draft().is_topping) {
           <section class="bg-white rounded-2xl border border-gray-100 shadow-sm p-6">
             <div class="mb-4">
-              <h2 class="text-base font-semibold text-gray-900" style="font-family:Sora,ui-sans-serif,system-ui,sans-serif">Toppings</h2>
-              <p class="text-xs text-gray-500 mt-1">Productos del catálogo que el cliente puede añadir. Cada uno conserva su propio precio -- aplica a todas las presentaciones.</p>
+              <h2
+                class="text-base font-semibold text-gray-900"
+                style="font-family:Sora,ui-sans-serif,system-ui,sans-serif"
+              >
+                Toppings
+              </h2>
+              <p class="text-xs text-gray-500 mt-1">
+                Productos del catálogo que el cliente puede añadir. Cada uno conserva su propio
+                precio -- aplica a todas las presentaciones.
+              </p>
             </div>
             <div class="space-y-2">
               @if (draft().topping_ids.length === 0) {
-                <p class="text-sm text-gray-400">Sin adiciones. Este producto no ofrece adicionales.</p>
+                <p class="text-sm text-gray-400">
+                  Sin adiciones. Este producto no ofrece adicionales.
+                </p>
               }
               @for (toppingId of draft().topping_ids; track toppingId) {
                 <div class="flex items-center gap-2">
-                  <span class="flex-1 px-3 py-2.5 border border-gray-200 rounded-xl text-sm bg-gray-50 text-gray-700">{{ toppingLabel(toppingId) }}</span>
-                  <button type="button" (click)="removeTopping(toppingId)" aria-label="Quitar adición"
-                    class="w-10 h-10 rounded-xl text-gray-500 hover:bg-red-50 hover:text-red-600 flex items-center justify-center">
-                    <app-mi-icon name="delete" [size]="18" />
-                  </button>
+                  <span
+                    class="flex-1 px-3 py-2.5 border border-gray-200 rounded-xl text-sm bg-gray-50 text-gray-700"
+                    >{{ toppingLabel(toppingId) }}</span
+                  >
+                  <app-button
+                    variant="ghost"
+                    icon="delete"
+                    ariaLabel="Quitar adición"
+                    (clicked)="removeTopping(toppingId)"
+                  ></app-button>
                 </div>
               }
-              <app-searchable-select [ngModel]="toppingPickerValue()"
-                (ngModelChange)="toppingPickerValue.set($event)" (optionPicked)="addTopping($event)"
-                [options]="[]" [search]="searchToppings" placeholder="+ Agregar adición…" />
+              <app-searchable-select
+                [ngModel]="toppingPickerValue()"
+                (ngModelChange)="toppingPickerValue.set($event)"
+                (optionPicked)="addTopping($event)"
+                [options]="[]"
+                [search]="searchToppings"
+                placeholder="+ Agregar adición…"
+              />
             </div>
           </section>
         }
@@ -537,18 +822,31 @@ interface SlotBreakdown {
              Agrupa lo que no modela el mockup: estado del producto y visibilidad. -->
         <section class="bg-white rounded-2xl border border-gray-100 shadow-sm p-6">
           <div class="mb-1">
-            <h2 class="text-base font-semibold text-gray-900" style="font-family:Sora,ui-sans-serif,system-ui,sans-serif">Configuración adicional</h2>
+            <h2
+              class="text-base font-semibold text-gray-900"
+              style="font-family:Sora,ui-sans-serif,system-ui,sans-serif"
+            >
+              Configuración adicional
+            </h2>
             <p class="text-xs text-gray-500 mt-1">Estado y visibilidad del producto.</p>
           </div>
 
           @if (draft().id) {
             <div class="flex items-start justify-between gap-4 mt-4 pt-4 border-t border-gray-100">
               <div>
-                <h4 class="text-xs font-semibold text-gray-700 uppercase tracking-wide">Producto activo</h4>
-                <p class="text-xs text-gray-500 mt-1">Si lo desactivas, deja de venderse y de mostrarse en la carta.</p>
+                <h4 class="text-xs font-semibold text-gray-700 uppercase tracking-wide">
+                  Producto activo
+                </h4>
+                <p class="text-xs text-gray-500 mt-1">
+                  Si lo desactivas, deja de venderse y de mostrarse en la carta.
+                </p>
               </div>
-              <app-switch class="shrink-0" [ngModel]="productActive()" (ngModelChange)="toggleActive()"
-                [attr.title]="'Actívalo/desactívalo para que el producto se pueda vender'" />
+              <app-switch
+                class="shrink-0"
+                [ngModel]="productActive()"
+                (ngModelChange)="toggleActive()"
+                [attr.title]="'Actívalo/desactívalo para que el producto se pueda vender'"
+              />
             </div>
           }
 
@@ -559,40 +857,63 @@ interface SlotBreakdown {
                puede mostrarla igual con el switch de abajo. -->
           <div class="flex items-start justify-between gap-4 mt-4 pt-4 border-t border-gray-100">
             <div>
-              <h4 class="text-xs font-semibold text-gray-700 uppercase tracking-wide">Es una adición</h4>
+              <h4 class="text-xs font-semibold text-gray-700 uppercase tracking-wide">
+                Es una adición
+              </h4>
               <p class="text-xs text-gray-500 mt-1">
-                Se puede vender sola (ej. "Gomitas") y además ofrecerse como adición de otros productos. No aparece como plato propio en el menú QR.
+                Se puede vender sola (ej. "Gomitas") y además ofrecerse como adición de otros
+                productos. No aparece como plato propio en el menú QR.
               </p>
             </div>
-            <app-switch class="shrink-0" [ngModel]="draft().is_topping" (ngModelChange)="toggleIsTopping()"
-              [attr.title]="'Actívalo si este producto funciona como adición de otros productos'" />
+            <app-switch
+              class="shrink-0"
+              [ngModel]="draft().is_topping"
+              (ngModelChange)="toggleIsTopping()"
+              [attr.title]="'Actívalo si este producto funciona como adición de otros productos'"
+            />
           </div>
 
           <!-- ===== Visible en menú QR (spec 129, análogo a categorías spec 128) ===== -->
           <div class="flex items-start justify-between gap-4 mt-4 pt-4 border-t border-gray-100">
             <div>
-              <h4 class="text-xs font-semibold text-gray-700 uppercase tracking-wide">Visible en menú QR</h4>
+              <h4 class="text-xs font-semibold text-gray-700 uppercase tracking-wide">
+                Visible en menú QR
+              </h4>
               <p class="text-xs text-gray-500 mt-1">
-                Si se oculta, el comensal no puede pedirlo por su cuenta desde el menú QR, pero sigue disponible en el pedido manual (caja/mesa).
+                Si se oculta, el comensal no puede pedirlo por su cuenta desde el menú QR, pero
+                sigue disponible en el pedido manual (caja/mesa).
               </p>
             </div>
-            <app-switch class="shrink-0" [ngModel]="draft().visible_en_qr" (ngModelChange)="toggleVisibleEnQr()"
-              [attr.title]="'Apágalo para ocultar este producto del menú QR'" />
+            <app-switch
+              class="shrink-0"
+              [ngModel]="draft().visible_en_qr"
+              (ngModelChange)="toggleVisibleEnQr()"
+              [attr.title]="'Apágalo para ocultar este producto del menú QR'"
+            />
           </div>
 
           <!-- Presentaciones retiradas: siguen ocupando su presentación, así que la salida es
                restaurarlas, no volver a crearlas. -->
           @if (draft().deactivated.length) {
             <div class="mt-4 pt-4 border-t border-gray-100">
-              <h4 class="text-xs font-semibold text-gray-500 uppercase tracking-wide">Presentaciones desactivadas</h4>
-              <p class="text-xs text-gray-400 mt-0.5 mb-2">No se venden ni salen en la carta. Restaurar se aplica de inmediato.</p>
+              <h4 class="text-xs font-semibold text-gray-500 uppercase tracking-wide">
+                Presentaciones desactivadas
+              </h4>
+              <p class="text-xs text-gray-400 mt-0.5 mb-2">
+                No se venden ni salen en la carta. Restaurar se aplica de inmediato.
+              </p>
               <ul class="space-y-1.5">
                 @for (dv of draft().deactivated; track dv.id) {
                   <li class="flex items-center gap-3 text-sm">
                     <span class="text-gray-700">{{ dv.presentationName }}</span>
                     <span class="text-gray-400">$ {{ dv.price | number: '1.0-0' }}</span>
-                    <app-button variant="ghost" size="sm" [disabled]="service.isSubmitting()"
-                      (clicked)="restoreVariant(dv)">Restaurar</app-button>
+                    <app-button
+                      variant="ghost"
+                      size="sm"
+                      [disabled]="service.isSubmitting()"
+                      (clicked)="restoreVariant(dv)"
+                      >Restaurar</app-button
+                    >
                   </li>
                 }
               </ul>
@@ -603,8 +924,14 @@ interface SlotBreakdown {
         <!-- ===== Acciones ===== -->
         <div class="flex justify-end gap-3 pb-2">
           <app-button variant="secondary" (clicked)="cancel()">Cancelar</app-button>
-          <app-button variant="primary" icon="check" [loading]="service.isSubmitting()"
-            [disabled]="!canSave() || uploading()" (clicked)="save()">Guardar producto</app-button>
+          <app-button
+            variant="primary"
+            icon="check"
+            [loading]="service.isSubmitting()"
+            [disabled]="!canSave() || uploading()"
+            (clicked)="save()"
+            >Guardar producto</app-button
+          >
         </div>
       }
     </div>
@@ -754,9 +1081,7 @@ export class ProductFormComponent implements OnInit, OnDestroy {
    * presentación de cada tamaño).
    */
   readonly categoryOptions = computed(() => {
-    const options = this.categoryService
-      .allCategories()
-      .map((c) => ({ id: c.id, label: c.name }));
+    const options = this.categoryService.allCategories().map((c) => ({ id: c.id, label: c.name }));
     const id = this.draft().category_id;
     if (id && !options.some((o) => o.id === id)) {
       options.push({ id, label: this.draft().category_name || '' });
@@ -832,9 +1157,7 @@ export class ProductFormComponent implements OnInit, OnDestroy {
    * eliminada (FR-002): `hasFreePresentations` y la preselección de Grande/Mediana/Pequeña de
    * `toggleHasSizes()`. `null` mientras no se ha pedido todavía o la petición está en curso.
    */
-  private readonly activePresentationsCatalog = signal<{ id: string; name: string }[] | null>(
-    null,
-  );
+  private readonly activePresentationsCatalog = signal<{ id: string; name: string }[] | null>(null);
   private activePresentationsRequested = false;
 
   /**
@@ -933,9 +1256,7 @@ export class ProductFormComponent implements OnInit, OnDestroy {
   groupOptionsFor(localId: string, index: number) {
     const variant = this.draft().variants.find((v) => v.localId === localId);
     const usados = new Set(
-      (variant?.optionGroups ?? [])
-        .filter((_, i) => i !== index)
-        .map((g) => g.option_group_id),
+      (variant?.optionGroups ?? []).filter((_, i) => i !== index).map((g) => g.option_group_id),
     );
     return this.optionGroupService
       .groups()
@@ -1008,9 +1329,7 @@ export class ProductFormComponent implements OnInit, OnDestroy {
     const total = formatQuantity(delTamano * n);
     const cada = formatQuantity(delTamano);
     const u = unidad ? ` ${unidad}` : '';
-    return n === 1
-      ? `= ${total}${u} por venta`
-      : `${n} × ${cada}${u} = ${total}${u} por venta`;
+    return n === 1 ? `= ${total}${u} por venta` : `${n} × ${cada}${u} = ${total}${u} por venta`;
   }
 
   /**
@@ -1026,9 +1345,7 @@ export class ProductFormComponent implements OnInit, OnDestroy {
     // (a) El fallo simétrico del doble descuento, y más silencioso: vender sin mover
     // stock. Ocurre si ni el tamaño ni las opciones ponen cantidad.
     if (delTamano <= 0) {
-      const conPropia = options.filter(
-        (o) => o.inventory_item_id && Number(o.item_quantity) > 0,
-      );
+      const conPropia = options.filter((o) => o.inventory_item_id && Number(o.item_quantity) > 0);
       if (conPropia.length === 0) {
         avisos.push(
           'Nadie define cuánto descontar: elegir aquí no moverá el inventario. ' +
@@ -1098,16 +1415,16 @@ export class ProductFormComponent implements OnInit, OnDestroy {
         optionId: o.id,
         optionName: o.name,
         itemName: lookup.nameOf(o.inventory_item_id),
-        amount: efectiva > 0
-          ? `${formatQuantity(efectiva)}${unit ? ` ${unit}` : ''}`
-          : 'no descuenta',
+        amount:
+          efectiva > 0 ? `${formatQuantity(efectiva)}${unit ? ` ${unit}` : ''}` : 'no descuenta',
         // Se explica solo cuando hay un valor propio en juego: o se está ignorando
         // (para que nadie lo cuente dos veces) o es el que manda.
-        extra: propia > 0
-          ? mandaElTamano
-            ? `reemplaza los ${formatQuantity(propia)} del sabor`
-            : 'viene del sabor, no del tamaño'
-          : '',
+        extra:
+          propia > 0
+            ? mandaElTamano
+              ? `reemplaza los ${formatQuantity(propia)} del sabor`
+              : 'viene del sabor, no del tamaño'
+            : '',
       };
     });
 
@@ -1314,7 +1631,8 @@ export class ProductFormComponent implements OnInit, OnDestroy {
         const base = d.variants[0];
         // La variante única de un producto sin tamaños se llama «Presentación única»: al
         // pasar a tener tamaños esa presentación ya no aplica y hay que elegir una real.
-        const baseKeeps = !!base.presentationId && base.presentationName !== DEFAULT_PRESENTATION_NAME;
+        const baseKeeps =
+          !!base.presentationId && base.presentationName !== DEFAULT_PRESENTATION_NAME;
         const taken = new Set<string>(baseKeeps ? [base.presentationId as string] : []);
         // Los tamaños nuevos heredan también los grupos, no solo los insumos: si no,
         // habría que volver a elegirlos uno por uno en cada tamaño. Se preseleccionan las
@@ -1337,9 +1655,7 @@ export class ProductFormComponent implements OnInit, OnDestroy {
           recipe: base.recipe.map((r) => ({ ...r })),
           optionGroups: base.optionGroups.map((g) => ({ ...g })),
         });
-        const first = baseKeeps
-          ? base
-          : { ...base, ...this.presentationFields(pick('grande')) };
+        const first = baseKeeps ? base : { ...base, ...this.presentationFields(pick('grande')) };
         const variants = [
           first,
           copy(pick('mediana', 'mediano')),
@@ -1350,7 +1666,11 @@ export class ProductFormComponent implements OnInit, OnDestroy {
       }
       // Sin tamaños: se conserva la primera fila y pasa a «Presentación única» (el backend
       // la resuelve cuando `presentation_id` va nulo).
-      const only = { ...d.variants[0], presentationId: null, presentationName: DEFAULT_PRESENTATION_NAME };
+      const only = {
+        ...d.variants[0],
+        presentationId: null,
+        presentationName: DEFAULT_PRESENTATION_NAME,
+      };
       this.activeLocalId.set(only.localId);
       return { ...d, hasSizes: false, variants: [only] };
     });
@@ -1365,7 +1685,9 @@ export class ProductFormComponent implements OnInit, OnDestroy {
    *  vista a la tarjeta de Inventario, para no obligar a buscarla manualmente. */
   goToInventory(localId: string): void {
     this.activeLocalId.set(localId);
-    document.getElementById('product-form-inventario')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    document
+      .getElementById('product-form-inventario')
+      ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
 
   private presentationFields(p: { id: string; name: string } | null) {
@@ -1464,15 +1786,18 @@ export class ProductFormComponent implements OnInit, OnDestroy {
   }
 
   /** Propaga insumos y grupos del tamaño activo al resto (los precios no se tocan). */
-  copyConfigToOthers(localId: string): void {
+  async copyConfigToOthers(localId: string): Promise<void> {
     const source = this.draft().variants.find((v) => v.localId === localId);
     if (!source) return;
     const otros = this.draft().variants.filter((v) => v.localId !== localId);
     if (otros.length === 0) return;
-    const ok = confirm(
-      `Se reemplazarán los insumos y los sabores de ${otros.map((v) => this.variantLabel(v)).join(', ')} ` +
-        `por los de «${this.variantLabel(source)}». Los precios no cambian. ¿Continuar?`,
-    );
+    const ok = await this.confirm.ask({
+      title: 'Copiar insumos y sabores',
+      message:
+        `Se reemplazarán los insumos y los sabores de ${otros.map((v) => this.variantLabel(v)).join(', ')} ` +
+        `por los de «${this.variantLabel(source)}». Los precios no cambian.`,
+      confirmText: 'Copiar',
+    });
     if (!ok) return;
     this.draft.update((d) => ({
       ...d,
@@ -1547,7 +1872,26 @@ export class ProductFormComponent implements OnInit, OnDestroy {
     });
   }
 
-  removeVariant(localId: string): void {
+  /**
+   * Quita una fila de tamaño. Si ya tenía insumos fijos o sabores a elegir configurados
+   * (en memoria, aún sin guardar), pide confirmación primero -- a diferencia de una fila
+   * recién agregada sin nada que perder, esto descarta configuración real sin forma de
+   * deshacerlo salvo cancelando el formulario entero.
+   */
+  async removeVariant(localId: string): Promise<void> {
+    const target = this.draft().variants.find((v) => v.localId === localId);
+    if (!target) return;
+    if (target.recipe.length > 0 || target.optionGroups.length > 0) {
+      const ok = await this.confirm.ask({
+        title: 'Eliminar tamaño',
+        message:
+          `Se perderán los insumos y sabores configurados para «${this.variantLabel(target)}». ` +
+          'Esto no se puede deshacer una vez guardes el producto.',
+        confirmText: 'Eliminar',
+        tone: 'danger',
+      });
+      if (!ok) return;
+    }
     this.draft.update((d) => {
       if (d.variants.length <= 1) return d;
       const variants = d.variants.filter((v) => v.localId !== localId);
@@ -1556,11 +1900,7 @@ export class ProductFormComponent implements OnInit, OnDestroy {
     });
   }
 
-  setVariantField(
-    localId: string,
-    field: 'name' | 'price',
-    value: string | number | null,
-  ): void {
+  setVariantField(localId: string, field: 'name' | 'price', value: string | number | null): void {
     this.draft.update((d) => ({
       ...d,
       variants: d.variants.map((v) => (v.localId === localId ? { ...v, [field]: value } : v)),
@@ -1625,8 +1965,7 @@ export class ProductFormComponent implements OnInit, OnDestroy {
     const unitMeasureId = this.recipeItemLookup().get(itemId)?.unitMeasureId;
     if (!unitMeasureId) return '';
     return (
-      this.unitMeasureService.unitMeasures().find((u) => u.id === unitMeasureId)?.abbreviation ??
-      ''
+      this.unitMeasureService.unitMeasures().find((u) => u.id === unitMeasureId)?.abbreviation ?? ''
     );
   }
 
@@ -1635,9 +1974,7 @@ export class ProductFormComponent implements OnInit, OnDestroy {
     // Preselecciona el primer grupo activo que esta presentación no use ya.
     const variant = this.draft().variants.find((v) => v.localId === localId);
     const usados = new Set((variant?.optionGroups ?? []).map((g) => g.option_group_id));
-    const candidato = this.optionGroupService
-      .groups()
-      .find((g) => g.active && !usados.has(g.id));
+    const candidato = this.optionGroupService.groups().find((g) => g.active && !usados.has(g.id));
     const nuevo: VariantOptionGroupDraft = {
       option_group_id: candidato?.id ?? null,
       name: candidato?.name ?? '',
@@ -1691,7 +2028,6 @@ export class ProductFormComponent implements OnInit, OnDestroy {
       ),
     }));
   }
-
 
   // --- Acciones ---
   async toggleActive(): Promise<void> {

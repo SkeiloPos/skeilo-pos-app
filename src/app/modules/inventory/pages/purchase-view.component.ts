@@ -13,12 +13,14 @@ import { SuppliersService } from '../../suppliers/services/suppliers.service';
 import { UnitMeasureService } from '../../../core/services/unit-measure.service';
 import { MoneyInputComponent } from '../../../shared/atoms/money-input/money-input.component';
 import { IconMiComponent } from '../../../shared/atoms/icon-mi/icon-mi.component';
+import { ButtonComponent } from '../../../shared/atoms/button/button.component';
 import { Purchase, PurchaseForm, PurchaseLineForm } from '../interfaces/inventory.interface';
 import { InventoryService } from '../services/inventory.service';
 import { SupplierItemsService } from '../../supplier-items/services/supplier-items.service';
 import { SupplierItem } from '../../supplier-items/interfaces/supplier-item.interface';
 import { ToastService } from '../../../shared/molecules/feedback/toast.service';
 import { normalizeText } from '../../../shared/normalize-text';
+import { DataTableComponent } from '../../../shared/organisms/data-table/data-table.component';
 
 /** Una línea en construcción: igual a `PurchaseLineForm` más el nombre/código/unidad del
  *  insumo ya resuelto (del catálogo del proveedor elegido), para no tener que ir a
@@ -52,15 +54,13 @@ interface SearchableProduct {
 @Component({
   selector: 'app-purchase-view',
   standalone: true,
-  imports: [FormsModule, DecimalPipe, MoneyInputComponent, IconMiComponent],
+  imports: [FormsModule, DecimalPipe, MoneyInputComponent, IconMiComponent, ButtonComponent, DataTableComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="flex flex-col gap-5">
-      <button type="button" (click)="cancel()"
-        class="self-start flex items-center gap-2 text-sm font-semibold text-gray-500 hover:text-gray-900 transition-colors">
-        <app-mi-icon name="arrow_back" [size]="16" />
+      <app-button variant="ghost" size="sm" icon="arrow_back" class="self-start" (clicked)="cancel()">
         Volver al inventario
-      </button>
+      </app-button>
 
       <div>
         <p class="text-xs font-bold tracking-widest text-indigo-600 uppercase">Compras</p>
@@ -137,8 +137,8 @@ interface SearchableProduct {
 
         <!-- Líneas -->
         <div class="border border-gray-200 rounded-xl overflow-x-auto">
-          <table class="w-full border-collapse" style="min-width: 1100px">
-            <thead>
+          <app-data-table [card]="false" [value]="rows()" [tableStyle]="{ 'min-width': '1100px' }">
+            <ng-template #header>
               <tr>
                 <th class="text-left px-4 py-3 text-xs font-semibold tracking-wide text-gray-400 uppercase bg-gray-50 border-b border-gray-200 whitespace-nowrap">Código</th>
                 <th class="text-left px-4 py-3 text-xs font-semibold tracking-wide text-gray-400 uppercase bg-gray-50 border-b border-gray-200 whitespace-nowrap">Nombre</th>
@@ -148,78 +148,69 @@ interface SearchableProduct {
                 <th class="text-right px-4 py-3 text-xs font-semibold tracking-wide text-gray-400 uppercase bg-gray-50 border-b border-gray-200 whitespace-nowrap">Subtotal</th>
                 <th class="text-right px-4 py-3 text-xs font-semibold tracking-wide text-gray-400 uppercase bg-gray-50 border-b border-gray-200 whitespace-nowrap">Acción</th>
               </tr>
-            </thead>
-            <tbody>
-              @for (row of rows(); track $index) {
-                <tr class="border-b border-gray-100 align-top">
-                  <td class="px-4 py-3.5 text-gray-400 tabular-nums whitespace-nowrap">{{ row.code }}</td>
-                  <th scope="row" class="px-4 py-3.5 text-left font-semibold text-sm uppercase min-w-[200px]">
-                    {{ row.name }}
-                    @if (lowStockFor(row.inventory_item_id); as warn) {
-                      <div class="text-xs font-semibold text-amber-600 normal-case mt-0.5">{{ warn }}</div>
-                    }
-                  </th>
-                  <td class="px-4 py-3 min-w-[240px] align-top">
-                    @if (presentationsFor($index).length > 0) {
-                      <select [ngModel]="row.supplier_item_id || ''" (ngModelChange)="onPresentationChange($index, $event)"
-                        class="h-10 w-full px-2.5 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-1 focus:ring-indigo-500">
-                        <option value="">Unidad base ({{ row.baseUnitAbbr }})</option>
-                        @for (p of presentationsFor($index); track p.id) {
-                          <option [value]="p.id">{{ p.presentation }}</option>
-                        }
-                      </select>
-                    } @else if (unitsForRow($index).length > 0) {
-                      <select [ngModel]="row.unit_measure_id || ''" (ngModelChange)="onUnitMeasureChange($index, $event)"
-                        class="h-10 w-full px-2.5 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-1 focus:ring-indigo-500">
-                        <option value="">Unidad base ({{ row.baseUnitAbbr }})</option>
-                        @for (u of unitsForRow($index); track u.id) {
-                          <option [value]="u.id">{{ u.abbreviation }}</option>
-                        }
-                      </select>
-                    } @else {
-                      <span class="text-sm text-gray-500">Unidad base ({{ row.baseUnitAbbr }})</span>
-                    }
-                    @if (equivalenceLabel($index); as eq) {
-                      <p class="text-xs text-gray-400 mt-1.5 truncate" [title]="eq">{{ eq }}</p>
-                    }
-                  </td>
-                  <td class="px-4 py-3 w-40">
-                    <app-money-input [decimals]="2" sizeClass="h-11 px-3 rounded-lg text-sm text-right border border-gray-300"
-                      [ngModel]="row.unit_cost" (ngModelChange)="updateRow($index, 'unit_cost', $event ?? 0)" />
-                  </td>
-                  <td class="px-4 py-3 w-48">
-                    <div class="flex items-center gap-1.5">
-                      <button type="button" (click)="decrementQty($index)" [attr.aria-label]="'Disminuir cantidad de ' + row.name"
-                        class="w-11 h-11 shrink-0 border border-gray-300 rounded-lg grid place-items-center hover:bg-gray-50">
-                        <app-mi-icon name="remove" [size]="16" />
-                      </button>
-                      <input type="number" min="0" step="0.001" [attr.aria-label]="'Cantidad de ' + row.name"
-                        [ngModel]="row.quantity" (ngModelChange)="updateRow($index, 'quantity', $event)"
-                        class="h-11 w-16 px-1.5 border border-gray-300 rounded-lg text-sm text-center font-semibold focus:outline-none focus:ring-1 focus:ring-indigo-500" />
-                      <button type="button" (click)="incrementQty($index)" [attr.aria-label]="'Aumentar cantidad de ' + row.name"
-                        class="w-11 h-11 shrink-0 border border-gray-300 rounded-lg grid place-items-center hover:bg-gray-50">
-                        <app-mi-icon name="add" [size]="16" />
-                      </button>
-                    </div>
-                  </td>
-                  <td class="px-4 py-3.5 text-right font-bold tabular-nums whitespace-nowrap">
-                    {{ (row.quantity * row.unit_cost) | number:'1.2-2' }}
-                  </td>
-                  <td class="px-2 py-2 text-right">
-                    <button type="button" (click)="removeRow($index)" [attr.aria-label]="'Quitar ' + row.name" title="Quitar"
-                      class="w-11 h-11 rounded-lg text-gray-400 hover:text-red-600 hover:bg-red-50 inline-grid place-items-center">
-                      <app-mi-icon name="delete" [size]="18" />
-                    </button>
-                  </td>
-                </tr>
-              }
-            </tbody>
-          </table>
-          @if (rows().length === 0) {
-            <div class="p-8 text-center text-gray-400">
-              {{ supplierId() ? 'Busca un producto arriba para agregarlo a la compra.' : 'Elige un proveedor para empezar a buscar insumos.' }}
-            </div>
-          }
+            </ng-template>
+            <ng-template #body let-row let-i="rowIndex">
+              <tr class="border-b border-gray-100 align-top">
+                <td class="px-4 py-3.5 text-gray-400 tabular-nums whitespace-nowrap">{{ row.code }}</td>
+                <th scope="row" class="px-4 py-3.5 text-left font-semibold text-sm uppercase min-w-[200px]">
+                  {{ row.name }}
+                  @if (lowStockFor(row.inventory_item_id); as warn) {
+                    <div class="text-xs font-semibold text-amber-600 normal-case mt-0.5">{{ warn }}</div>
+                  }
+                </th>
+                <td class="px-4 py-3 min-w-[240px] align-top">
+                  @if (presentationsFor(i).length > 0) {
+                    <select [ngModel]="row.supplier_item_id || ''" (ngModelChange)="onPresentationChange(i, $event)"
+                      class="h-10 w-full px-2.5 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-1 focus:ring-indigo-500">
+                      <option value="">Unidad base ({{ row.baseUnitAbbr }})</option>
+                      @for (p of presentationsFor(i); track p.id) {
+                        <option [value]="p.id">{{ p.presentation }}</option>
+                      }
+                    </select>
+                  } @else if (unitsForRow(i).length > 0) {
+                    <select [ngModel]="row.unit_measure_id || ''" (ngModelChange)="onUnitMeasureChange(i, $event)"
+                      class="h-10 w-full px-2.5 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-1 focus:ring-indigo-500">
+                      <option value="">Unidad base ({{ row.baseUnitAbbr }})</option>
+                      @for (u of unitsForRow(i); track u.id) {
+                        <option [value]="u.id">{{ u.abbreviation }}</option>
+                      }
+                    </select>
+                  } @else {
+                    <span class="text-sm text-gray-500">Unidad base ({{ row.baseUnitAbbr }})</span>
+                  }
+                  @if (equivalenceLabel(i); as eq) {
+                    <p class="text-xs text-gray-400 mt-1.5 truncate" [title]="eq">{{ eq }}</p>
+                  }
+                </td>
+                <td class="px-4 py-3 w-40">
+                  <app-money-input [decimals]="2" sizeClass="h-11 px-3 rounded-lg text-sm text-right border border-gray-300"
+                    [ngModel]="row.unit_cost" (ngModelChange)="updateRow(i, 'unit_cost', $event ?? 0)" />
+                </td>
+                <td class="px-4 py-3 w-48">
+                  <div class="flex items-center gap-1.5">
+                    <app-button variant="secondary" size="sm" icon="remove" [ariaLabel]="'Disminuir cantidad de ' + row.name" (clicked)="decrementQty(i)" />
+                    <input type="number" min="0" step="0.001" [attr.aria-label]="'Cantidad de ' + row.name"
+                      [ngModel]="row.quantity" (ngModelChange)="updateRow(i, 'quantity', $event)"
+                      class="h-11 w-16 px-1.5 border border-gray-300 rounded-lg text-sm text-center font-semibold focus:outline-none focus:ring-1 focus:ring-indigo-500" />
+                    <app-button variant="secondary" size="sm" icon="add" [ariaLabel]="'Aumentar cantidad de ' + row.name" (clicked)="incrementQty(i)" />
+                  </div>
+                </td>
+                <td class="px-4 py-3.5 text-right font-bold tabular-nums whitespace-nowrap">
+                  {{ (row.quantity * row.unit_cost) | number:'1.2-2' }}
+                </td>
+                <td class="px-2 py-2 text-right">
+                  <app-button variant="ghost" size="sm" icon="delete" [ariaLabel]="'Quitar ' + row.name" (clicked)="removeRow(i)" />
+                </td>
+              </tr>
+            </ng-template>
+            <ng-template #emptymessage>
+              <tr>
+                <td [attr.colspan]="7" class="p-8 text-center text-gray-400">
+                  {{ supplierId() ? 'Busca un producto arriba para agregarlo a la compra.' : 'Elige un proveedor para empezar a buscar insumos.' }}
+                </td>
+              </tr>
+            </ng-template>
+          </app-data-table>
         </div>
 
         <!-- Totales + acciones -->
@@ -235,22 +226,18 @@ interface SearchableProduct {
             </div>
           </div>
           <div class="flex gap-2.5 flex-wrap justify-end">
-            <button type="button" (click)="cancel()"
-              class="h-12 px-5 rounded-lg border border-gray-300 text-sm font-semibold text-gray-700 hover:bg-gray-50">
+            <app-button variant="secondary" (clicked)="cancel()">
               Cancelar
-            </button>
-            <button type="button" (click)="saveDraft()" [disabled]="service.isSubmitting()"
-              class="h-12 px-5 rounded-lg border border-gray-300 text-sm font-semibold text-gray-700 hover:bg-gray-50 disabled:opacity-50">
+            </app-button>
+            <app-button variant="secondary" [loading]="service.isSubmitting()" (clicked)="saveDraft()">
               {{ service.isSubmitting() ? 'Guardando…' : 'Guardar borrador' }}
-            </button>
-            <button type="button" (click)="createOrder()" [disabled]="service.isSubmitting()"
-              class="h-12 px-5 rounded-lg border border-gray-300 text-sm font-semibold text-gray-700 hover:bg-gray-50 disabled:opacity-50">
+            </app-button>
+            <app-button variant="secondary" [loading]="service.isSubmitting()" (clicked)="createOrder()">
               {{ service.isSubmitting() ? 'Guardando…' : 'Crear orden de compra' }}
-            </button>
-            <button type="button" (click)="registerPurchase()" [disabled]="service.isSubmitting()"
-              class="h-12 px-6 rounded-lg bg-indigo-600 text-white text-sm font-semibold hover:bg-indigo-700 disabled:opacity-50">
+            </app-button>
+            <app-button variant="primary" [loading]="service.isSubmitting()" (clicked)="registerPurchase()">
               {{ service.isSubmitting() ? 'Registrando…' : 'Registrar compra' }}
-            </button>
+            </app-button>
           </div>
         </div>
       </div>

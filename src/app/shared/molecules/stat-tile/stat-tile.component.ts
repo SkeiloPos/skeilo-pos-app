@@ -1,17 +1,21 @@
 import { ChangeDetectionStrategy, Component, Input } from '@angular/core';
+import { Card } from 'primeng/card';
 
 /**
  * Cifra destacada de una sola métrica. La guía de visualización llama a esto un
  * *stat tile*: cuando el dato es un único número, un número grande se lee mejor
- * que cualquier gráfica.
+ * que cualquier gráfica. Construida sobre `p-card` de PrimeNG (mismo criterio
+ * que `KpiCardComponent`/`ChartCardComponent`).
  */
 @Component({
   selector: 'app-stat-tile',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [Card],
+  host: { class: 'block' },
   template: `
-    <div class="bg-white rounded-2xl border border-gray-100 shadow-sm p-5">
-      <p class="text-[11px] font-bold uppercase tracking-wider text-gray-500">{{ label }}</p>
+    <p-card styleClass="!border !border-gray-100 !shadow-sm">
+      <p class="text-sm font-bold uppercase tracking-wider text-gray-500">{{ label }}</p>
       @if (loading) {
         <div class="h-8 mt-2 bg-gray-100 rounded-lg animate-pulse w-24"></div>
       } @else {
@@ -20,7 +24,7 @@ import { ChangeDetectionStrategy, Component, Input } from '@angular/core';
           <p class="text-xs text-gray-400 mt-1">{{ hint }}</p>
         }
       }
-    </div>
+    </p-card>
   `,
 })
 export class StatTileComponent {

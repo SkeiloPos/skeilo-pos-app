@@ -27,7 +27,7 @@ import { IconMiComponent } from '../../../shared/atoms/icon-mi/icon-mi.component
   template: `
     @if (subtotal !== undefined) {
       <div
-        class="flex justify-between items-center text-[13px]"
+        class="flex justify-between items-center text-sm"
         style="color:var(--terminal-color-text-secondary,#6b7280)"
       >
         <span>{{ subtotalLabel }}</span>
@@ -40,7 +40,7 @@ import { IconMiComponent } from '../../../shared/atoms/icon-mi/icon-mi.component
     }
     @if (discount > 0) {
       <div
-        class="flex justify-between items-center text-[13px]"
+        class="flex justify-between items-center text-sm"
         style="color:var(--terminal-color-success,#15803d)"
       >
         <span>{{ discountLabel }}</span>
@@ -48,36 +48,57 @@ import { IconMiComponent } from '../../../shared/atoms/icon-mi/icon-mi.component
       </div>
     }
     @if (deliveryFee > 0) {
-      <div class="flex justify-between items-center text-[13px] pt-0.5" style="color:var(--terminal-color-text-secondary,#6b7280)">
+      <div
+        class="flex justify-between items-center text-sm pt-0.5"
+        style="color:var(--terminal-color-text-secondary,#6b7280)"
+      >
         <span
           class="flex items-center gap-1"
-          [style]="showDeliveryIcon ? 'color:var(--terminal-color-text-primary,#111827);font-weight:500' : ''"
+          [style]="
+            showDeliveryIcon
+              ? 'color:var(--terminal-color-text-primary,#111827);font-weight:500'
+              : ''
+          "
         >
           @if (showDeliveryIcon) {
-            <app-mi-icon name="delivery_dining" [size]="15" style="color:var(--terminal-color-primary,#7c3aed)" />
+            <app-mi-icon
+              name="delivery_dining"
+              [size]="15"
+              style="color:var(--terminal-color-primary,#7c3aed)"
+            />
           }
           {{ deliveryFeeLabel }}
         </span>
-        <span class="font-mono font-semibold tabular-nums" style="color:var(--terminal-color-text-primary,#111827)"
+        <span
+          class="font-mono font-semibold tabular-nums"
+          style="color:var(--terminal-color-text-primary,#111827)"
           >{{ showDeliveryIcon ? '+' : '' }}{{ money(deliveryFee) }}</span
         >
       </div>
     }
     <div
       class="flex justify-between items-baseline"
-      [class]="totalBorder && (subtotal !== undefined || discount > 0 || deliveryFee > 0) ? 'border-t mt-0.5 pt-1.5' : ''"
-      [style]="totalBorder && (subtotal !== undefined || discount > 0 || deliveryFee > 0) ? 'border-color:var(--terminal-color-border,#e5e7eb)' : ''"
+      [class]="
+        totalBorder && (subtotal !== undefined || discount > 0 || deliveryFee > 0)
+          ? 'border-t mt-0.5 pt-1.5'
+          : ''
+      "
+      [style]="
+        totalBorder && (subtotal !== undefined || discount > 0 || deliveryFee > 0)
+          ? 'border-color:var(--terminal-color-border,#e5e7eb)'
+          : ''
+      "
     >
       <span
         class="font-bold tracking-tight"
         style="color:var(--terminal-color-text-primary,#111827)"
-        [class]="size === 'lg' ? 'text-[15px]' : 'text-[13px]'"
+        [class]="size === 'lg' ? 'text-[15px]' : 'text-sm'"
         >{{ totalLabel }}</span
       >
       <span
         class="font-mono font-bold tabular-nums tracking-tight leading-none"
         style="color:var(--terminal-color-text-primary,#111827)"
-        [class]="size === 'lg' ? 'text-[32px]' : 'text-[21px]'"
+        [class]="size === 'lg' ? 'text-[32px]' : 'text-[24px]'"
         >{{ money(total) }}</span
       >
     </div>

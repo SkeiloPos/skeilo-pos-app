@@ -39,12 +39,7 @@ function esDestinoInterno(url: string | null): url is string {
   ],
   template: `
     <app-auth-shell>
-      <form
-        [formGroup]="form"
-        (ngSubmit)="submit()"
-        class="w-full flex flex-col gap-5"
-        novalidate
-      >
+      <form [formGroup]="form" (ngSubmit)="submit()" class="w-full flex flex-col gap-5" novalidate>
         <div>
           <h1 class="auth-title">Bienvenido de nuevo.</h1>
           <p class="auth-subtitle">Inicia sesión para acceder a tu cuenta.</p>
@@ -71,7 +66,7 @@ function esDestinoInterno(url: string | null): url is string {
           />
         </label>
         @if (emailError()) {
-          <p class="-mt-3 text-[13px] font-medium" style="color: var(--auth-error)">
+          <p class="-mt-3 text-sm font-medium" style="color: var(--auth-error)">
             {{ emailError() }}
           </p>
         }
@@ -91,7 +86,7 @@ function esDestinoInterno(url: string | null): url is string {
             [invalid]="!!passwordError()"
           />
           @if (passwordError()) {
-            <p class="text-[13px] font-medium" style="color: var(--auth-error)">
+            <p class="text-sm font-medium" style="color: var(--auth-error)">
               {{ passwordError() }}
             </p>
           }

@@ -198,7 +198,6 @@ export class ProductService {
   readonly page = signal(1);
   readonly size = signal(20);
   readonly search = signal('');
-  readonly activeFilter = signal<'' | 'active' | 'inactive'>('');
   /** spec 093 (FR-006): filtro "Disponibles"/"Agotados" de la Carta del menú. */
   readonly availabilityFilter = signal<'' | 'available' | 'sold_out'>('');
   /** spec 152 (US2, FR-003/FR-004): filtro de categoría, combinado con AND al resto --
@@ -216,7 +215,6 @@ export class ProductService {
         page: this.page(),
         size: this.size(),
         search: this.search().trim(),
-        active: this.activeFilter(),
         available: this.availabilityFilter(),
         category: this.categoryFilter(),
       },
@@ -226,7 +224,6 @@ export class ProductService {
         this.page(),
         this.size(),
         this.search().trim(),
-        this.activeFilter(),
         this.availabilityFilter(),
         this.categoryFilter(),
         signal,
@@ -256,15 +253,12 @@ export class ProductService {
     page: number,
     size: number,
     search: string,
-    activeFilter: '' | 'active' | 'inactive',
     availabilityFilter: '' | 'available' | 'sold_out' = '',
     categoryId: string = '',
     signal?: AbortSignal,
   ): Promise<Page<ProductListItemResponse>> {
     let params = new HttpParams().set('page', page).set('size', size);
     if (search) params = params.set('search', search);
-    if (activeFilter === 'active') params = params.set('active', 'true');
-    if (activeFilter === 'inactive') params = params.set('active', 'false');
     if (availabilityFilter === 'available') params = params.set('available', 'true');
     if (availabilityFilter === 'sold_out') params = params.set('available', 'false');
     if (categoryId) params = params.set('category_id', categoryId);
@@ -292,7 +286,7 @@ export class ProductService {
   }
 
   /** Antes: async, esperaba el round-trip. Ahora: setter síncrono; el fetch es un
-   *  efecto reactivo de `productsQuery` sobre page/size/search/activeFilter/wantsPage. */
+   *  efecto reactivo de `productsQuery` sobre page/size/search/wantsPage. */
   loadProducts(page: number = this.page(), size: number = this.size()): void {
     this.otherError.set(null);
     this.page.set(page);
@@ -303,12 +297,6 @@ export class ProductService {
   /** Aplica el término de búsqueda y recarga desde la página 1. */
   setSearch(term: string): void {
     this.search.set(term);
-    this.loadProducts(1);
-  }
-
-  /** Aplica el filtro de estado y recarga desde la página 1. */
-  setActiveFilter(filter: '' | 'active' | 'inactive'): void {
-    this.activeFilter.set(filter);
     this.loadProducts(1);
   }
 
@@ -384,7 +372,6 @@ export class ProductService {
         page: this.page(),
         size: this.size(),
         search: this.search().trim(),
-        active: this.activeFilter(),
         available: this.availabilityFilter(),
         category: this.categoryFilter(),
       },
@@ -545,11 +532,6 @@ export class ProductService {
     }));
   }
 
-  /** Devuelve una presentación desactivada a la carta. */
-  async restoreVariant(variantId: string): Promise<boolean> {
-    return this.updateVariant(variantId, { active: true });
-  }
-
   async createVariant(productId: string, form: VariantForm): Promise<boolean> {
     const payload: VariantCreatePayload = {
       presentation_id: form.presentation_id,
@@ -608,7 +590,7 @@ export class ProductService {
    * Misma razón de ser que `fetchVariantRecipeRaw`: 404 es vacío válido, lo demás se propaga.
    * El GET de los links y el catálogo de grupos se piden EN PARALELO (como ya hacía el código
    * original) — no uno tras otro — para no introducir latencia nueva en las llamadas de una
-   * sola variante (`restoreVariant()`, `retryVariant()`).
+   * sola variante (p. ej. `ProductFormComponent.restoreVariant()`).
    */
   private async fetchVariantOptionGroupsRaw(variantId: string): Promise<VariantOptionGroupDraft[]> {
     try {

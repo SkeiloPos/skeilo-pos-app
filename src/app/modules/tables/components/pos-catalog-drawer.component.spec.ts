@@ -57,7 +57,11 @@ describe('PosCatalogDrawerComponent', () => {
     http = TestBed.inject(HttpTestingController);
 
     menuService.categories.set([
-      { id: 'c1', name: 'Bebidas', products: [product('p1', 'Malteada de fresa'), product('p2', 'Jugo de mango')] },
+      {
+        id: 'c1',
+        name: 'Bebidas',
+        products: [product('p1', 'Malteada de fresa'), product('p2', 'Jugo de mango')],
+      },
       { id: 'c2', name: 'Postres', products: [product('p3', 'Helado de fresa')] },
     ]);
     store.catalogCategoryId.set('c1');
@@ -107,8 +111,8 @@ describe('PosCatalogDrawerComponent', () => {
     expect(text).toContain('Malteada de fresa');
     expect(text).not.toContain('Helado de fresa');
 
-    const categoryButton = Array.from(fixture.nativeElement.querySelectorAll('button')).find((b) =>
-      (b as HTMLButtonElement).textContent?.trim() === 'Postres',
+    const categoryButton = Array.from(fixture.nativeElement.querySelectorAll('button')).find(
+      (b) => (b as HTMLButtonElement).textContent?.trim() === 'Postres',
     ) as HTMLButtonElement;
     categoryButton.click();
     fixture.detectChanges();
@@ -147,7 +151,9 @@ describe('PosCatalogDrawerComponent', () => {
       name,
       description: null,
       image_url: null,
-      variants: [{ id: `${id}-v1`, name: 'Única', price: 8000, option_groups: [], promotion: promo }],
+      variants: [
+        { id: `${id}-v1`, name: 'Única', price: 8000, option_groups: [], promotion: promo },
+      ],
       option_groups: [],
       available: true,
     } as unknown as MenuProduct;
@@ -155,9 +161,19 @@ describe('PosCatalogDrawerComponent', () => {
 
   it('Scenario 1: pinta la condición legible del backend (short_condition), no la insignia local "-50%"', () => {
     menuService.categories.set([
-      { id: 'c1', name: 'Bebidas', products: [
-        productWithPromo('p1', 'Cono', { short_condition: '2 x -50%', display_text: '2 x -50% · ≈ $4.000 c/u', min_qty: 2, type: 'percent', value: 50 }),
-      ] },
+      {
+        id: 'c1',
+        name: 'Bebidas',
+        products: [
+          productWithPromo('p1', 'Cono', {
+            short_condition: '2 x -50%',
+            display_text: '2 x -50% · ≈ $4.000 c/u',
+            min_qty: 2,
+            type: 'percent',
+            value: 50,
+          }),
+        ],
+      },
     ]);
     fixture.detectChanges();
 
@@ -167,9 +183,19 @@ describe('PosCatalogDrawerComponent', () => {
 
   it('Scenario 2: regla de paquete → muestra esa condición ("3 x $20.000"), no un precio unitario suelto', () => {
     menuService.categories.set([
-      { id: 'c1', name: 'Bebidas', products: [
-        productWithPromo('p1', 'Paquete', { short_condition: '3 x $20.000', display_text: '3 x $20.000 · ≈ $6.667 c/u', min_qty: 3, type: 'package_price', value: 20000 }),
-      ] },
+      {
+        id: 'c1',
+        name: 'Bebidas',
+        products: [
+          productWithPromo('p1', 'Paquete', {
+            short_condition: '3 x $20.000',
+            display_text: '3 x $20.000 · ≈ $6.667 c/u',
+            min_qty: 3,
+            type: 'package_price',
+            value: 20000,
+          }),
+        ],
+      },
     ]);
     fixture.detectChanges();
 
@@ -190,9 +216,19 @@ describe('PosCatalogDrawerComponent', () => {
 
   it('Scenario 4: min_qty = 1 → se pinta el texto del backend tal cual, sin rama especial', () => {
     menuService.categories.set([
-      { id: 'c1', name: 'Bebidas', products: [
-        productWithPromo('p1', 'Cono', { short_condition: '-15%', display_text: '$6.800 c/u', min_qty: 1, type: 'percent', value: 15 }),
-      ] },
+      {
+        id: 'c1',
+        name: 'Bebidas',
+        products: [
+          productWithPromo('p1', 'Cono', {
+            short_condition: '-15%',
+            display_text: '$6.800 c/u',
+            min_qty: 1,
+            type: 'percent',
+            value: 15,
+          }),
+        ],
+      },
     ]);
     fixture.detectChanges();
 
@@ -204,9 +240,19 @@ describe('PosCatalogDrawerComponent', () => {
   // estilo lucide, research.md punto 3) — el emoji sigue sin aparecer.
   it('la insignia de promoción ya no usa el emoji 🏷️ ni el ícono Material (spec 131)', () => {
     menuService.categories.set([
-      { id: 'c1', name: 'Bebidas', products: [
-        productWithPromo('p1', 'Cono', { short_condition: '-15%', display_text: '$6.800 c/u', min_qty: 1, type: 'percent', value: 15 }),
-      ] },
+      {
+        id: 'c1',
+        name: 'Bebidas',
+        products: [
+          productWithPromo('p1', 'Cono', {
+            short_condition: '-15%',
+            display_text: '$6.800 c/u',
+            min_qty: 1,
+            type: 'percent',
+            value: 15,
+          }),
+        ],
+      },
     ]);
     fixture.detectChanges();
 
@@ -215,7 +261,7 @@ describe('PosCatalogDrawerComponent', () => {
     expect(el.querySelector('app-lucide-icon svg')).toBeTruthy();
   });
 
-  it('"← Volver a la lista" cierra el catálogo sin perder ningún ítem ya agregado', () => {
+  it('"←Volver" cierra el catálogo sin perder ningún ítem ya agregado', () => {
     store.draftLines.set([
       {
         kind: 'product',
@@ -232,10 +278,11 @@ describe('PosCatalogDrawerComponent', () => {
     store.catalogOpen.set(true);
     fixture.detectChanges();
 
-    // Spec 131: el ícono "←" artesanal pasa a un app-lucide-icon "arrow-left" —
-    // el texto del botón ya no lleva la flecha.
+    // Spec 131/HU-014: el ícono pasa por `app-button` (Material "arrow_back") —
+    // el texto del botón ya no lleva la flecha artesanal, solo la etiqueta.
+    // Acortado a "Volver" (sin "a la lista") en una edición posterior.
     const backButton = Array.from(fixture.nativeElement.querySelectorAll('button')).find((b) =>
-      (b as HTMLButtonElement).textContent?.trim() === 'Volver a la lista',
+      (b as HTMLButtonElement).textContent?.includes('Volver'),
     ) as HTMLButtonElement;
     backButton.click();
 
@@ -294,7 +341,11 @@ describe('PosCatalogDrawerComponent', () => {
 
   it('un cambio available:false (inventario) deshabilita la tarjeta igual que la marca manual, con el drawer abierto', () => {
     menuService.categories.set([
-      { id: 'c1', name: 'Bebidas', products: [soldOutByInventoryProduct('p1', 'Granizado de mora')] },
+      {
+        id: 'c1',
+        name: 'Bebidas',
+        products: [soldOutByInventoryProduct('p1', 'Granizado de mora')],
+      },
     ]);
     fixture.detectChanges();
 
@@ -328,30 +379,51 @@ describe('PosCatalogDrawerComponent', () => {
 
   function productoConPromo(id: string, name: string, minQty = 2): MenuProduct {
     return {
-      id, name, description: null, image_url: null, option_groups: [], available: true,
-      variants: [{
-        id: `${id}-v1`, name: 'Única', price: 17000, option_groups: [], available: true,
-        promotion: {
-          condition_text: '2 x $17.000', short_condition: '2 x $17.000', unit_equivalent: 8500,
-          unit_equivalent_approx: false, unit_equivalent_text: '$8.500 c/u',
-          display_text: '2 x $17.000', type: 'package_price', min_qty: minQty, value: 17000,
+      id,
+      name,
+      description: null,
+      image_url: null,
+      option_groups: [],
+      available: true,
+      variants: [
+        {
+          id: `${id}-v1`,
+          name: 'Única',
+          price: 17000,
+          option_groups: [],
+          available: true,
+          promotion: {
+            condition_text: '2 x $17.000',
+            short_condition: '2 x $17.000',
+            unit_equivalent: 8500,
+            unit_equivalent_approx: false,
+            unit_equivalent_text: '$8.500 c/u',
+            display_text: '2 x $17.000',
+            type: 'package_price',
+            min_qty: minQty,
+            value: 17000,
+          },
         },
-      }],
+      ],
     } as unknown as MenuProduct;
   }
 
   it('T011: la fila de categorías incluye el botón "Promociones"', () => {
     fixture.detectChanges();
 
-    const textos = Array.from(fixture.nativeElement.querySelectorAll('button')).map(
-      (b) => (b as HTMLButtonElement).textContent?.trim(),
+    const textos = Array.from(fixture.nativeElement.querySelectorAll('button')).map((b) =>
+      (b as HTMLButtonElement).textContent?.trim(),
     );
     expect(textos.some((t) => t?.includes('Promociones'))).toBe(true);
   });
 
   it('T012: al seleccionar "Promociones" la grilla muestra solo productos en promoción, con su condición visible', () => {
     menuService.categories.set([
-      { id: 'c1', name: 'Bebidas', products: [productoConPromo('p1', 'Malteada Promo'), product('p2', 'Jugo Normal')] },
+      {
+        id: 'c1',
+        name: 'Bebidas',
+        products: [productoConPromo('p1', 'Malteada Promo'), product('p2', 'Jugo Normal')],
+      },
     ]);
     fixture.detectChanges();
 
@@ -368,7 +440,9 @@ describe('PosCatalogDrawerComponent', () => {
   });
 
   it('T013: sin promociones vigentes, "Promociones" muestra el mismo mensaje explícito que manual-order-page', () => {
-    menuService.categories.set([{ id: 'c1', name: 'Bebidas', products: [product('p1', 'Jugo Normal')] }]);
+    menuService.categories.set([
+      { id: 'c1', name: 'Bebidas', products: [product('p1', 'Jugo Normal')] },
+    ]);
     fixture.detectChanges();
 
     const promoBtn = Array.from(fixture.nativeElement.querySelectorAll('button')).find((b) =>
@@ -377,7 +451,9 @@ describe('PosCatalogDrawerComponent', () => {
     promoBtn.click();
     fixture.detectChanges();
 
-    expect((fixture.nativeElement as HTMLElement).textContent).toContain('No hay promociones activas en este momento');
+    expect((fixture.nativeElement as HTMLElement).textContent).toContain(
+      'No hay promociones activas en este momento',
+    );
   });
 
   it('T026/T040: openConfig recibe fromPromotions=true desde "Promociones", false desde una categoría (FR-014)', () => {
@@ -387,9 +463,10 @@ describe('PosCatalogDrawerComponent', () => {
     fixture.detectChanges();
     const openSpy = vi.spyOn(store, 'openConfig');
 
-    const card = () => Array.from(fixture.nativeElement.querySelectorAll('button')).find((b) =>
-      (b as HTMLButtonElement).textContent?.includes('Malteada Promo'),
-    ) as HTMLButtonElement;
+    const card = () =>
+      Array.from(fixture.nativeElement.querySelectorAll('button')).find((b) =>
+        (b as HTMLButtonElement).textContent?.includes('Malteada Promo'),
+      ) as HTMLButtonElement;
 
     card().click(); // desde la categoría "Bebidas" (no "Promociones")
     expect(openSpy).toHaveBeenLastCalledWith(expect.anything(), false);
@@ -408,7 +485,8 @@ describe('PosCatalogDrawerComponent', () => {
     fixture.detectChanges();
     const el = fixture.nativeElement as HTMLElement;
     const traduccion = simulateTranslation(el);
-    const mensaje = (): string => (el.querySelector('p.py-10')?.textContent ?? '').replace(/\s+/g, ' ').trim();
+    const mensaje = (): string =>
+      (el.querySelector('p.py-10')?.textContent ?? '').replace(/\s+/g, ' ').trim();
     const cambiar = (fn: () => void): void => {
       fn();
       fixture.detectChanges();

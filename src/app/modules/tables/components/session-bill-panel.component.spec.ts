@@ -274,10 +274,10 @@ describe('SessionBillPanelComponent', () => {
     });
   });
 
-  // ── "Ya pagado" (bugfix spec 049: mesa con pedido ya cobrado, bill=$0) ────
-  describe('resumen "Ya pagado" (paidSummary)', () => {
-    it('sin paidSummary no muestra ninguna sección "Ya pagado"', () => {
-      expect(fixture.nativeElement.textContent).not.toContain('Ya pagado');
+  // ── "Pagado" (bugfix spec 049: mesa con pedido ya cobrado, bill=$0) ────
+  describe('resumen "Pagado" (paidSummary)', () => {
+    it('sin paidSummary no muestra ninguna sección "Pagado"', () => {
+      expect(fixture.nativeElement.textContent).not.toContain('Pagado');
     });
 
     it('spec 115 (A-132): con paidSummary muestra Subtotal y Total ambos ya netos (7.000), sin fila "Descuento" ni el bruto 8.000', () => {
@@ -285,7 +285,7 @@ describe('SessionBillPanelComponent', () => {
       fixture.detectChanges();
 
       const texto = fixture.nativeElement.textContent as string;
-      expect(texto).toContain('Ya pagado');
+      expect(texto).toContain('Pagado');
       expect(texto).not.toContain('Descuento');
       expect(texto).not.toContain('8.000');
       expect(texto).toContain('7.000');
@@ -297,7 +297,7 @@ describe('SessionBillPanelComponent', () => {
       fixture.componentRef.setInput('paidSummary', { subtotal: 8000, discount: 0, total: 8000 });
       fixture.detectChanges();
 
-      expect(fixture.nativeElement.textContent).toContain('Ya pagado');
+      expect(fixture.nativeElement.textContent).toContain('Pagado');
     });
 
     it('sin descuento en lo pagado, no muestra la fila "Descuento" de esa sección', () => {
@@ -305,24 +305,8 @@ describe('SessionBillPanelComponent', () => {
       fixture.detectChanges();
 
       const texto = fixture.nativeElement.textContent as string;
-      expect(texto).toContain('Ya pagado');
+      expect(texto).toContain('Pagado');
       expect(texto).not.toContain('Descuento');
-    });
-  });
-
-  // ── A pedido del usuario: total del pedido enfocado por su pestaña "Pedido N" ──
-  describe('selectedOrderTotal (total del pedido enfocado)', () => {
-    it('sin selectedOrderTotal no muestra "Total pedido" (mesa con un único pedido, sin pestañas)', () => {
-      expect(fixture.nativeElement.textContent).not.toContain('Total pedido');
-    });
-
-    it('con selectedOrderTotal, lo muestra aparte del resto del desglose de la mesa', () => {
-      fixture.componentRef.setInput('selectedOrderTotal', 12000);
-      fixture.detectChanges();
-
-      const texto = fixture.nativeElement.textContent as string;
-      expect(texto).toContain('Total pedido');
-      expect(texto).toContain('12.000');
     });
   });
 

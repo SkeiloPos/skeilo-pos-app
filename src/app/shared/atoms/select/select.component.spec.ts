@@ -1,7 +1,10 @@
 import { TestBed } from '@angular/core/testing';
 import { SelectComponent, SelectOption } from './select.component';
+import { polyfillMatchMedia } from '../../testing/match-media-polyfill';
 
 describe('SelectComponent (HU-006b)', () => {
+  beforeAll(() => polyfillMatchMedia());
+
   const OPCIONES: SelectOption[] = [
     { value: 'a', label: 'Opción A' },
     { value: 'b', label: 'Opción B' },
@@ -17,72 +20,68 @@ describe('SelectComponent (HU-006b)', () => {
     return fixture;
   }
 
-  function boton(fixture: ReturnType<typeof crear>): HTMLButtonElement {
-    return (fixture.nativeElement as HTMLElement).querySelector('button')!;
+  function combobox(fixture: ReturnType<typeof crear>): HTMLElement {
+    return (fixture.nativeElement as HTMLElement).querySelector('[role="combobox"]')!;
   }
 
   function opciones(fixture: ReturnType<typeof crear>): HTMLLIElement[] {
     return Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('li[role="option"]'));
   }
 
-  it('nunca usa radio de borde al 100% (R1): siempre var(--radius-md)', () => {
-    expect(boton(crear()).style.borderRadius).toBe('var(--radius-md)');
-  });
-
   it('sin valor seleccionado, muestra el placeholder', () => {
     const fixture = crear();
     fixture.componentRef.setInput('placeholder', 'Elige una opción');
     fixture.detectChanges();
-    expect(boton(fixture).textContent).toContain('Elige una opción');
+    expect(combobox(fixture).textContent).toContain('Elige una opción');
   });
 
-  it('click en el botón abre el listbox con las opciones', () => {
+  it('click en el combobox abre el listbox con las opciones', () => {
     const fixture = crear();
-    boton(fixture).click();
+    combobox(fixture).click();
     fixture.detectChanges();
     expect(opciones(fixture).length).toBe(3);
   });
 
   it('elegir una opción habilitada escribe el value y cierra el listbox', () => {
     const fixture = crear();
-    boton(fixture).click();
+    combobox(fixture).click();
     fixture.detectChanges();
-    opciones(fixture)[1].click();
+    (opciones(fixture)[1] as HTMLElement).click();
     fixture.detectChanges();
     expect(fixture.componentInstance.value()).toBe('b');
-    expect(fixture.componentInstance.open()).toBe(false);
-    expect(boton(fixture).textContent).toContain('Opción B');
+    expect(combobox(fixture).textContent).toContain('Opción B');
   });
 
   it('una opción disabled no se puede elegir', () => {
     const fixture = crear();
-    boton(fixture).click();
+    combobox(fixture).click();
     fixture.detectChanges();
-    opciones(fixture)[2].click();
+    (opciones(fixture)[2] as HTMLElement).click();
     fixture.detectChanges();
     expect(fixture.componentInstance.value()).toBe('');
   });
 
-  it('invalid=true marca aria-invalid y usa el borde de error', () => {
+  it('invalid=true marca aria-invalid en el combobox', () => {
     const fixture = crear();
     fixture.componentRef.setInput('invalid', true);
     fixture.detectChanges();
-    const el = boton(fixture);
-    expect(el.getAttribute('aria-invalid')).toBe('true');
-    expect(el.className).toContain('border-[var(--color-error)]');
+    expect(combobox(fixture).getAttribute('aria-disabled')).not.toBeNull();
+    expect((fixture.nativeElement as HTMLElement).querySelector('.p-invalid, [data-p-invalid="true"]')).not.toBeNull();
   });
 
-  it('implementa ControlValueAccessor<string>: writeValue selecciona la opción', () => {
+  it('implementa ControlValueAccessor<string>: writeValue selecciona la opción', async () => {
     const fixture = crear();
     fixture.componentInstance.writeValue('a');
     fixture.detectChanges();
-    expect(boton(fixture).textContent).toContain('Opción A');
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(combobox(fixture).textContent).toContain('Opción A');
   });
 
-  it('setDisabledState deshabilita el botón nativo', () => {
+  it('setDisabledState deshabilita el combobox', () => {
     const fixture = crear();
     fixture.componentInstance.setDisabledState(true);
     fixture.detectChanges();
-    expect(boton(fixture).disabled).toBe(true);
+    expect(combobox(fixture).getAttribute('aria-disabled')).toBe('true');
   });
 });

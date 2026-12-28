@@ -90,7 +90,12 @@ function escribirBloqueo(until: number): void {
           </a>
         </div>
       } @else {
-        <form [formGroup]="form" (ngSubmit)="submit()" class="w-full flex flex-col gap-5" novalidate>
+        <form
+          [formGroup]="form"
+          (ngSubmit)="submit()"
+          class="w-full flex flex-col gap-5"
+          novalidate
+        >
           <div>
             <h1 class="auth-title">Restablece tu contraseña.</h1>
             <p class="auth-subtitle">
@@ -112,7 +117,7 @@ function escribirBloqueo(until: number): void {
             />
           </label>
           @if (emailError()) {
-            <p class="-mt-3 text-[13px] font-medium" style="color: var(--auth-error)">
+            <p class="-mt-3 text-sm font-medium" style="color: var(--auth-error)">
               {{ emailError() }}
             </p>
           }

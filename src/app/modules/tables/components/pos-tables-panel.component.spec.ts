@@ -184,10 +184,12 @@ describe('PosTablesPanelComponent', () => {
     expect(store.tableCounts()).toEqual({ total: 3, libres: 1, ocupadas: 2, pendientes: 0 });
   });
 
-  const tableCard = (label: string): HTMLButtonElement | undefined =>
-    Array.from(fixture.nativeElement.querySelectorAll('button')).find((b) =>
-      (b as HTMLButtonElement).textContent?.includes(label),
-    ) as HTMLButtonElement | undefined;
+  // Rediseño visual (order-summary-card.component.ts): la tarjeta pasó de
+  // `<button>` a `p-card` con `role="button"` -- se busca por rol, no por tag.
+  const tableCard = (label: string): HTMLElement | undefined =>
+    Array.from(fixture.nativeElement.querySelectorAll('[role="button"]')).find((b) =>
+      (b as HTMLElement).textContent?.includes(label),
+    ) as HTMLElement | undefined;
 
   // A pedido del usuario: una mesa libre (sin ningún pedido) no tiene ningún
   // detalle al que navegar -- tocarla solo la selecciona en esta misma

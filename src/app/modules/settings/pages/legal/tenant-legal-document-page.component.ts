@@ -2,6 +2,7 @@ import { Component, OnInit, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { TenantLegalService } from '../../services/tenant-legal.service';
 import { TenantDatePipe } from '../../../../shared/pipes/tenant-date.pipe';
+import { ButtonComponent } from '../../../../shared/atoms/button/button.component';
 
 const CAMPO_LABEL: Partial<Record<string, string>> = {
   razon_social: 'Razón social',
@@ -21,7 +22,7 @@ const CAMPO_LABEL: Partial<Record<string, string>> = {
 @Component({
   selector: 'app-tenant-legal-document-page',
   standalone: true,
-  imports: [FormsModule, TenantDatePipe],
+  imports: [FormsModule, TenantDatePipe, ButtonComponent],
   template: `
     <div class="ajustes-theme flex flex-col pt-2 gap-6">
       @if (service.templateUpdateStatus()?.actualizacion_pendiente) {
@@ -79,20 +80,12 @@ const CAMPO_LABEL: Partial<Record<string, string>> = {
           <input id="telefono_contacto" class="aj-input" [(ngModel)]="form.telefono_contacto" />
 
           <div class="flex gap-3">
-            <button
-              (click)="saveProfile()"
-              [disabled]="service.isSubmitting()"
-              class="aj-btn-secondary text-sm"
-            >
+            <app-button variant="secondary" size="sm" [disabled]="service.isSubmitting()" (clicked)="saveProfile()">
               Guardar datos
-            </button>
-            <button
-              (click)="preview()"
-              [disabled]="service.isSubmitting()"
-              class="aj-btn-secondary text-sm"
-            >
+            </app-button>
+            <app-button variant="secondary" size="sm" [disabled]="service.isSubmitting()" (clicked)="preview()">
               Vista previa
-            </button>
+            </app-button>
           </div>
         </div>
       </div>
@@ -105,13 +98,9 @@ const CAMPO_LABEL: Partial<Record<string, string>> = {
           </div>
           <div class="min-w-0">
             <div class="rounded-xl border border-gray-200 p-4 text-sm whitespace-pre-wrap">{{ html }}</div>
-            <button
-              (click)="publish()"
-              [disabled]="service.isSubmitting()"
-              class="aj-btn-primary text-sm mt-3"
-            >
+            <app-button variant="primary" size="sm" class="mt-3 block" [disabled]="service.isSubmitting()" (clicked)="publish()">
               Publicar documento legal
-            </button>
+            </app-button>
           </div>
         </div>
       }

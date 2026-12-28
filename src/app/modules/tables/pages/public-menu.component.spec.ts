@@ -5,7 +5,11 @@ import { ActivatedRoute, Router, convertToParamMap } from '@angular/router';
 import { of } from 'rxjs';
 import { vi } from 'vitest';
 import { PROMOTIONS_TAB_ID, PublicMenuComponent } from './public-menu.component';
-import { DinerService, DinerSessionExpiredError, PendingPaymentExitError } from '../services/diner.service';
+import {
+  DinerService,
+  DinerSessionExpiredError,
+  PendingPaymentExitError,
+} from '../services/diner.service';
 import { DinerTokenStore } from '../services/diner-token.store';
 import { CartLine, DiningCartService } from '../services/dining-cart.service';
 import { AdjustedOption, DinerPaymentMethod } from '../interfaces/diner.interface';
@@ -234,7 +238,9 @@ describe('PublicMenuComponent', () => {
 
     expect(second.view()).toBe('exited');
     const texto = (fixture2.nativeElement as HTMLElement).textContent ?? '';
-    expect(texto).toContain('Por favor, escanea nuevamente el código QR de la mesa para ingresar al menú');
+    expect(texto).toContain(
+      'Por favor, escanea nuevamente el código QR de la mesa para ingresar al menú',
+    );
     expect(texto).not.toContain('Acceso finalizado');
     expect(texto).not.toContain('Gracias por tu visita');
     expect(texto).not.toContain('🍦');
@@ -242,7 +248,11 @@ describe('PublicMenuComponent', () => {
   });
 
   it('la pantalla de gracias tras "Salir" muestra el logo y el nombre del negocio (no el emoji) cuando hay branding disponible', async () => {
-    const business: ResolvedBusiness = { name: 'Heladería Polar', logo_url: 'https://cdn.example/logo.png', timezone: 'America/Bogota' };
+    const business: ResolvedBusiness = {
+      name: 'Heladería Polar',
+      logo_url: 'https://cdn.example/logo.png',
+      timezone: 'America/Bogota',
+    };
     const { component, fixture } = await createComponent('tok-1', [], { business });
     await component.exit();
     fixture.detectChanges();
@@ -281,7 +291,11 @@ describe('PublicMenuComponent', () => {
 
   it('un producto sin image_url renderiza <app-icon name="image-off">, no el emoji 🍦 (FR-016 a FR-018)', async () => {
     const categories: MenuCategory[] = [
-      { id: 'c1', name: 'Helados', products: [product({ id: 'p1', name: 'Sin foto', image_url: null })] },
+      {
+        id: 'c1',
+        name: 'Helados',
+        products: [product({ id: 'p1', name: 'Sin foto', image_url: null })],
+      },
     ];
     const { fixture } = await createComponent('tok-1', categories, { withSession: true });
 
@@ -296,12 +310,16 @@ describe('PublicMenuComponent', () => {
       {
         id: 'c1',
         name: 'Helados',
-        products: [product({ id: 'p2', name: 'Con foto', image_url: 'https://cdn.example/p2.jpg' })],
+        products: [
+          product({ id: 'p2', name: 'Con foto', image_url: 'https://cdn.example/p2.jpg' }),
+        ],
       },
     ];
     const { fixture } = await createComponent('tok-1', categories, { withSession: true });
 
-    const img = fixture.nativeElement.querySelector('img[alt="Con foto"]') as HTMLImageElement | null;
+    const img = fixture.nativeElement.querySelector(
+      'img[alt="Con foto"]',
+    ) as HTMLImageElement | null;
     expect(img?.src).toBe('https://cdn.example/p2.jpg');
     expect(fixture.nativeElement.querySelector('app-icon[name="image-off"]')).toBeNull();
   });
@@ -310,7 +328,11 @@ describe('PublicMenuComponent', () => {
 
   it('un producto agotado sigue visible en el menú, con la etiqueta "Agotado"', async () => {
     const categories: MenuCategory[] = [
-      { id: 'c1', name: 'Helados', products: [product({ id: 'p1', name: 'Fresa boom', sold_out: true })] },
+      {
+        id: 'c1',
+        name: 'Helados',
+        products: [product({ id: 'p1', name: 'Fresa boom', sold_out: true })],
+      },
     ];
     const { fixture } = await createComponent('tok-1', categories, { withSession: true });
 
@@ -321,7 +343,11 @@ describe('PublicMenuComponent', () => {
 
   it('el botón de un producto agotado está deshabilitado y no abre la selección de variante', async () => {
     const categories: MenuCategory[] = [
-      { id: 'c1', name: 'Helados', products: [product({ id: 'p1', name: 'Fresa boom', sold_out: true })] },
+      {
+        id: 'c1',
+        name: 'Helados',
+        products: [product({ id: 'p1', name: 'Fresa boom', sold_out: true })],
+      },
     ];
     const { fixture } = await createComponent('tok-1', categories, { withSession: true });
 
@@ -336,7 +362,11 @@ describe('PublicMenuComponent', () => {
 
   it('un producto disponible no muestra la etiqueta "Agotado" ni queda deshabilitado', async () => {
     const categories: MenuCategory[] = [
-      { id: 'c1', name: 'Helados', products: [product({ id: 'p1', name: 'Oreo split', sold_out: false })] },
+      {
+        id: 'c1',
+        name: 'Helados',
+        products: [product({ id: 'p1', name: 'Oreo split', sold_out: false })],
+      },
     ];
     const { fixture } = await createComponent('tok-1', categories, { withSession: true });
 
@@ -350,7 +380,10 @@ describe('PublicMenuComponent', () => {
 
   // ── spec 148 (T040): disponibilidad en vivo, sin recargar ────────────────
   describe('disponibilidad en vivo (spec 148)', () => {
-    function findButton(fixture: ComponentFixture<PublicMenuComponent>, text: string): HTMLButtonElement {
+    function findButton(
+      fixture: ComponentFixture<PublicMenuComponent>,
+      text: string,
+    ): HTMLButtonElement {
       return Array.from(fixture.nativeElement.querySelectorAll('button')).find((b) =>
         (b as HTMLButtonElement).textContent?.includes(text),
       ) as HTMLButtonElement;
@@ -358,9 +391,15 @@ describe('PublicMenuComponent', () => {
 
     it('un cambio product.sold_out deshabilita la tarjeta sin recargar', async () => {
       const categories: MenuCategory[] = [
-        { id: 'c1', name: 'Helados', products: [product({ id: 'p1', name: 'Fresa boom', sold_out: false })] },
+        {
+          id: 'c1',
+          name: 'Helados',
+          products: [product({ id: 'p1', name: 'Fresa boom', sold_out: false })],
+        },
       ];
-      const { fixture, component } = await createComponent('tok-1', categories, { withSession: true });
+      const { fixture, component } = await createComponent('tok-1', categories, {
+        withSession: true,
+      });
 
       expect(findButton(fixture, 'Fresa boom').disabled).toBe(false);
 
@@ -374,13 +413,23 @@ describe('PublicMenuComponent', () => {
 
     it('un cambio available:false (inventario) deshabilita la tarjeta igual que la marca manual', async () => {
       const categories: MenuCategory[] = [
-        { id: 'c1', name: 'Granizados', products: [product({ id: 'p1', name: 'Granizado de mora', sold_out: false, available: true })] },
+        {
+          id: 'c1',
+          name: 'Granizados',
+          products: [
+            product({ id: 'p1', name: 'Granizado de mora', sold_out: false, available: true }),
+          ],
+        },
       ];
-      const { fixture, component } = await createComponent('tok-1', categories, { withSession: true });
+      const { fixture, component } = await createComponent('tok-1', categories, {
+        withSession: true,
+      });
 
       expect(findButton(fixture, 'Granizado de mora').disabled).toBe(false);
 
-      component.applyAvailability([{ kind: 'product', id: 'p1', sold_out: false, available: false }]);
+      component.applyAvailability([
+        { kind: 'product', id: 'p1', sold_out: false, available: false },
+      ]);
       fixture.detectChanges();
 
       expect(findButton(fixture, 'Granizado de mora').disabled).toBe(true);
@@ -390,9 +439,15 @@ describe('PublicMenuComponent', () => {
 
     it('el selector abierto deshabilita "Agregar" cuando el producto se agota, sin perder lo elegido', async () => {
       const categories: MenuCategory[] = [
-        { id: 'c1', name: 'Helados', products: [product({ id: 'p1', name: 'Fresa boom', sold_out: false })] },
+        {
+          id: 'c1',
+          name: 'Helados',
+          products: [product({ id: 'p1', name: 'Fresa boom', sold_out: false })],
+        },
       ];
-      const { fixture, component } = await createComponent('tok-1', categories, { withSession: true });
+      const { fixture, component } = await createComponent('tok-1', categories, {
+        withSession: true,
+      });
 
       component.openProduct(component.visibleProducts()[0]);
       fixture.detectChanges();
@@ -409,12 +464,20 @@ describe('PublicMenuComponent', () => {
 
     it('volver a disponible rehabilita la tarjeta', async () => {
       const categories: MenuCategory[] = [
-        { id: 'c1', name: 'Helados', products: [product({ id: 'p1', name: 'Fresa boom', sold_out: true })] },
+        {
+          id: 'c1',
+          name: 'Helados',
+          products: [product({ id: 'p1', name: 'Fresa boom', sold_out: true })],
+        },
       ];
-      const { fixture, component } = await createComponent('tok-1', categories, { withSession: true });
+      const { fixture, component } = await createComponent('tok-1', categories, {
+        withSession: true,
+      });
       expect(findButton(fixture, 'Fresa boom').disabled).toBe(true);
 
-      component.applyAvailability([{ kind: 'product', id: 'p1', sold_out: false, available: true }]);
+      component.applyAvailability([
+        { kind: 'product', id: 'p1', sold_out: false, available: true },
+      ]);
       fixture.detectChanges();
 
       expect(findButton(fixture, 'Fresa boom').disabled).toBe(false);
@@ -472,7 +535,15 @@ describe('PublicMenuComponent', () => {
       channel: 'QR_MENU',
       status: 'pendiente',
       created_at: new Date().toISOString(),
-      items: [{ id: 'it1', product_variant_id: 'v1', quantity: 1, unit_price: '5000', estado_cocina: 'pendiente' }],
+      items: [
+        {
+          id: 'it1',
+          product_variant_id: 'v1',
+          quantity: 1,
+          unit_price: '5000',
+          estado_cocina: 'pendiente',
+        },
+      ],
     };
     const { fixture, component } = await createComponent('tok-1', [], { withSession: true });
     component.myOrders.set([order]);
@@ -493,8 +564,20 @@ describe('PublicMenuComponent', () => {
       status: 'pendiente',
       created_at: new Date().toISOString(),
       items: [
-        { id: 'it1', product_variant_id: 'v1', quantity: 2, unit_price: '5000', estado_cocina: 'pendiente' },
-        { id: 'it2', product_variant_id: 'v1', quantity: 1, unit_price: '3000', estado_cocina: 'pendiente' },
+        {
+          id: 'it1',
+          product_variant_id: 'v1',
+          quantity: 2,
+          unit_price: '5000',
+          estado_cocina: 'pendiente',
+        },
+        {
+          id: 'it2',
+          product_variant_id: 'v1',
+          quantity: 1,
+          unit_price: '3000',
+          estado_cocina: 'pendiente',
+        },
       ],
     };
     const { fixture } = await createComponent('tok-1', [], { withSession: true });
@@ -510,17 +593,32 @@ describe('PublicMenuComponent', () => {
 
   // ── Desglose de pago mixto en "Mis pedidos" (spec 130, FR-008) ────────────
 
-  function buildMixedOrder(overrides: Partial<NonNullable<DiningOrder['current_payment_attempt']>>): DiningOrder {
+  function buildMixedOrder(
+    overrides: Partial<NonNullable<DiningOrder['current_payment_attempt']>>,
+  ): DiningOrder {
     return {
       id: 'o1',
       channel: 'QR_MENU',
       status: 'pendiente',
       created_at: new Date().toISOString(),
-      items: [{ id: 'it1', product_variant_id: 'v1', quantity: 1, unit_price: '8000', estado_cocina: 'pendiente' }],
+      items: [
+        {
+          id: 'it1',
+          product_variant_id: 'v1',
+          quantity: 1,
+          unit_price: '8000',
+          estado_cocina: 'pendiente',
+        },
+      ],
       current_payment_attempt: {
-        id: 'a1', status: 'pendiente', payment_method_name: 'Pago mixto', is_cash: false,
+        id: 'a1',
+        status: 'pendiente',
+        payment_method_name: 'Pago mixto',
+        is_cash: false,
         receipt_file_url: 'https://example.invalid/a.jpg',
-        cash_amount: 3000, transfer_amount: 5000, cash_confirmed_at: null,
+        cash_amount: 3000,
+        transfer_amount: 5000,
+        cash_confirmed_at: null,
         ...overrides,
       },
     };
@@ -540,7 +638,9 @@ describe('PublicMenuComponent', () => {
 
   it('pago mixto con solo el efectivo confirmado no muestra "Pago confirmado"', async () => {
     const { fixture } = await createComponent('tok-1', [], { withSession: true });
-    fixture.componentInstance.myOrders.set([buildMixedOrder({ cash_confirmed_at: new Date().toISOString() })]);
+    fixture.componentInstance.myOrders.set([
+      buildMixedOrder({ cash_confirmed_at: new Date().toISOString() }),
+    ]);
     fixture.componentInstance.section.set('pedidos');
     fixture.detectChanges();
 
@@ -568,13 +668,27 @@ describe('PublicMenuComponent', () => {
     const pagadoPorCaja: DiningOrder = {
       id: 'o1',
       channel: 'QR_MENU',
-      status: 'entregada',
+      status: 'entregado',
       payment_status: 'PAID',
       created_at: new Date().toISOString(),
-      items: [{ id: 'it1', product_variant_id: 'v1', quantity: 1, unit_price: '500', estado_cocina: 'entregado' }],
+      items: [
+        {
+          id: 'it1',
+          product_variant_id: 'v1',
+          quantity: 1,
+          unit_price: '500',
+          estado_cocina: 'entregado',
+        },
+      ],
       current_payment_attempt: {
-        id: 'a1', status: 'pendiente', payment_method_name: 'Nequi', is_cash: false,
-        receipt_file_url: null, cash_amount: null, transfer_amount: null, cash_confirmed_at: null,
+        id: 'a1',
+        status: 'pendiente',
+        payment_method_name: 'Nequi',
+        is_cash: false,
+        receipt_file_url: null,
+        cash_amount: null,
+        transfer_amount: null,
+        cash_confirmed_at: null,
       },
     };
     const { fixture } = await createComponent('tok-1', [], { withSession: true });
@@ -593,10 +707,24 @@ describe('PublicMenuComponent', () => {
       status: 'pendiente',
       created_at: new Date().toISOString(),
       qr_payment_instruction_mode: 'PAY_AFTER_RECEIVING',
-      items: [{ id: 'it1', product_variant_id: 'v1', quantity: 1, unit_price: '500', estado_cocina: 'pendiente' }],
+      items: [
+        {
+          id: 'it1',
+          product_variant_id: 'v1',
+          quantity: 1,
+          unit_price: '500',
+          estado_cocina: 'pendiente',
+        },
+      ],
       current_payment_attempt: {
-        id: 'a1', status: 'pendiente', payment_method_name: 'Nequi', is_cash: false,
-        receipt_file_url: null, cash_amount: null, transfer_amount: null, cash_confirmed_at: null,
+        id: 'a1',
+        status: 'pendiente',
+        payment_method_name: 'Nequi',
+        is_cash: false,
+        receipt_file_url: null,
+        cash_amount: null,
+        transfer_amount: null,
+        cash_confirmed_at: null,
       },
     };
     const { fixture } = await createComponent('tok-1', [], { withSession: true });
@@ -606,7 +734,9 @@ describe('PublicMenuComponent', () => {
 
     const texto = (fixture.nativeElement as HTMLElement).textContent ?? '';
     expect(texto).not.toContain('Subir comprobante');
-    expect(texto).toContain('Muestra el comprobante de tu banco al cajero cuando recibas tu pedido.');
+    expect(texto).toContain(
+      'Muestra el comprobante de tu banco al cajero cuando recibas tu pedido.',
+    );
   });
 
   it('tacha el precio de lista y muestra el descontado cuando la línea tiene promoción', async () => {
@@ -649,8 +779,13 @@ describe('PublicMenuComponent', () => {
       created_at: new Date().toISOString(),
       items: [
         {
-          id: 'it1', product_variant_id: 'v1', quantity: 2, unit_price: '15000',
-          addons_total: '3000', line_total: '33000', estado_cocina: 'pendiente',
+          id: 'it1',
+          product_variant_id: 'v1',
+          quantity: 2,
+          unit_price: '15000',
+          addons_total: '3000',
+          line_total: '33000',
+          estado_cocina: 'pendiente',
           options: [{ id: 'oo1', option_id: 'toc', quantity: 1, per_line: true, name: 'Tocino' }],
         },
       ],
@@ -670,9 +805,15 @@ describe('PublicMenuComponent', () => {
     const { fixture } = await createComponent('tok-1', [], { withSession: true });
     const cmp = fixture.componentInstance;
     const item = {
-      id: 'it1', product_variant_id: 'v1', quantity: 2, unit_price: '15000',
-      addons_total: '3000', line_total: '33000', discounted_unit_price: '12000.00',
-      discounted_line_total: '27000.00', estado_cocina: 'pendiente',
+      id: 'it1',
+      product_variant_id: 'v1',
+      quantity: 2,
+      unit_price: '15000',
+      addons_total: '3000',
+      line_total: '33000',
+      discounted_unit_price: '12000.00',
+      discounted_line_total: '27000.00',
+      estado_cocina: 'pendiente',
     } as DiningOrderItem;
 
     expect(cmp.itemOriginalLineTotal(item)).toBe(33000);
@@ -683,7 +824,11 @@ describe('PublicMenuComponent', () => {
   it('spec 089: una línea histórica sin los campos nuevos conserva su total de siempre', async () => {
     const { fixture } = await createComponent('tok-1', [], { withSession: true });
     const item = {
-      id: 'it1', product_variant_id: 'v1', quantity: 2, unit_price: '18000', estado_cocina: 'pendiente',
+      id: 'it1',
+      product_variant_id: 'v1',
+      quantity: 2,
+      unit_price: '18000',
+      estado_cocina: 'pendiente',
     } as DiningOrderItem;
 
     expect(fixture.componentInstance.itemLineTotal(item)).toBe(36000);
@@ -728,7 +873,11 @@ describe('PublicMenuComponent', () => {
   it('CA1: una promoción de paquete vigente produce insignia — hoy no produce ninguna señal', async () => {
     const el = await carta([
       {
-        id: 'v1', name: 'Pequeño 8oz', price: 8000, option_groups: [], available: true,
+        id: 'v1',
+        name: 'Pequeño 8oz',
+        price: 8000,
+        option_groups: [],
+        available: true,
         promotion: promocion(),
       },
     ]);
@@ -739,10 +888,17 @@ describe('PublicMenuComponent', () => {
   it('CA2: una regla de porcentaje produce la MISMA insignia, no una distinta por tipo', async () => {
     const el = await carta([
       {
-        id: 'v1', name: 'Pequeño 8oz', price: 8000, option_groups: [], available: true,
+        id: 'v1',
+        name: 'Pequeño 8oz',
+        price: 8000,
+        option_groups: [],
+        available: true,
         promotion: promocion({
-          type: 'percent', min_qty: 3, value: 15,
-          short_condition: '3 x -15%', display_text: '3 x -15% · $6.800 c/u',
+          type: 'percent',
+          min_qty: 3,
+          value: 15,
+          short_condition: '3 x -15%',
+          display_text: '3 x -15% · $6.800 c/u',
         }),
       },
     ]);
@@ -764,7 +920,11 @@ describe('PublicMenuComponent', () => {
     // La vigencia la resolvió el backend; la tarjeta solo lee lo que llegó (FR-013).
     const el = await carta([
       {
-        id: 'v1', name: 'Pequeño 8oz', price: 8000, option_groups: [], available: true,
+        id: 'v1',
+        name: 'Pequeño 8oz',
+        price: 8000,
+        option_groups: [],
+        available: true,
         promotion: null,
       },
     ]);
@@ -775,11 +935,19 @@ describe('PublicMenuComponent', () => {
   it('CA5: con porcentaje de cantidad mínima 1 se conserva el tachado Y ADEMÁS hay insignia (FR-015)', async () => {
     const el = await carta([
       {
-        id: 'v1', name: 'Pequeño 8oz', price: 8000, discounted_price: 7200,
-        discount_kind: 'percent', option_groups: [], available: true,
+        id: 'v1',
+        name: 'Pequeño 8oz',
+        price: 8000,
+        discounted_price: 7200,
+        discount_kind: 'percent',
+        option_groups: [],
+        available: true,
         promotion: promocion({
-          type: 'percent', min_qty: 1, value: 10,
-          short_condition: '1 x -10%', display_text: '1 x -10% · $7.200 c/u',
+          type: 'percent',
+          min_qty: 1,
+          value: 10,
+          short_condition: '1 x -10%',
+          display_text: '1 x -10% · $7.200 c/u',
         }),
       },
     ]);
@@ -799,7 +967,11 @@ describe('PublicMenuComponent', () => {
   it('FR-012: además de la insignia, la tarjeta ahora muestra el precio de la regla vigente (min_qty >= 2)', async () => {
     const el = await carta([
       {
-        id: 'v1', name: 'Pequeño 8oz', price: 8000, option_groups: [], available: true,
+        id: 'v1',
+        name: 'Pequeño 8oz',
+        price: 8000,
+        option_groups: [],
+        available: true,
         promotion: promocion(), // 2 x $12.000 · $6.000 c/u, min_qty 2
       },
     ]);
@@ -813,11 +985,19 @@ describe('PublicMenuComponent', () => {
   it('FR-013: dos variantes cubiertas con precios distintos → la tarjeta muestra "Desde " + el más barato por unidad', async () => {
     const el = await carta([
       {
-        id: 'v1', name: 'Pequeño 8oz', price: 8000, option_groups: [], available: true,
+        id: 'v1',
+        name: 'Pequeño 8oz',
+        price: 8000,
+        option_groups: [],
+        available: true,
         promotion: promocion({ unit_equivalent: 6000, short_condition: '2 x $12.000' }),
       },
       {
-        id: 'v2', name: 'Grande 16oz', price: 12000, option_groups: [], available: true,
+        id: 'v2',
+        name: 'Grande 16oz',
+        price: 12000,
+        option_groups: [],
+        available: true,
         promotion: promocion({ unit_equivalent: 4500, short_condition: '2 x $9.000' }),
       },
     ]);
@@ -830,11 +1010,19 @@ describe('PublicMenuComponent', () => {
   it('FR-014 (spec 066 FR-015, sin cambio): con min_qty 1 sigue mostrando el precio tachado, sin el texto de "N x"', async () => {
     const el = await carta([
       {
-        id: 'v1', name: 'Pequeño 8oz', price: 8000, discounted_price: 7200,
-        discount_kind: 'percent', option_groups: [], available: true,
+        id: 'v1',
+        name: 'Pequeño 8oz',
+        price: 8000,
+        discounted_price: 7200,
+        discount_kind: 'percent',
+        option_groups: [],
+        available: true,
         promotion: promocion({
-          type: 'percent', min_qty: 1, value: 10,
-          short_condition: '1 x -10%', display_text: '1 x -10% · $7.200 c/u',
+          type: 'percent',
+          min_qty: 1,
+          value: 10,
+          short_condition: '1 x -10%',
+          display_text: '1 x -10% · $7.200 c/u',
         }),
       },
     ]);
@@ -859,7 +1047,10 @@ describe('PublicMenuComponent', () => {
     const categories: MenuCategory[] = [
       { id: 'c1', name: 'Helados', products: [product({ id: 'p1' })] },
     ];
-    const { fixture } = await createComponent('tok-1', categories, { withSession: true, promotions: [] });
+    const { fixture } = await createComponent('tok-1', categories, {
+      withSession: true,
+      promotions: [],
+    });
 
     const texto = (fixture.nativeElement as HTMLElement).textContent ?? '';
     expect(texto).not.toContain('Promociones');
@@ -869,7 +1060,10 @@ describe('PublicMenuComponent', () => {
     const categories: MenuCategory[] = [
       { id: 'c1', name: 'Helados', products: [product({ id: 'p1' })] },
     ];
-    const { fixture } = await createComponent('tok-1', categories, { withSession: true, promotions: [anuncio()] });
+    const { fixture } = await createComponent('tok-1', categories, {
+      withSession: true,
+      promotions: [anuncio()],
+    });
 
     const texto = (fixture.nativeElement as HTMLElement).textContent ?? '';
     expect(texto).toContain('Promociones');
@@ -878,20 +1072,51 @@ describe('PublicMenuComponent', () => {
   it('FR-002: seleccionar "Promociones" filtra a solo los productos con alguna variante en promoción vigente, sin importar la categoría', async () => {
     const categories: MenuCategory[] = [
       {
-        id: 'c1', name: 'Helados',
+        id: 'c1',
+        name: 'Helados',
         products: [
-          product({ id: 'p1', name: 'Con promo', variants: [{ id: 'v1', name: 'Único', price: 8000, option_groups: [], available: true, promotion: promocion() }] }),
+          product({
+            id: 'p1',
+            name: 'Con promo',
+            variants: [
+              {
+                id: 'v1',
+                name: 'Único',
+                price: 8000,
+                option_groups: [],
+                available: true,
+                promotion: promocion(),
+              },
+            ],
+          }),
           product({ id: 'p2', name: 'Sin promo' }),
         ],
       },
       {
-        id: 'c2', name: 'Bebidas',
+        id: 'c2',
+        name: 'Bebidas',
         products: [
-          product({ id: 'p3', name: 'Otra con promo', variants: [{ id: 'v3', name: 'Único', price: 6000, option_groups: [], available: true, promotion: promocion() }] }),
+          product({
+            id: 'p3',
+            name: 'Otra con promo',
+            variants: [
+              {
+                id: 'v3',
+                name: 'Único',
+                price: 6000,
+                option_groups: [],
+                available: true,
+                promotion: promocion(),
+              },
+            ],
+          }),
         ],
       },
     ];
-    const { fixture, component } = await createComponent('tok-1', categories, { withSession: true, promotions: [anuncio()] });
+    const { fixture, component } = await createComponent('tok-1', categories, {
+      withSession: true,
+      promotions: [anuncio()],
+    });
 
     component.selectCategory(PROMOTIONS_TAB_ID);
     fixture.detectChanges();
@@ -903,13 +1128,30 @@ describe('PublicMenuComponent', () => {
   it('FR-003: una tarjeta de producto dentro de "Promociones" conserva la insignia y la condición, igual que en su categoría original', async () => {
     const categories: MenuCategory[] = [
       {
-        id: 'c1', name: 'Helados',
+        id: 'c1',
+        name: 'Helados',
         products: [
-          product({ id: 'p1', name: 'Con promo', variants: [{ id: 'v1', name: 'Único', price: 8000, option_groups: [], available: true, promotion: promocion() }] }),
+          product({
+            id: 'p1',
+            name: 'Con promo',
+            variants: [
+              {
+                id: 'v1',
+                name: 'Único',
+                price: 8000,
+                option_groups: [],
+                available: true,
+                promotion: promocion(),
+              },
+            ],
+          }),
         ],
       },
     ];
-    const { fixture, component } = await createComponent('tok-1', categories, { withSession: true, promotions: [anuncio()] });
+    const { fixture, component } = await createComponent('tok-1', categories, {
+      withSession: true,
+      promotions: [anuncio()],
+    });
 
     component.selectCategory(PROMOTIONS_TAB_ID);
     fixture.detectChanges();
@@ -921,14 +1163,31 @@ describe('PublicMenuComponent', () => {
   it('FR-009: seleccionar una categoría normal después de "Promociones" sigue mostrando todos sus productos, con o sin promoción', async () => {
     const categories: MenuCategory[] = [
       {
-        id: 'c1', name: 'Helados',
+        id: 'c1',
+        name: 'Helados',
         products: [
-          product({ id: 'p1', name: 'Con promo', variants: [{ id: 'v1', name: 'Único', price: 8000, option_groups: [], available: true, promotion: promocion() }] }),
+          product({
+            id: 'p1',
+            name: 'Con promo',
+            variants: [
+              {
+                id: 'v1',
+                name: 'Único',
+                price: 8000,
+                option_groups: [],
+                available: true,
+                promotion: promocion(),
+              },
+            ],
+          }),
           product({ id: 'p2', name: 'Sin promo' }),
         ],
       },
     ];
-    const { fixture, component } = await createComponent('tok-1', categories, { withSession: true, promotions: [anuncio()] });
+    const { fixture, component } = await createComponent('tok-1', categories, {
+      withSession: true,
+      promotions: [anuncio()],
+    });
 
     component.selectCategory(PROMOTIONS_TAB_ID);
     component.selectCategory('c1');
@@ -943,9 +1202,23 @@ describe('PublicMenuComponent', () => {
   it('FR-010: openProduct() fuera de "Promociones" no marca fromPromotions, aunque el producto tenga promoción', async () => {
     const categories: MenuCategory[] = [
       {
-        id: 'c1', name: 'Helados',
+        id: 'c1',
+        name: 'Helados',
         products: [
-          product({ id: 'p1', name: 'Con promo', variants: [{ id: 'v1', name: 'Único', price: 8000, option_groups: [], available: true, promotion: promocion() }] }),
+          product({
+            id: 'p1',
+            name: 'Con promo',
+            variants: [
+              {
+                id: 'v1',
+                name: 'Único',
+                price: 8000,
+                option_groups: [],
+                available: true,
+                promotion: promocion(),
+              },
+            ],
+          }),
         ],
       },
     ];
@@ -960,13 +1233,30 @@ describe('PublicMenuComponent', () => {
   it('FR-002/FR-011: openProduct() desde "Promociones" sí marca fromPromotions == true', async () => {
     const categories: MenuCategory[] = [
       {
-        id: 'c1', name: 'Helados',
+        id: 'c1',
+        name: 'Helados',
         products: [
-          product({ id: 'p1', name: 'Con promo', variants: [{ id: 'v1', name: 'Único', price: 8000, option_groups: [], available: true, promotion: promocion() }] }),
+          product({
+            id: 'p1',
+            name: 'Con promo',
+            variants: [
+              {
+                id: 'v1',
+                name: 'Único',
+                price: 8000,
+                option_groups: [],
+                available: true,
+                promotion: promocion(),
+              },
+            ],
+          }),
         ],
       },
     ];
-    const { component } = await createComponent('tok-1', categories, { withSession: true, promotions: [anuncio()] });
+    const { component } = await createComponent('tok-1', categories, {
+      withSession: true,
+      promotions: [anuncio()],
+    });
 
     component.selectCategory(PROMOTIONS_TAB_ID);
     component.openProduct(component.visibleProducts()[0]);
@@ -980,7 +1270,10 @@ describe('PublicMenuComponent', () => {
     const categories: MenuCategory[] = [
       { id: 'c1', name: 'Helados', products: [product({ id: 'p1' })] },
     ];
-    const { component } = await createComponent('tok-1', categories, { withSession: true, promotions: [anuncio()] });
+    const { component } = await createComponent('tok-1', categories, {
+      withSession: true,
+      promotions: [anuncio()],
+    });
 
     component.selectCategory(PROMOTIONS_TAB_ID);
 
@@ -991,7 +1284,10 @@ describe('PublicMenuComponent', () => {
     const categories: MenuCategory[] = [
       { id: 'c1', name: 'Helados', products: [product({ id: 'p1' })] },
     ];
-    const { component } = await createComponent('tok-1', categories, { withSession: true, promotions: [] });
+    const { component } = await createComponent('tok-1', categories, {
+      withSession: true,
+      promotions: [],
+    });
 
     component.selectCategory(PROMOTIONS_TAB_ID);
 
@@ -1001,11 +1297,30 @@ describe('PublicMenuComponent', () => {
   it('FR-014: al ingresar con al menos una promoción vigente, "Promociones" queda seleccionada por defecto, sin que el comensal presione nada', async () => {
     const categories: MenuCategory[] = [
       {
-        id: 'c1', name: 'Helados',
-        products: [product({ id: 'p1', name: 'Con promo', variants: [{ id: 'v1', name: 'Único', price: 8000, option_groups: [], available: true, promotion: promocion() }] })],
+        id: 'c1',
+        name: 'Helados',
+        products: [
+          product({
+            id: 'p1',
+            name: 'Con promo',
+            variants: [
+              {
+                id: 'v1',
+                name: 'Único',
+                price: 8000,
+                option_groups: [],
+                available: true,
+                promotion: promocion(),
+              },
+            ],
+          }),
+        ],
       },
     ];
-    const { component } = await createComponent('tok-1', categories, { withSession: true, promotions: [anuncio()] });
+    const { component } = await createComponent('tok-1', categories, {
+      withSession: true,
+      promotions: [anuncio()],
+    });
 
     expect(component.activeCategoryId()).toBe(PROMOTIONS_TAB_ID);
   });
@@ -1031,14 +1346,24 @@ describe('PublicMenuComponent', () => {
         name: 'Hamburguesas',
         products: [
           product({
-            id: 'p1', name: 'Hamburguesa',
+            id: 'p1',
+            name: 'Hamburguesa',
             variants: [
               {
-                id: 'v1', name: 'Sencilla', price: 15000, available: true,
+                id: 'v1',
+                name: 'Sencilla',
+                price: 15000,
+                available: true,
                 option_groups: [
                   {
-                    id: 'g1', name: 'Adicionales', min_select: 0, max_select: 3, consume: false,
-                    selection_mode: 'cantidad', max_quantity_per_option: null, max_total_quantity: null,
+                    id: 'g1',
+                    name: 'Adicionales',
+                    min_select: 0,
+                    max_select: 3,
+                    consume: false,
+                    selection_mode: 'cantidad',
+                    max_quantity_per_option: null,
+                    max_total_quantity: null,
                     options: [tocino, queso],
                   },
                 ],
@@ -1049,9 +1374,18 @@ describe('PublicMenuComponent', () => {
       },
     ];
     const linea = (over: Partial<CartLine> = {}): Partial<CartLine> => ({
-      id: 'l1', productVariantId: 'v1', productName: 'Hamburguesa', variantName: 'Sencilla',
-      quantity: 2, notes: 'sin cebolla', unitPrice: 15000, addonsTotal: 3000, lineTotal: 33000,
-      optionKey: 'toc', optionNames: ['Tocino x1'], optionSelections: [{ optionId: 'toc', quantity: 1 }],
+      id: 'l1',
+      productVariantId: 'v1',
+      productName: 'Hamburguesa',
+      variantName: 'Sencilla',
+      quantity: 2,
+      notes: 'sin cebolla',
+      unitPrice: 15000,
+      addonsTotal: 3000,
+      lineTotal: 33000,
+      optionKey: 'toc',
+      optionNames: ['Tocino x1'],
+      optionSelections: [{ optionId: 'toc', quantity: 1 }],
       ...over,
     });
 
@@ -1089,12 +1423,17 @@ describe('PublicMenuComponent', () => {
 
       await component.onEditSaved({
         ...component.editing()!.selection,
-        options: [{ option: queso, quantity: 2, groupName: 'Adicionales', selectionMode: 'cantidad' }],
+        options: [
+          { option: queso, quantity: 2, groupName: 'Adicionales', selectionMode: 'cantidad' },
+        ],
         notes: 'sin sal',
       });
 
       expect(cart.updateItem).toHaveBeenCalledWith(
-        'l1', [{ option: queso, quantity: 2, groupName: 'Adicionales', selectionMode: 'cantidad' }], 'sin sal', [],
+        'l1',
+        [{ option: queso, quantity: 2, groupName: 'Adicionales', selectionMode: 'cantidad' }],
+        'sin sal',
+        [],
       );
       expect(component.editingLine()).toBeNull();
     });
@@ -1128,27 +1467,42 @@ describe('PublicMenuComponent', () => {
       component.openEditAddons('l1');
       fixture.detectChanges();
       cart.updateItem.mockRejectedValueOnce(
-        new HttpErrorResponse({ status: 422, error: { detail: { error: 'Selección de opciones inválida: «Adicionales» admite como máximo 2 unidad(es) por opción' } } }),
+        new HttpErrorResponse({
+          status: 422,
+          error: {
+            detail: {
+              error:
+                'Selección de opciones inválida: «Adicionales» admite como máximo 2 unidad(es) por opción',
+            },
+          },
+        }),
       );
 
       await component.onEditSaved(component.editing()!.selection);
       fixture.detectChanges();
 
       expect(component.editingLine()).not.toBeNull();
-      const error = fixture.nativeElement.querySelector('[data-testid="error-externo"]') as HTMLElement;
+      const error = fixture.nativeElement.querySelector(
+        '[data-testid="error-externo"]',
+      ) as HTMLElement;
       expect(error.textContent).toContain('admite como máximo 2');
     });
 
     it('un adicional que el menú ya no ofrece (desactivado) se avisa y se quitará al guardar', async () => {
       const { fixture, component } = await abrir({
-        optionSelections: [{ optionId: 'toc', quantity: 1 }, { optionId: 'ya-no-existe', quantity: 1 }],
+        optionSelections: [
+          { optionId: 'toc', quantity: 1 },
+          { optionId: 'ya-no-existe', quantity: 1 },
+        ],
       });
 
       component.openEditAddons('l1');
       fixture.detectChanges();
 
       expect(component.editing()!.selection.options.map((c) => c.option.id)).toEqual(['toc']);
-      const aviso = fixture.nativeElement.querySelector('[data-testid="adicionales-retirados"]') as HTMLElement;
+      const aviso = fixture.nativeElement.querySelector(
+        '[data-testid="adicionales-retirados"]',
+      ) as HTMLElement;
       expect(aviso.textContent).toContain('Un adicional');
       expect(aviso.textContent).toContain('se quitará');
     });
@@ -1234,7 +1588,13 @@ describe('PublicMenuComponent', () => {
     it('la pantalla de gracias no ofrece botones, enlaces, historial ni recibo', async () => {
       const { fixture, rt, component } = await conSesion();
       component.myOrders.set([
-        { id: 'o1', channel: 'QR_MENU', status: 'pendiente', created_at: new Date().toISOString(), items: [] } as DiningOrder,
+        {
+          id: 'o1',
+          channel: 'QR_MENU',
+          status: 'pendiente',
+          created_at: new Date().toISOString(),
+          items: [],
+        } as DiningOrder,
       ]);
 
       rt.emit('session.closed', { reason: 'paid' });
@@ -1264,14 +1624,20 @@ describe('PublicMenuComponent', () => {
     });
 
     it('con el negocio conocido muestra su logo y nombre, como la pantalla de salida', async () => {
-      const business: ResolvedBusiness = { name: 'Heladería Polar', logo_url: 'https://cdn.example/logo.png', timezone: 'America/Bogota' };
+      const business: ResolvedBusiness = {
+        name: 'Heladería Polar',
+        logo_url: 'https://cdn.example/logo.png',
+        timezone: 'America/Bogota',
+      };
       const { fixture, rt } = await conSesion(business);
 
       rt.emit('session.closed', { reason: 'paid' });
       fixture.detectChanges();
 
       const el = fixture.nativeElement as HTMLElement;
-      expect((el.querySelector('img') as HTMLImageElement).src).toBe('https://cdn.example/logo.png');
+      expect((el.querySelector('img') as HTMLImageElement).src).toBe(
+        'https://cdn.example/logo.png',
+      );
       expect(el.textContent).toContain('Heladería Polar');
     });
 
@@ -1297,7 +1663,13 @@ describe('PublicMenuComponent', () => {
           { provide: DinerService, useValue: diner },
           { provide: DiningCartService, useClass: FakeDiningCartService },
           { provide: RealtimeService, useClass: FakeRealtimeService },
-          { provide: ActivatedRoute, useValue: { snapshot: { paramMap: convertToParamMap({ token: 'tok-1' }) }, queryParamMap: of(convertToParamMap({})) } },
+          {
+            provide: ActivatedRoute,
+            useValue: {
+              snapshot: { paramMap: convertToParamMap({ token: 'tok-1' }) },
+              queryParamMap: of(convertToParamMap({})),
+            },
+          },
           { provide: Router, useValue: { navigate: vi.fn() } },
         ],
       });
@@ -1320,7 +1692,10 @@ describe('PublicMenuComponent', () => {
 
     it('un 401 SIN cabecera (vencimiento por inactividad) conserva la pantalla de nombre con su mensaje', async () => {
       const { component, fixture, rt, diner } = await conSesion();
-      diner.myOrdersError = new DinerSessionExpiredError('Sesión expirada por inactividad. Vuelve a escanear el QR.', false);
+      diner.myOrdersError = new DinerSessionExpiredError(
+        'Sesión expirada por inactividad. Vuelve a escanear el QR.',
+        false,
+      );
 
       rt.emit('reconnected');
       await new Promise((r) => setTimeout(r, 300));
@@ -1339,7 +1714,9 @@ describe('PublicMenuComponent', () => {
       fixture.detectChanges();
 
       expect(component.view()).toBe('closed');
-      expect(fixture.nativeElement.textContent).toContain('¡Gracias por tu visita! Esperamos verte pronto.');
+      expect(fixture.nativeElement.textContent).toContain(
+        '¡Gracias por tu visita! Esperamos verte pronto.',
+      );
     });
 
     // ── SC-011 / US4 escenarios 10–12: mismo estado final, recarga y pestaña nueva ──
@@ -1357,7 +1734,8 @@ describe('PublicMenuComponent', () => {
       const estados: string[] = [];
       const escenarios: Array<(r: Awaited<ReturnType<typeof conSesion>>) => Promise<void>> = [
         ...['paid', 'swept', 'released', 'empty'].map(
-          (reason) => async (r: Awaited<ReturnType<typeof conSesion>>) => r.rt.emit('session.closed', { reason }),
+          (reason) => async (r: Awaited<ReturnType<typeof conSesion>>) =>
+            r.rt.emit('session.closed', { reason }),
         ),
         async (r) => r.component.exit(),
       ];
@@ -1422,7 +1800,9 @@ describe('PublicMenuComponent', () => {
         expect(() => rt.emit('session.closed', { reason: 'paid' })).not.toThrow();
         fixture.detectChanges();
         expect(component.view()).toBe('closed');
-        expect(fixture.nativeElement.textContent).toContain('¡Gracias por tu visita! Esperamos verte pronto.');
+        expect(fixture.nativeElement.textContent).toContain(
+          '¡Gracias por tu visita! Esperamos verte pronto.',
+        );
       } finally {
         vi.restoreAllMocks();
       }
@@ -1430,7 +1810,13 @@ describe('PublicMenuComponent', () => {
 
     it('un pago por transferencia en curso no bloquea la pantalla de gracias (FR-019): el modal de pago se cierra', async () => {
       const { component, fixture, rt } = await conSesion();
-      component.payingOrder.set({ id: 'o1', channel: 'QR_MENU', status: 'pendiente', created_at: new Date().toISOString(), items: [] } as DiningOrder);
+      component.payingOrder.set({
+        id: 'o1',
+        channel: 'QR_MENU',
+        status: 'pendiente',
+        created_at: new Date().toISOString(),
+        items: [],
+      } as DiningOrder);
       component.cartDrawerOpen.set(true);
       fixture.detectChanges();
 
@@ -1445,7 +1831,9 @@ describe('PublicMenuComponent', () => {
 
     it('una acción rechazada con 401 de cierre (p. ej. agregar al carrito) también lleva a gracias', async () => {
       const { component, fixture } = await conSesion();
-      const showCartError = (component as unknown as { showCartError(e: unknown): void }).showCartError.bind(component);
+      const showCartError = (
+        component as unknown as { showCartError(e: unknown): void }
+      ).showCartError.bind(component);
 
       showCartError(new DinerSessionExpiredError('Sesión no activa', true));
       fixture.detectChanges();
@@ -1460,7 +1848,9 @@ describe('PublicMenuComponent', () => {
     it('vuelve a pedir el menú y refleja una categoría que desapareció', async () => {
       const cat1: MenuCategory = { id: 'c1', name: 'Con licor', products: [] };
       const cat2: MenuCategory = { id: 'c2', name: 'Postres', products: [] };
-      const { component, fixture } = await createComponent('tok-1', [cat1, cat2], { withSession: true });
+      const { component, fixture } = await createComponent('tok-1', [cat1, cat2], {
+        withSession: true,
+      });
       const diner = TestBed.inject(DinerService) as unknown as FakeDinerService;
       const rt = TestBed.inject(RealtimeService) as unknown as FakeRealtimeService;
       expect(component.categories()).toEqual([cat1, cat2]);
@@ -1492,14 +1882,23 @@ describe('PublicMenuComponent', () => {
   // ── Bloqueo de "Salir" con pago pendiente (spec 130, A-139) ───────────────
 
   describe('confirmExit()/exit() — bloqueo con pago pendiente', () => {
-    function buildOrder(attempt: Partial<NonNullable<DiningOrder['current_payment_attempt']>> | null): DiningOrder {
+    function buildOrder(
+      attempt: Partial<NonNullable<DiningOrder['current_payment_attempt']>> | null,
+    ): DiningOrder {
       return {
-        id: 'o1', channel: 'QR_MENU', status: 'pendiente', created_at: new Date().toISOString(),
+        id: 'o1',
+        channel: 'QR_MENU',
+        status: 'pendiente',
+        created_at: new Date().toISOString(),
         items: [],
         current_payment_attempt: attempt
           ? {
-              id: 'a1', status: 'pendiente', payment_method_name: 'Efectivo', is_cash: true,
-              receipt_file_url: null, ...attempt,
+              id: 'a1',
+              status: 'pendiente',
+              payment_method_name: 'Efectivo',
+              is_cash: true,
+              receipt_file_url: null,
+              ...attempt,
             }
           : null,
       };
@@ -1522,7 +1921,12 @@ describe('PublicMenuComponent', () => {
     it('con un pedido propio mixto con una sola confirmación, bloquea', async () => {
       const { component } = await createComponent('tok-1', [], { withSession: true });
       component.myOrders.set([
-        buildOrder({ status: 'confirmado', cash_amount: 3000, transfer_amount: 5000, cash_confirmed_at: null }),
+        buildOrder({
+          status: 'confirmado',
+          cash_amount: 3000,
+          transfer_amount: 5000,
+          cash_confirmed_at: null,
+        }),
       ]);
 
       component.confirmExit();
@@ -1564,11 +1968,25 @@ describe('PublicMenuComponent', () => {
       const diner = TestBed.inject(DinerService) as unknown as FakeDinerService;
       component.myOrders.set([
         {
-          id: 'o1', channel: 'QR_MENU', status: 'entregada', payment_status: 'PAID',
+          id: 'o1',
+          channel: 'QR_MENU',
+          status: 'entregado',
+          payment_status: 'PAID',
           created_at: new Date().toISOString(),
-          items: [{ id: 'it1', product_variant_id: 'v1', quantity: 1, unit_price: '500', estado_cocina: 'entregado' }],
+          items: [
+            {
+              id: 'it1',
+              product_variant_id: 'v1',
+              quantity: 1,
+              unit_price: '500',
+              estado_cocina: 'entregado',
+            },
+          ],
           current_payment_attempt: {
-            id: 'a1', status: 'confirmado', payment_method_name: 'Efectivo', is_cash: true,
+            id: 'a1',
+            status: 'confirmado',
+            payment_method_name: 'Efectivo',
+            is_cash: true,
             receipt_file_url: null,
           },
         },
@@ -1589,8 +2007,19 @@ describe('PublicMenuComponent', () => {
       const { component } = await createComponent('tok-1', [], { withSession: true });
       component.myOrders.set([
         {
-          id: 'o1', channel: 'QR_MENU', status: 'pendiente', created_at: new Date().toISOString(),
-          items: [{ id: 'it1', product_variant_id: 'v1', quantity: 1, unit_price: '500', estado_cocina: 'pendiente' }],
+          id: 'o1',
+          channel: 'QR_MENU',
+          status: 'pendiente',
+          created_at: new Date().toISOString(),
+          items: [
+            {
+              id: 'it1',
+              product_variant_id: 'v1',
+              quantity: 1,
+              unit_price: '500',
+              estado_cocina: 'pendiente',
+            },
+          ],
           current_payment_attempt: null,
         },
       ]);
@@ -1663,10 +2092,16 @@ describe('PublicMenuComponent', () => {
     const categories: MenuCategory[] = [
       { id: 'c1', name: 'Helados', products: [product({ id: 'p1', name: 'Fresa' })] },
     ];
-    const { fixture, component } = await createComponent('tok-1', categories, { withSession: true, promotions: [anuncio()] });
+    const { fixture, component } = await createComponent('tok-1', categories, {
+      withSession: true,
+      promotions: [anuncio()],
+    });
     const el = fixture.nativeElement as HTMLElement;
     const traduccion = simulateTranslation(el);
-    const mensaje = (): string => (el.querySelector('p.text-gray-600.font-medium')?.textContent ?? '').replace(/\s+/g, ' ').trim();
+    const mensaje = (): string =>
+      (el.querySelector('p.text-gray-600.font-medium')?.textContent ?? '')
+        .replace(/\s+/g, ' ')
+        .trim();
     const cambiar = (fn: () => void): void => {
       fn();
       fixture.detectChanges();
@@ -1791,7 +2226,15 @@ describe('PublicMenuComponent', () => {
         channel: 'QR_MENU',
         status: 'pendiente',
         created_at: new Date().toISOString(),
-        items: [{ id: 'it1', product_variant_id: 'v1', quantity: 1, unit_price: '15000', estado_cocina: 'pendiente' }],
+        items: [
+          {
+            id: 'it1',
+            product_variant_id: 'v1',
+            quantity: 1,
+            unit_price: '15000',
+            estado_cocina: 'pendiente',
+          },
+        ],
         current_payment_attempt: {
           id: 'pa1',
           status: 'pendiente',
@@ -1822,7 +2265,15 @@ describe('PublicMenuComponent', () => {
         channel: 'QR_MENU',
         status: 'pendiente',
         created_at: new Date().toISOString(),
-        items: [{ id: 'it1', product_variant_id: 'v1', quantity: 1, unit_price: '20000', estado_cocina: 'pendiente' }],
+        items: [
+          {
+            id: 'it1',
+            product_variant_id: 'v1',
+            quantity: 1,
+            unit_price: '20000',
+            estado_cocina: 'pendiente',
+          },
+        ],
         current_payment_attempt: {
           id: 'pa1',
           status: 'pendiente',
@@ -1856,7 +2307,15 @@ describe('PublicMenuComponent', () => {
         channel: 'QR_MENU',
         status: 'pendiente',
         created_at: new Date().toISOString(),
-        items: [{ id: 'it1', product_variant_id: 'v1', quantity: 1, unit_price: '15000', estado_cocina: 'pendiente' }],
+        items: [
+          {
+            id: 'it1',
+            product_variant_id: 'v1',
+            quantity: 1,
+            unit_price: '15000',
+            estado_cocina: 'pendiente',
+          },
+        ],
         current_payment_attempt: {
           id: 'pa1',
           status: 'confirmado',
@@ -1870,7 +2329,15 @@ describe('PublicMenuComponent', () => {
         channel: 'QR_MENU',
         status: 'pendiente',
         created_at: new Date().toISOString(),
-        items: [{ id: 'it2', product_variant_id: 'v1', quantity: 1, unit_price: '8000', estado_cocina: 'pendiente' }],
+        items: [
+          {
+            id: 'it2',
+            product_variant_id: 'v1',
+            quantity: 1,
+            unit_price: '8000',
+            estado_cocina: 'pendiente',
+          },
+        ],
         current_payment_attempt: {
           id: 'pa2',
           status: 'pendiente',
@@ -1980,4 +2447,3 @@ describe('PublicMenuComponent — hora de los pedidos en la zona del negocio (sp
     expect(await horaDelPedido(null)).toMatch(/\b(0?6:30|18:30)\b/);
   });
 });
-

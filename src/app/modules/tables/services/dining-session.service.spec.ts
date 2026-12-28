@@ -1,9 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { HttpErrorResponse, provideHttpClient } from '@angular/common/http';
-import {
-  HttpTestingController,
-  provideHttpClientTesting,
-} from '@angular/common/http/testing';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { environment } from '../../../../environments/environment';
 import { DiningSessionService } from './dining-session.service';
 
@@ -90,10 +87,10 @@ describe('DiningSessionService', () => {
     const req = http.expectOne(`${API}/orders/o1/deliver`);
 
     expect(req.request.method).toBe('POST');
-    req.flush({ id: 'o1', status: 'entregada', channel: 'QR_MENU', created_at: '2026-07-28' });
+    req.flush({ id: 'o1', status: 'entregado', channel: 'QR_MENU', created_at: '2026-07-28' });
 
     const order = await promise;
-    expect(order.status).toBe('entregada');
+    expect(order.status).toBe('entregado');
   });
 
   it('cancela un pedido con motivo', async () => {
@@ -109,17 +106,22 @@ describe('DiningSessionService', () => {
     const promise = service.getOrder('nope').catch((e: unknown) => e);
     http
       .expectOne(`${API}/orders/nope`)
-      .flush({ detail: [{ msg: 'Campo requerido' }] }, { status: 422, statusText: 'Unprocessable' });
+      .flush(
+        { detail: [{ msg: 'Campo requerido' }] },
+        { status: 422, statusText: 'Unprocessable' },
+      );
 
     expect(service.extractError(await promise)).toBe('Campo requerido');
   });
 
   it('traduce el detail como objeto (bloqueo por cocina)', async () => {
     const promise = service.getOrder('x').catch((e: unknown) => e);
-    http.expectOne(`${API}/orders/x`).flush(
-      { detail: { error: 'Hay ítems sin terminar en cocina', items: [] } },
-      { status: 409, statusText: 'Conflict' },
-    );
+    http
+      .expectOne(`${API}/orders/x`)
+      .flush(
+        { detail: { error: 'Hay ítems sin terminar en cocina', items: [] } },
+        { status: 409, statusText: 'Conflict' },
+      );
 
     expect(service.extractError(await promise)).toBe('Hay ítems sin terminar en cocina');
   });

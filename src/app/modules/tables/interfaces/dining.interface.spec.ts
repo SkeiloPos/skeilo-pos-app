@@ -1,10 +1,16 @@
-import { DiningOrder, DiningOrderItem, getSidebarMode, lineTotal, lineTotalGross } from './dining.interface';
+import {
+  DiningOrder,
+  DiningOrderItem,
+  getSidebarMode,
+  lineTotal,
+  lineTotalGross,
+} from './dining.interface';
 
 /**
  * Reporte del usuario: un pedido de mostrador (canal `counter`) ya cobrado
  * seguía mostrando el panel editable completo —dividir cuenta, selector de
  * método de pago, "Rechazar pedido"— en vez de la vista de solo lectura que
- * un pedido QR ya pagado sí usa. `getSidebarMode` solo miraba el canal, sin
+ * un pedido QR Pagado sí usa. `getSidebarMode` solo miraba el canal, sin
  * mirar `paid` (spec 029, research.md D2: `status` nunca llega a `'pagada'`
  * en los caminos QR ni mostrador).
  */
@@ -19,7 +25,7 @@ describe('getSidebarMode', () => {
     } as DiningOrder;
   }
 
-  it('un pedido de mostrador ya pagado va a "resumen" (solo lectura)', () => {
+  it('un pedido de mostrador Pagado va a "resumen" (solo lectura)', () => {
     expect(getSidebarMode(order({ channel: 'POS', paid: true }))).toBe('resumen');
   });
 
@@ -31,7 +37,9 @@ describe('getSidebarMode', () => {
     // El panel de cobro ya no espera a "Entregar" para aparecer -- se ve desde que
     // el pedido llega, aunque cobrar de verdad siga dependiendo de lo que decida el
     // backend (`_assert_closable`).
-    expect(getSidebarMode(order({ channel: 'QR_MENU', paid: false, status: 'pendiente' }))).toBe('terminal-pos');
+    expect(getSidebarMode(order({ channel: 'QR_MENU', paid: false, status: 'pendiente' }))).toBe(
+      'terminal-pos',
+    );
   });
 
   it('un pedido QR entregado sin pagar cae en "terminal-pos" para poder cobrarlo (spec 147 ciclo 2)', () => {
@@ -39,7 +47,9 @@ describe('getSidebarMode', () => {
     // entregado sin que el comensal completara el pago a distancia debe seguir
     // ofreciendo cómo cobrarlo, no quedarse en un resumen de solo lectura sin
     // ninguna acción.
-    expect(getSidebarMode(order({ channel: 'QR_MENU', paid: false, status: 'entregada' }))).toBe('terminal-pos');
+    expect(getSidebarMode(order({ channel: 'QR_MENU', paid: false, status: 'entregado' }))).toBe(
+      'terminal-pos',
+    );
   });
 
   it('sin pedido seleccionado, cae en "terminal-pos"', () => {
@@ -71,7 +81,11 @@ describe('lineTotal / lineTotalGross (spec 089)', () => {
   });
 
   it('con promoción, usa el discounted_line_total (que ya incluye los adicionales)', () => {
-    const it = item({ addons_total: '3000', line_total: '33000', discounted_line_total: '27000.00' });
+    const it = item({
+      addons_total: '3000',
+      line_total: '33000',
+      discounted_line_total: '27000.00',
+    });
     expect(lineTotal(it)).toBe(27000);
     expect(lineTotalGross(it)).toBe(33000);
   });

@@ -644,6 +644,92 @@ describe('ProductFormComponent', () => {
     expect(copyButton()).not.toBeNull();
   });
 
+  it('"Copiar insumos..." pide confirmación vía ConfirmService (no el confirm() nativo) y aplica la copia al aceptar', async () => {
+    await createEdit('p9', true); // v1 (Grande) ya trae un insumo; v2 (Pequeña) no tiene ninguno
+    const confirm = TestBed.inject(ConfirmService);
+    const [source, other] = component.draft().variants;
+    expect(source.recipe).toHaveLength(1);
+    expect(other.recipe).toHaveLength(0);
+
+    const promise = component.copyConfigToOthers(source.localId);
+
+    expect(confirm.state()).not.toBeNull();
+    expect(confirm.state()?.title).toContain('Copiar');
+    expect(component.draft().variants.find((v) => v.localId === other.localId)!.recipe).toHaveLength(0);
+
+    confirm.respond(true);
+    await promise;
+
+    expect(component.draft().variants.find((v) => v.localId === other.localId)!.recipe).toHaveLength(1);
+  });
+
+  it('cancelar la confirmación de "Copiar insumos..." no cambia nada', async () => {
+    await createEdit('p9', true);
+    const confirm = TestBed.inject(ConfirmService);
+    const [source, other] = component.draft().variants;
+
+    const promise = component.copyConfigToOthers(source.localId);
+    confirm.respond(false);
+    await promise;
+
+    expect(component.draft().variants.find((v) => v.localId === other.localId)!.recipe).toHaveLength(0);
+  });
+
+  // ── Eliminar un tamaño (confirmación cuando hay datos configurados) ──────
+
+  it('eliminar un tamaño sin insumos ni sabores no pide confirmación', async () => {
+    await createNew();
+    component.toggleHasSizes();
+    fixture.detectChanges();
+    const confirm = TestBed.inject(ConfirmService);
+    const before = component.draft().variants.length;
+
+    await component.removeVariant(component.draft().variants[1].localId);
+
+    expect(confirm.state()).toBeNull();
+    expect(component.draft().variants.length).toBe(before - 1);
+  });
+
+  it('eliminar un tamaño con insumos fijos configurados pide confirmación', async () => {
+    await createNew();
+    component.toggleHasSizes();
+    fixture.detectChanges();
+    const target = component.draft().variants[1];
+    component.addRecipeLine(target.localId);
+    fixture.detectChanges();
+    const confirm = TestBed.inject(ConfirmService);
+    const before = component.draft().variants.length;
+
+    const promise = component.removeVariant(target.localId);
+
+    expect(confirm.state()).not.toBeNull();
+    expect(confirm.state()?.title).toContain('Eliminar');
+    expect(component.draft().variants.length).toBe(before); // pendiente de respuesta
+
+    confirm.respond(true);
+    await promise;
+
+    expect(component.draft().variants.length).toBe(before - 1);
+  });
+
+  it('cancelar la confirmación deja el tamaño con sus insumos intactos', async () => {
+    await createNew();
+    component.toggleHasSizes();
+    fixture.detectChanges();
+    const target = component.draft().variants[1];
+    component.addRecipeLine(target.localId);
+    fixture.detectChanges();
+    const confirm = TestBed.inject(ConfirmService);
+    const before = component.draft().variants.length;
+
+    const promise = component.removeVariant(target.localId);
+    confirm.respond(false);
+    await promise;
+
+    expect(component.draft().variants.length).toBe(before);
+    expect(component.draft().variants.find((v) => v.localId === target.localId)!.recipe).toHaveLength(1);
+  });
+
   // ── Orden de presentaciones por arrastre (spec 042) ──────────────────────
 
   const drop = (previousIndex: number, currentIndex: number) =>

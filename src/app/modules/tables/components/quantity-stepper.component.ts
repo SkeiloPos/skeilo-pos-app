@@ -39,6 +39,7 @@ import { ChangeDetectionStrategy, Component, EventEmitter, Input, Output } from 
         (click)="decrement.emit()"
         [disabled]="minusDisabled"
         [attr.aria-label]="minusLabel"
+        [attr.title]="minusLabel"
         class="rounded-md bg-white text-gray-700 shadow-sm hover:bg-gray-50 active:scale-95 font-bold leading-none flex items-center justify-center transition disabled:opacity-40"
         [class]="size === 'lg' ? 'w-11 h-11 text-xl' : 'w-7 h-7 text-base'"
       >−</button>

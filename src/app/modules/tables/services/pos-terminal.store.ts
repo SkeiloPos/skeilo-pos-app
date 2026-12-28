@@ -21,7 +21,11 @@ import { AvailabilitySyncService } from '../../../core/availability/availability
 import { SoldOutConflict } from '../../../core/availability/availability.model';
 import { Promotion } from '../../promotions/interfaces/promotion.interface';
 import { PlanSummaryService } from '../../plan/services/plan-summary.service';
-import { effectivePrice, hasPromotion, packagePrice } from '../../promotions/services/promotion-pricing.util';
+import {
+  effectivePrice,
+  hasPromotion,
+  packagePrice,
+} from '../../promotions/services/promotion-pricing.util';
 import { PaymentMethodService } from '../../sales/services/payment-method.service';
 import { CashService } from '../../cash-register/services/cash.service';
 import { ToastService } from '../../../shared/molecules/feedback/toast.service';
@@ -46,14 +50,23 @@ import {
   hasPendingKitchenWork,
   kitchenBoardStatusClass,
   kitchenBoardStatusLabel,
+  kitchenBoardStatusSeverity,
   orderAttendedBy,
+  orderChannelIcon,
   orderChannelLabel,
   orderStatusClass,
   orderStatusLabel,
+  orderStatusSeverity,
   paymentStatusClass,
   paymentStatusLabel,
+  paymentStatusSeverity,
 } from '../../orders/order-status.util';
-import { ChosenMenuOption, ChosenMenuTopping, ProductSelection } from '../components/product-select.component';
+import { TagSeverity } from '../../../shared/atoms/tag/tag.component';
+import {
+  ChosenMenuOption,
+  ChosenMenuTopping,
+  ProductSelection,
+} from '../components/product-select.component';
 import { buildMenuLookup, formatQuantifiedLabel, MenuLookup } from './menu-lookup';
 import { TableService } from './table.service';
 import { DiningSessionService } from './dining-session.service';
@@ -171,10 +184,14 @@ export interface OrderSummaryCardView {
   title: string;
   statusLabel: string;
   statusClass: string;
+  /** Severidad semántica equivalente a `statusClass`, para `app-tag` (rediseño
+   *  visual de la tarjeta) — mismo valor, otro vocabulario. */
+  statusSeverity: TagSeverity;
   /** spec 146 (FR-002, A-150): presentes solo cuando la tarjeta representa
    *  una orden única — ver `order-summary-card.component.ts`. */
   paymentStatusLabel?: string;
   paymentStatusClass?: string;
+  paymentStatusSeverity?: TagSeverity;
   secondaryLabel: string;
   elapsedLabel: string;
   totalLabel: string;
@@ -184,34 +201,43 @@ export interface OrderSummaryCardView {
   attendedByLabel?: string;
   attendedByValue?: string;
   channelLabel?: string;
+  /** Ícono de `app-lucide-icon` para `channelLabel` (jerarquía ícono + texto
+   *  corto a pedido del usuario: caja/menú QR/WhatsApp/API). */
+  channelIcon?: string;
   /** spec 151 (ajuste post-implementación): estado del tablero de cocina,
    *  presente solo con el módulo "cocina" activo — ver `order-status.util.ts`. */
   kitchenStatusLabel?: string;
   kitchenStatusClass?: string;
+  kitchenStatusSeverity?: TagSeverity;
 }
 
-const STATUS_META: Record<TableDisplayStatus, { label: string; chip: string }> = {
-  libre: { label: 'Libre', chip: 'bg-gray-100 text-gray-600' },
+const STATUS_META: Record<
+  TableDisplayStatus,
+  { label: string; chip: string; severity: TagSeverity }
+> = {
+  libre: { label: 'Libre', chip: 'bg-gray-100 text-gray-600', severity: 'secondary' },
   por_confirmar: {
     label: 'Por confirmar',
     chip: 'bg-[var(--terminal-color-warning,#f59e0b)] text-[var(--terminal-color-canvas,#090d16)]',
+    severity: 'warn',
   },
   en_preparacion: {
     label: 'En preparación',
-    chip:
-      'bg-[var(--terminal-color-success-soft,rgba(0,255,135,0.1))] text-[var(--terminal-color-success,#00ff87)]',
+    chip: 'bg-[var(--terminal-color-success-soft,rgba(0,255,135,0.1))] text-[var(--terminal-color-success,#00ff87)]',
+    severity: 'success',
   },
   // Ya se cobró, pero cocina todavía no termina -- distinto de 'listo' (paga
   // Y lista) y de 'en_preparacion' a secas (sin pagar todavía). Sin esto, un
-  // pedido ya pagado se veía igual que uno sin pagar mientras cocina sigue.
+  // pedido Pagado se veía igual que uno sin pagar mientras cocina sigue.
   pagado: {
     label: 'Pagado',
     chip: 'bg-[var(--terminal-color-info-soft,rgba(96,165,250,0.12))] text-[var(--terminal-color-info,#60a5fa)]',
+    severity: 'info',
   },
-  listo: { label: 'Listo', chip: 'bg-green-100 text-green-700' },
-  pago_pendiente: { label: 'Pago pendiente', chip: 'bg-violet-600 text-white' },
-  ocupada: { label: 'Ocupada', chip: 'bg-sky-100 text-sky-700' },
-  reservada: { label: 'Reservada', chip: 'bg-gray-200 text-gray-700' },
+  listo: { label: 'Listo', chip: 'bg-green-100 text-green-700', severity: 'success' },
+  pago_pendiente: { label: 'Pago pendiente', chip: 'bg-violet-600 text-white', severity: 'danger' },
+  ocupada: { label: 'Ocupada', chip: 'bg-sky-100 text-sky-700', severity: 'info' },
+  reservada: { label: 'Reservada', chip: 'bg-gray-200 text-gray-700', severity: 'secondary' },
 };
 
 /**
@@ -277,20 +303,23 @@ export function deriveTableStatus(
   // pedido de mostrador `hold_for_payment` también vive en `pendiente` mientras
   // se arma, y ese no es un pago por confirmar — es el cajero armando su
   // propio pedido, y mostrarlo como "Por confirmar" sería una falsa alarma.
-  if (orders.some((o) => o.status === 'pendiente' && o.channel === 'QR_MENU')) return 'por_confirmar';
+  if (orders.some((o) => o.status === 'pendiente' && o.channel === 'QR_MENU'))
+    return 'por_confirmar';
 
   // Spec 147: ya no existe 'bloqueada' (la entrega es la única acción de
   // pedido completo, `POST /orders/{id}/deliver`, y el cobro ya no depende de
   // un status intermedio) -- "cocina" ahora solo aplica a pedidos ya
-  // `entregada`; uno `pendiente` nunca tiene ítems fuera de `pendiente`
+  // `entregado`; uno `pendiente` nunca tiene ítems fuera de `pendiente`
   // (salvo los que ya se anularon, excluidos abajo) porque la entrega mueve
   // pedido e ítems juntos, de una vez. Los ítems `pendiente` que puede tener
-  // un pedido YA `entregada` son los agregados después (FR-002a) -- esperan
+  // un pedido YA `entregado` son los agregados después (FR-002a) -- esperan
   // la siguiente "Entregar".
-  const ordenesEnCocina = orders.filter((o) => o.status === 'entregada');
-  const items = ordenesEnCocina.flatMap((o) => (o.items ?? []).filter((i) => i.estado_cocina !== 'cancelado'));
+  const ordenesEnCocina = orders.filter((o) => o.status === 'entregado');
+  const items = ordenesEnCocina.flatMap((o) =>
+    (o.items ?? []).filter((i) => i.estado_cocina !== 'cancelado'),
+  );
   if (items.some((i) => i.estado_cocina === 'pendiente')) {
-    // Ya entregada (al menos en su primera ronda) pero con ítems nuevos
+    // Ya entregado (al menos en su primera ronda) pero con ítems nuevos
     // todavía sin la siguiente entrega: sin este chequeo se veía igual que
     // un pedido recién creado.
     const conConsumo = ordenesEnCocina.filter((o) =>
@@ -303,7 +332,7 @@ export function deriveTableStatus(
     // Spec 029, Historia 3: "Listo" exige pago Y cocina, las dos a la vez —
     // no basta con que cocina termine. La señal real sigue siendo
     // `order.paid` (D2 de research.md), no `status`/`payment_status`
-    // directamente: `tableOrders()` incluye cualquier orden `'entregada'`
+    // directamente: `tableOrders()` incluye cualquier orden `'entregado'`
     // sin importar si ya se cobró, y `paid` es la comprobación explícita que
     // no depende de en qué momento cambió. Mientras falte el pago, se
     // muestra "Pago pendiente".
@@ -417,7 +446,7 @@ export class PosTerminalStore {
   private readonly saleFetchAttempted = new Set<string>();
 
   /**
-   * Precarga en segundo plano la venta de cada pedido ya pagado de una mesa,
+   * Precarga en segundo plano la venta de cada pedido Pagado de una mesa,
    * para poder mostrar en "Cuenta de la mesa" el consumo ya cobrado (bugfix
    * reportado sobre spec 049): reutiliza `resolveSaleForOrder` (T033, ya
    * usado para reimprimir factura) en vez de recalcular subtotal/descuento
@@ -442,7 +471,7 @@ export class PosTerminalStore {
         .catch(() => {
           // Precarga silenciosa: un pedido pagado sin venta encontrada (o un
           // error de red) no debe interrumpir al cajero con un toast — solo
-          // deja de sumar su parte en el resumen de "Ya pagado".
+          // deja de sumar su parte en el resumen de "Pagado".
         });
     }
   }
@@ -488,7 +517,10 @@ export class PosTerminalStore {
     const byMethod = new Map<string, number>();
     for (const sale of sales) {
       for (const p of sale.payments ?? []) {
-        byMethod.set(p.payment_method_name, (byMethod.get(p.payment_method_name) ?? 0) + Number(p.amount));
+        byMethod.set(
+          p.payment_method_name,
+          (byMethod.get(p.payment_method_name) ?? 0) + Number(p.amount),
+        );
       }
     }
     return Array.from(byMethod, ([name, amount]) => ({ name, amount }));
@@ -718,9 +750,7 @@ export class PosTerminalStore {
    * cobro). El cliente solo elige qué número pintar, no lo recalcula.
    */
   private itemUnitPrice(i: DiningOrderItem): number {
-    return i.discounted_unit_price != null
-      ? Number(i.discounted_unit_price)
-      : Number(i.unit_price);
+    return i.discounted_unit_price != null ? Number(i.discounted_unit_price) : Number(i.unit_price);
   }
 
   /**
@@ -762,7 +792,11 @@ export class PosTerminalStore {
    * `min_qty` que ya usa el modal de selección, importado del util
    * compartido en vez de reimplementarlo aquí.
    */
-  private cartLinePromo(variant: MenuVariant, quantity: number, addonsTotal = 0): CartLinePromo | null {
+  private cartLinePromo(
+    variant: MenuVariant,
+    quantity: number,
+    addonsTotal = 0,
+  ): CartLinePromo | null {
     const promo = variant.promotion;
     if (!promo || quantity < promo.min_qty) return null;
     // Las adiciones (toppings/opciones "cantidad") se cobran a precio de catálogo,
@@ -772,9 +806,10 @@ export class PosTerminalStore {
     // incluye, ver `addDraftFromSelection`). Sin esto, "Subtotal"/"TOTAL ORDEN"
     // quedaban más altos que la suma de los precios mostrados por línea.
     const originalAmount = variant.price * quantity + addonsTotal;
-    const discountedAmount = (promo.min_qty === 1
-      ? effectivePrice(variant.price, variant.discounted_price) * quantity
-      : packagePrice(variant.price, promo, quantity)) + addonsTotal;
+    const discountedAmount =
+      (promo.min_qty === 1
+        ? effectivePrice(variant.price, variant.discounted_price) * quantity
+        : packagePrice(variant.price, promo, quantity)) + addonsTotal;
     if (discountedAmount >= originalAmount) return null;
     return {
       badge: promo.short_condition,
@@ -815,7 +850,8 @@ export class PosTerminalStore {
   ): CartLinePromo | null {
     const totalQty = rows.reduce((s, r) => s + r.quantity, 0);
     const originalAmount = rows.reduce(
-      (s, r) => s + Number(r.unit_price) * r.quantity + Number(r.addons_total ?? 0), 0,
+      (s, r) => s + Number(r.unit_price) * r.quantity + Number(r.addons_total ?? 0),
+      0,
     );
     const anyDiscounted = rows.some((r) => r.discounted_unit_price != null);
     if (anyDiscounted) {
@@ -915,9 +951,7 @@ export class PosTerminalStore {
    * mirando el estado de cocina.
    */
   private tableOrders(tableId: string): DiningOrder[] {
-    return this.orders().filter(
-      (o) => o.dining_table_id === tableId && o.status !== 'cancelada',
-    );
+    return this.orders().filter((o) => o.dining_table_id === tableId && o.status !== 'cancelada');
   }
 
   /** Pedidos QR por confirmar de la mesa seleccionada. */
@@ -951,19 +985,19 @@ export class PosTerminalStore {
    *   carrito existente (`app-pos-order-panel`), que ya distingue internamente
    *   entre un draft sin guardar y un pedido persistido.
    */
-  readonly centralState = computed<
-    'validar-pago' | 'mesa-libre' | 'ocupada-sin-pedido' | 'pedido'
-  >(() => {
-    if (this.pendingOfSelectedTable().length > 0) return 'validar-pago';
-    const tableId = this.selectedTableId();
-    if (!tableId) return 'pedido'; // nada seleccionado: pos-order-panel pinta su placeholder
-    const hasTableConsumption = this.tableOrders(tableId).length > 0;
-    if (!hasTableConsumption && !this.hasDraft()) {
-      const tableStatus = this.tables().find((t) => t.id === tableId)?.status;
-      return tableStatus === 'ocupada' ? 'ocupada-sin-pedido' : 'mesa-libre';
-    }
-    return 'pedido';
-  });
+  readonly centralState = computed<'validar-pago' | 'mesa-libre' | 'ocupada-sin-pedido' | 'pedido'>(
+    () => {
+      if (this.pendingOfSelectedTable().length > 0) return 'validar-pago';
+      const tableId = this.selectedTableId();
+      if (!tableId) return 'pedido'; // nada seleccionado: pos-order-panel pinta su placeholder
+      const hasTableConsumption = this.tableOrders(tableId).length > 0;
+      if (!hasTableConsumption && !this.hasDraft()) {
+        const tableStatus = this.tables().find((t) => t.id === tableId)?.status;
+        return tableStatus === 'ocupada' ? 'ocupada-sin-pedido' : 'mesa-libre';
+      }
+      return 'pedido';
+    },
+  );
 
   /**
    * Spec 048: cuál de las dos pestañas eligió el cajero cuando la mesa tiene
@@ -1060,15 +1094,28 @@ export class PosTerminalStore {
    * `pending` para la insignia "Por confirmar" — clic y se ve como cualquier
    * otro pedido (de sólo lectura, ver `selectedOrderPending`).
    */
-  readonly orderTabs = computed(() => {
+  /** Lista ordenada de pedidos de la cuenta activa -- los de la mesa
+   *  seleccionada (`tableOrders()`, incluye pagos QR por confirmar) o, sin
+   *  mesa, el único pedido seleccionado (mostrador/Domicilio/Para llevar).
+   *  Base común de `orderTabs()` (pestañas, solo con 2+ pedidos) y
+   *  `orderStatuses()` (estado de cada pedido, con cualquier cantidad). */
+  private selectedAccountOrders(): DiningOrder[] {
     const t = this.selectedTableId();
-    if (!t) return [];
-    const list = [...this.tableOrders(t)].sort((a, b) => {
-      const an = a.table_order_number, bn = b.table_order_number;
-      if (an != null && bn != null) return an - bn;
-      if (an == null && bn == null) return a.created_at.localeCompare(b.created_at);
-      return an == null ? 1 : -1;
-    });
+    if (t) {
+      return [...this.tableOrders(t)].sort((a, b) => {
+        const an = a.table_order_number,
+          bn = b.table_order_number;
+        if (an != null && bn != null) return an - bn;
+        if (an == null && bn == null) return a.created_at.localeCompare(b.created_at);
+        return an == null ? 1 : -1;
+      });
+    }
+    const order = this.selectedOrder();
+    return order ? [order] : [];
+  }
+
+  readonly orderTabs = computed(() => {
+    const list = this.selectedAccountOrders();
     return list.length > 1
       ? list.map((o) => ({
           id: o.id,
@@ -1080,8 +1127,41 @@ export class PosTerminalStore {
           paid: o.paid,
           paymentStatusLabel: o.payment_status ? paymentStatusLabel(o.payment_status) : undefined,
           paymentStatusClass: o.payment_status ? paymentStatusClass(o.payment_status) : undefined,
+          paymentStatusSeverity: o.payment_status
+            ? paymentStatusSeverity(o.payment_status)
+            : undefined,
         }))
       : [];
+  });
+
+  /** A pedido del usuario: status/payment_status del pedido SELECCIONADO
+   *  únicamente (no de toda la cuenta) -- visible debajo del título "Cuenta
+   *  de la mesa" (session-bill-panel.component.ts). Con 2+ pestañas
+   *  "Pedido N", cambiar de pestaña cambia este estado -- nunca lista las
+   *  demás órdenes de la mesa a la vez, para no mezclar el estado del
+   *  pedido que el cajero está mirando con el de otro que no eligió. Array
+   *  de 0 o 1 elemento, no un valor plano, para que el `@for` del template
+   *  no necesite una rama aparte. */
+  readonly orderStatuses = computed(() => {
+    const o = this.selectedOrder();
+    if (!o) return [];
+    return [
+      {
+        id: o.id,
+        label: o.table_order_number != null ? `Pedido ${o.table_order_number}` : 'Pedido',
+        statusLabel: orderStatusLabel(o.status),
+        statusSeverity: orderStatusSeverity(o.status),
+        // Crudo (no traducido), para que quien consuma este computed pueda
+        // comparar contra 'PAID'/'UNPAID' sin depender de la etiqueta en
+        // español (p. ej. ocultar "Subtotal mesa/Total a cobrar" cuando ya
+        // está pagado -- a pedido del usuario, session-bill-panel.component.ts).
+        paymentStatus: o.payment_status,
+        paymentStatusLabel: o.payment_status ? paymentStatusLabel(o.payment_status) : undefined,
+        paymentStatusSeverity: o.payment_status
+          ? paymentStatusSeverity(o.payment_status)
+          : undefined,
+      },
+    ];
   });
 
   /**
@@ -1098,7 +1178,10 @@ export class PosTerminalStore {
    * termina cobrando TODOS los pedidos en vez de solo el elegido.
    */
   private readonly chargeableOrderIds = computed(
-    () => this.orderTabs().filter((t) => !t.paid).map((t) => t.id),
+    () =>
+      this.orderTabs()
+        .filter((t) => !t.paid)
+        .map((t) => t.id),
     { equal: (a, b) => a.length === b.length && a.every((id) => b.includes(id)) },
   );
 
@@ -1112,7 +1195,7 @@ export class PosTerminalStore {
    *
    * Bugfix (a pedido del usuario): si el pedido ya está pagado, no hay nada
    * que cobrar de él -- no toca la selección (ni dispara un refresco). Sin
-   * este guard, elegir la pestaña de un pedido YA PAGADO (solo para ver su
+   * este guard, elegir la pestaña de un pedido Pagado (solo para ver su
    * detalle) lo dejaba como único seleccionado para cobrar, y el backend lo
    * rechazaba con 409 ("Algunos pedidos seleccionados no se pueden
    * cobrar."), aunque el cajero no tuviera ninguna intención de cobrarlo.
@@ -1165,7 +1248,9 @@ export class PosTerminalStore {
    * con un único pedido en la mesa (sin pestañas, sería el mismo número que
    * el del resto del panel).
    */
-  readonly selectedOrderTotal = computed(() => (this.orderTabs().length > 0 ? this.subtotal() : null));
+  readonly selectedOrderTotal = computed(() =>
+    this.orderTabs().length > 0 ? this.subtotal() : null,
+  );
 
   /**
    * A pedido del usuario: suma de referencia de TODOS los pedidos sin cobrar
@@ -1214,7 +1299,6 @@ export class PosTerminalStore {
       pending: hasPendingKitchenWork(order),
     }));
   });
-
 
   /**
    * Chip de estado de la mesa seleccionada (spec 049, D7) — mismo par
@@ -1291,8 +1375,16 @@ export class PosTerminalStore {
           statusLabel: meta.label,
           statusLabelShort: latest ? orderStatusLabel(latest.status) : SHORT_STATUS_LABEL[status],
           chipClass: latest ? orderStatusClass(latest.status) : meta.chip,
-          paymentStatusLabel: latest?.payment_status ? paymentStatusLabel(latest.payment_status) : undefined,
-          paymentStatusClass: latest?.payment_status ? paymentStatusClass(latest.payment_status) : undefined,
+          chipSeverity: latest ? orderStatusSeverity(latest.status) : meta.severity,
+          paymentStatusLabel: latest?.payment_status
+            ? paymentStatusLabel(latest.payment_status)
+            : undefined,
+          paymentStatusClass: latest?.payment_status
+            ? paymentStatusClass(latest.payment_status)
+            : undefined,
+          paymentStatusSeverity: latest?.payment_status
+            ? paymentStatusSeverity(latest.payment_status)
+            : undefined,
           // spec 151 (ajuste post-implementación): estado del tablero de
           // cocina del último pedido, visible solo con el módulo "cocina"
           // activo para el tenant.
@@ -1304,12 +1396,17 @@ export class PosTerminalStore {
             this.planSummary.includes('cocina') && latest?.kitchen_status
               ? kitchenBoardStatusClass(latest.kitchen_status)
               : undefined,
+          kitchenStatusSeverity:
+            this.planSummary.includes('cocina') && latest?.kitchen_status
+              ? kitchenBoardStatusSeverity(latest.kitchen_status)
+              : undefined,
           // spec 147: igual que paymentStatusLabel, del último pedido de la
           // mesa -- con varios, a quién atendió el pedido más reciente sigue
           // siendo un dato útil en la tarjeta.
           attendedByLabel: attendedBy?.label,
           attendedByValue: attendedBy?.value,
           channelLabel: latest ? orderChannelLabel(latest.channel) : undefined,
+          channelIcon: latest ? orderChannelIcon(latest.channel) : undefined,
           itemsLabel: `${items} ${items === 1 ? 'producto' : 'productos'}`,
           elapsedLabel: this.sinceLabel(oldest),
           // Mockup de referencia (terminal-de-mesas/code.html): una mesa sin
@@ -1357,7 +1454,7 @@ export class PosTerminalStore {
    * apenas se cobra, no hay ningún paso de cocina que esperar). Con el
    * módulo activo, un pedido sin mesa sigue su propio ciclo de cocina igual
    * que una mesa (ver `checkout.checkout_and_send`/`kitchen.deliver_order`):
-   * desaparece únicamente cuando `paid && status === 'entregada'`.
+   * desaparece únicamente cuando `paid && status === 'entregado'`.
    *
    * Importante: NO se oculta solo por `kitchen_status === 'LISTO'` -- un
    * intento anterior lo hacía, y producía un candado sin salida: al
@@ -1373,7 +1470,7 @@ export class PosTerminalStore {
     const cocinaAccess = this.planSummary.includes('cocina');
     return this.orders()
       .filter((o) => o.order_type === type && o.status !== 'cancelada')
-      .filter((o) => (cocinaAccess ? !(o.paid && o.status === 'entregada') : !o.paid))
+      .filter((o) => (cocinaAccess ? !(o.paid && o.status === 'entregado') : !o.paid))
       .map((o) => this.toOrderCardView(o));
   }
 
@@ -1407,21 +1504,32 @@ export class PosTerminalStore {
       title: o.order_type === 'DELIVERY' ? 'Domicilio' : 'Para llevar',
       statusLabel: orderStatusLabel(o.status),
       statusClass: orderStatusClass(o.status),
+      statusSeverity: orderStatusSeverity(o.status),
       // spec 146 (FR-002, A-150): siempre una orden única aquí -- mismo
       // criterio que `tablesView()` con una sola orden.
       paymentStatusLabel: o.payment_status ? paymentStatusLabel(o.payment_status) : undefined,
       paymentStatusClass: o.payment_status ? paymentStatusClass(o.payment_status) : undefined,
+      paymentStatusSeverity: o.payment_status ? paymentStatusSeverity(o.payment_status) : undefined,
       // spec 151 (ajuste post-implementación): mismo criterio que
       // `tablesView()` -- visible solo con el módulo "cocina" activo.
       kitchenStatusLabel:
-        this.planSummary.includes('cocina') && o.kitchen_status ? kitchenBoardStatusLabel(o.kitchen_status) : undefined,
+        this.planSummary.includes('cocina') && o.kitchen_status
+          ? kitchenBoardStatusLabel(o.kitchen_status)
+          : undefined,
       kitchenStatusClass:
-        this.planSummary.includes('cocina') && o.kitchen_status ? kitchenBoardStatusClass(o.kitchen_status) : undefined,
+        this.planSummary.includes('cocina') && o.kitchen_status
+          ? kitchenBoardStatusClass(o.kitchen_status)
+          : undefined,
+      kitchenStatusSeverity:
+        this.planSummary.includes('cocina') && o.kitchen_status
+          ? kitchenBoardStatusSeverity(o.kitchen_status)
+          : undefined,
       secondaryLabel: o.customer_name || 'Consumidor final',
       elapsedLabel: this.sinceLabel(new Date(o.created_at).getTime()),
       attendedByLabel: attendedBy?.label,
       attendedByValue: attendedBy?.value,
       channelLabel: orderChannelLabel(o.channel),
+      channelIcon: orderChannelIcon(o.channel),
       // spec 078 (US1, FR-001/FR-002; research.md D1; A-71 punto 2): la tarjeta
       // muestra el total **real a cobrar** = subtotal de productos post-descuento
       // + valor del domicilio, el mismo importe que `GET /orders/{id}/checkout-preview`
@@ -1497,22 +1605,18 @@ export class PosTerminalStore {
           ...(first.options ?? [])
             .map((o) => ({ o, name: lk.optionLabel(o.option_id) || o.name || '' }))
             .filter(({ name }) => !!name)
-            .map(
-              ({ o, name }): CartOptionLine => ({
-                groupLabel: lk.optionGroupLabel(o.option_id) ?? o.group_name ?? null,
-                text: formatQuantifiedLabel(name, o.quantity ?? 1),
-              }),
-            ),
+            .map(({ o, name }): CartOptionLine => ({
+              groupLabel: lk.optionGroupLabel(o.option_id) ?? o.group_name ?? null,
+              text: formatQuantifiedLabel(name, o.quantity ?? 1),
+            })),
           // spec 129: adiciones-producto (toppings) de la línea -- traen su
           // propio `name` del backend, no se resuelven contra el menú.
           ...(first.toppings ?? [])
             .filter((t) => !!(t.name ?? '').trim())
-            .map(
-              (t): CartOptionLine => ({
-                groupLabel: 'Toppings',
-                text: formatQuantifiedLabel(t.name!, t.quantity),
-              }),
-            ),
+            .map((t): CartOptionLine => ({
+              groupLabel: 'Toppings',
+              text: formatQuantifiedLabel(t.name!, t.quantity),
+            })),
         ],
         notes: first.notes || null,
         unitPrice: this.itemUnitPrice(first),
@@ -1520,9 +1624,7 @@ export class PosTerminalStore {
         subtotal: rows.reduce((s, r) => s + this.itemLineTotal(r), 0),
         ready: rows.every((r) => r.estado_cocina !== 'pendiente'),
         kitchenStatus: leastAdvanced(rows),
-        pendingItemIds: rows
-          .filter((r) => r.estado_cocina === 'pendiente')
-          .map((r) => r.id),
+        pendingItemIds: rows.filter((r) => r.estado_cocina === 'pendiente').map((r) => r.id),
         promo: this.persistedLinePromo(rows, lk.variantPromotion(first.product_variant_id)),
       };
     });
@@ -1545,21 +1647,17 @@ export class PosTerminalStore {
         name: `🎁 ${promo?.name ?? 'Combo'}`,
         // Los componentes de un combo no pertenecen a un grupo de opciones
         // -- son productos completos, no selecciones dentro de un grupo.
-        options: its.map(
-          (it): CartOptionLine => ({
-            groupLabel: null,
-            text: `${it.quantity}x ${lk.variantLabel(it.product_variant_id)}`,
-          }),
-        ),
+        options: its.map((it): CartOptionLine => ({
+          groupLabel: null,
+          text: `${it.quantity}x ${lk.variantLabel(it.product_variant_id)}`,
+        })),
         notes: null as string | null,
         unitPrice: units > 0 ? subtotal / units : subtotal,
         addonsTotal: 0,
         subtotal,
         ready: its.every((it) => it.estado_cocina !== 'pendiente'),
         kitchenStatus: leastAdvanced(its),
-        pendingItemIds: its
-          .filter((it) => it.estado_cocina === 'pendiente')
-          .map((it) => it.id),
+        pendingItemIds: its.filter((it) => it.estado_cocina === 'pendiente').map((it) => it.id),
         promo: null as CartLinePromo | null,
       };
     });
@@ -1601,7 +1699,10 @@ export class PosTerminalStore {
           comboId: l.comboId,
           qty: l.quantity,
           name: `🎁 ${l.comboName}`,
-          options: this.comboBullets(l.comboId).map((text): CartOptionLine => ({ groupLabel: null, text })),
+          options: this.comboBullets(l.comboId).map((text): CartOptionLine => ({
+            groupLabel: null,
+            text,
+          })),
           notes: null as string | null,
           unitPrice: l.unitPrice,
           addonsTotal: 0,
@@ -1635,26 +1736,23 @@ export class PosTerminalStore {
         // producto indexado, y un borrador recién agregado no debe mostrar el
         // fallback genérico `'Producto'` de `variantLabel()` si ese índice
         // aún no está listo -- el draft ya trae `product`/`variant` completos.
-        name: (l.product.variants?.length ?? 0) > 1
-          ? `${l.product.name} · ${l.variant.name}`
-          : l.product.name,
+        name:
+          (l.product.variants?.length ?? 0) > 1
+            ? `${l.product.name} · ${l.variant.name}`
+            : l.product.name,
         options: [
-          ...l.options.map(
-            (c): CartOptionLine => ({
-              groupLabel: c.groupName,
-              text: formatQuantifiedLabel(c.option.name, c.quantity),
-            }),
-          ),
+          ...l.options.map((c): CartOptionLine => ({
+            groupLabel: c.groupName,
+            text: formatQuantifiedLabel(c.option.name, c.quantity),
+          })),
           // spec 129: adiciones-producto elegidas para esta línea -- mismo
           // `groupLabel: 'Toppings'` que `persistedItemsView()` usa para una
           // línea ya guardada, para que el draft sin guardar también las
           // muestre (y no solo el "+ $X adicionales" del total).
-          ...(l.toppings ?? []).map(
-            (t): CartOptionLine => ({
-              groupLabel: 'Toppings',
-              text: formatQuantifiedLabel(t.topping.name, t.quantity),
-            }),
-          ),
+          ...(l.toppings ?? []).map((t): CartOptionLine => ({
+            groupLabel: 'Toppings',
+            text: formatQuantifiedLabel(t.topping.name, t.quantity),
+          })),
         ],
         notes: l.notes || null,
         unitPrice,
@@ -1688,7 +1786,9 @@ export class PosTerminalStore {
    * adicional — igual que el cobro (spec 087, FR-016).
    */
   readonly combosSubtotal = computed(() =>
-    this.cartView().filter((r) => !!r.comboId).reduce((s, r) => s + r.subtotal, 0),
+    this.cartView()
+      .filter((r) => !!r.comboId)
+      .reduce((s, r) => s + r.subtotal, 0),
   );
 
   /**
@@ -1704,13 +1804,15 @@ export class PosTerminalStore {
     const guardadas = (this.selectedOrder()?.items ?? [])
       .filter((i) => i.estado_cocina !== 'cancelado' && !i.combo_id)
       .reduce(
-        (s, i) => s + (i.toppings ?? []).reduce((ss, t) => ss + Number(t.unit_price) * t.quantity, 0),
+        (s, i) =>
+          s + (i.toppings ?? []).reduce((ss, t) => ss + Number(t.unit_price) * t.quantity, 0),
         0,
       );
     const borrador = this.draftLines()
       .filter((l): l is ProductDraftLine => l.kind === 'product')
       .reduce(
-        (s, l) => s + (l.toppings ?? []).reduce((ss, t) => ss + t.topping.unit_price * t.quantity, 0),
+        (s, l) =>
+          s + (l.toppings ?? []).reduce((ss, t) => ss + t.topping.unit_price * t.quantity, 0),
         0,
       );
     return guardadas + borrador;
@@ -1797,7 +1899,9 @@ export class PosTerminalStore {
    */
   readonly catalogProductsPromotionsFiltered = computed<MenuProduct[]>(() => {
     const term = normalizeSearchTerm(this.catalogSearchText());
-    const products = this.categories().flatMap((c) => c.products).filter((p) => hasPromotion(p));
+    const products = this.categories()
+      .flatMap((c) => c.products)
+      .filter((p) => hasPromotion(p));
     if (!term) return products;
     return products.filter((p) => normalizeSearchTerm(p.name).includes(term));
   });
@@ -1999,7 +2103,11 @@ export class PosTerminalStore {
         // total cambió" un instante, justo antes de que `settleEstimate` lo
         // vuelva a apagar -- un parpadeo falso de algo que el cajero mismo
         // acaba de hacer, no un cambio externo que de verdad haya que avisar.
-        if (this.checkoutPreview() && this.selectedOrderId() && this.checkoutPreviewEstimate() === null) {
+        if (
+          this.checkoutPreview() &&
+          this.selectedOrderId() &&
+          this.checkoutPreviewEstimate() === null
+        ) {
           this.checkoutPreviewStale.set(true);
         }
       }),
@@ -2237,9 +2345,11 @@ export class PosTerminalStore {
     const esDomicilio = this.orderTypeTab() === 'domicilios';
     const tableId = this.selectedTableId();
     if ((!esParaLlevar && !esDomicilio && !tableId) || this.draftLines().length === 0) return false;
-    if (esDomicilio && (
-      !this.customerName().trim() || !this.deliveryAddress().trim() || this.deliveryFee() == null
-    )) return false;
+    if (
+      esDomicilio &&
+      (!this.customerName().trim() || !this.deliveryAddress().trim() || this.deliveryFee() == null)
+    )
+      return false;
     // Spec 148 (US2, T047): defensa en profundidad -- la interfaz ya deshabilita
     // "Crear pedido" mientras haya líneas agotadas, pero nunca se llama al
     // servidor con el carrito en ese estado aunque algo más lo dispare.
@@ -2262,7 +2372,12 @@ export class PosTerminalStore {
               // transacción que crea el pedido, sin una llamada aparte por adición
               // después de crearlo (evita el N+1 de escrituras).
               ...((l.toppings ?? []).length > 0
-                ? { toppings: (l.toppings ?? []).map((c) => ({ topping_product_id: c.topping.id, quantity: c.quantity })) }
+                ? {
+                    toppings: (l.toppings ?? []).map((c) => ({
+                      topping_product_id: c.topping.id,
+                      quantity: c.quantity,
+                    })),
+                  }
                 : {}),
               notes: l.notes,
             },
@@ -2271,10 +2386,10 @@ export class PosTerminalStore {
       const order = await this.api.createManualOrder({
         channel: 'POS',
         order_type: esDomicilio ? 'DELIVERY' : esParaLlevar ? 'TAKEAWAY' : 'DINE_IN',
-        dining_table_id: (esParaLlevar || esDomicilio) ? null : tableId,
+        dining_table_id: esParaLlevar || esDomicilio ? null : tableId,
         customer_name: this.customerName().trim() || null,
         delivery_address: esDomicilio ? this.deliveryAddress().trim() : null,
-        delivery_phone: esDomicilio ? (this.deliveryPhone().trim() || null) : null,
+        delivery_phone: esDomicilio ? this.deliveryPhone().trim() || null : null,
         delivery_fee: esDomicilio ? this.deliveryFee() : null,
         items,
         hold_for_payment: true,
@@ -2420,7 +2535,10 @@ export class PosTerminalStore {
     return (
       variantId +
       '|' +
-      options.map((c) => `${c.option.id}:${c.quantity}`).sort().join(',') +
+      options
+        .map((c) => `${c.option.id}:${c.quantity}`)
+        .sort()
+        .join(',') +
       '|' +
       (notes ?? '') +
       '|' +
@@ -2428,7 +2546,10 @@ export class PosTerminalStore {
       // NO son la misma línea -- sin esto, fusionarlas (abajo) descartaría en
       // silencio los toppings de la selección nueva (solo se conservan los de
       // `existing`).
-      toppings.map((t) => `${t.topping.id}:${t.quantity}`).sort().join(',')
+      toppings
+        .map((t) => `${t.topping.id}:${t.quantity}`)
+        .sort()
+        .join(',')
     );
   }
 
@@ -2450,15 +2571,18 @@ export class PosTerminalStore {
     // en su propio `addonsTotal`, igual que ya hace el backend (`compute_unit_price`/
     // `compute_addons_total`).
     const unitPrice =
-      sel.variant.price + sel.options.reduce(
-        (s, c) => s + (c.selectionMode === 'cantidad' ? 0 : c.option.extra_price * c.quantity), 0,
+      sel.variant.price +
+      sel.options.reduce(
+        (s, c) => s + (c.selectionMode === 'cantidad' ? 0 : c.option.extra_price * c.quantity),
+        0,
       );
     // spec 129 (FR-007/FR-017): cada adición-producto se cobra una vez por línea, a
     // su precio de catálogo -- misma columna `addonsTotal` que ya usan las opciones
     // "cantidad", nunca multiplicada por `quantity`.
     const addonsTotal =
       sel.options.reduce(
-        (s, c) => s + (c.selectionMode === 'cantidad' ? c.option.extra_price * c.quantity : 0), 0,
+        (s, c) => s + (c.selectionMode === 'cantidad' ? c.option.extra_price * c.quantity : 0),
+        0,
       ) + toppings.reduce((s, c) => s + c.topping.unit_price * c.quantity, 0);
     const key = this.productIdentityKey(sel.variant.id, sel.options, sel.notes, toppings);
     const line: ProductDraftLine = {
@@ -2496,7 +2620,10 @@ export class PosTerminalStore {
         let lastIdx = -1;
         for (let i = lines.length - 1; i >= 0; i--) {
           const l = lines[i];
-          if (l.kind === 'product' && this.productIdentityKey(l.variant.id, l.options, l.notes, l.toppings) === key) {
+          if (
+            l.kind === 'product' &&
+            this.productIdentityKey(l.variant.id, l.options, l.notes, l.toppings) === key
+          ) {
             lastIdx = i;
             break;
           }
@@ -2509,7 +2636,10 @@ export class PosTerminalStore {
         if (existingIsCompletePackage) {
           // La línea encontrada ya es un paquete completo: sumarle rompería el paquete -- la
           // cantidad nueva nace como línea hermana, junto a ella (no al final del carrito).
-          const sibling: ProductDraftLine = { ...line, key: this.nextAvailableDraftKey(key, lines) };
+          const sibling: ProductDraftLine = {
+            ...line,
+            key: this.nextAvailableDraftKey(key, lines),
+          };
           const next = [...lines];
           next.splice(lastIdx + 1, 0, sibling);
           return next;
@@ -2681,7 +2811,8 @@ export class PosTerminalStore {
         notes: null,
         toppings: [],
         addonsTotal: target.options.reduce(
-          (s, c) => s + (c.selectionMode === 'cantidad' ? c.option.extra_price * c.quantity : 0), 0,
+          (s, c) => s + (c.selectionMode === 'cantidad' ? c.option.extra_price * c.quantity : 0),
+          0,
         ),
       };
       const next = [...lines];
@@ -2692,9 +2823,7 @@ export class PosTerminalStore {
   decDraft(key: string): void {
     this.clearQuantityConflict(key);
     this.draftLines.update((l) =>
-      l
-        .map((x) => (x.key === key ? this.decProductDraftLine(x) : x))
-        .filter((x) => x.quantity > 0),
+      l.map((x) => (x.key === key ? this.decProductDraftLine(x) : x)).filter((x) => x.quantity > 0),
     );
   }
 
@@ -2762,7 +2891,9 @@ export class PosTerminalStore {
       }
 
       options = options
-        .map((c) => (adjusted.has(c.option.id) ? { ...c, quantity: adjusted.get(c.option.id)! } : c))
+        .map((c) =>
+          adjusted.has(c.option.id) ? { ...c, quantity: adjusted.get(c.option.id)! } : c,
+        )
         .filter((c) => c.quantity > 0 || !adjusted.has(c.option.id));
     }
 
@@ -2774,7 +2905,8 @@ export class PosTerminalStore {
     // reescalarse), así que su aporte es el mismo de siempre.
     const addonsTotal =
       options.reduce(
-        (s, c) => s + (c.selectionMode === 'cantidad' ? c.option.extra_price * c.quantity : 0), 0,
+        (s, c) => s + (c.selectionMode === 'cantidad' ? c.option.extra_price * c.quantity : 0),
+        0,
       ) + (x.toppings ?? []).reduce((s, c) => s + c.topping.unit_price * c.quantity, 0);
     return { ...x, quantity, options, addonsTotal };
   }
@@ -2851,7 +2983,12 @@ export class PosTerminalStore {
                 quantity: l.quantity,
                 options: l.options.map((c) => ({ option_id: c.option.id, quantity: c.quantity })),
                 ...(toppings.length > 0
-                  ? { toppings: toppings.map((c) => ({ topping_product_id: c.topping.id, quantity: c.quantity })) }
+                  ? {
+                      toppings: toppings.map((c) => ({
+                        topping_product_id: c.topping.id,
+                        quantity: c.quantity,
+                      })),
+                    }
                   : {}),
                 notes: l.notes,
               },
@@ -3009,7 +3146,10 @@ export class PosTerminalStore {
    * origen quedó vacía y se eliminó.
    */
   async moveItem(
-    orderId: string, itemId: string, targetOrderId: string, quantity?: number,
+    orderId: string,
+    itemId: string,
+    targetOrderId: string,
+    quantity?: number,
   ): Promise<void> {
     this.submitting.set(true);
     try {
@@ -3057,9 +3197,7 @@ export class PosTerminalStore {
   }[] {
     if (!variantId) return [];
     for (const category of this.categories()) {
-      const product = category.products.find((p) =>
-        p.variants.some((v) => v.id === variantId),
-      );
+      const product = category.products.find((p) => p.variants.some((v) => v.id === variantId));
       const variant = product?.variants.find((v) => v.id === variantId);
       if (!variant) continue;
       return variant.option_groups.flatMap((g) =>
@@ -3114,8 +3252,9 @@ export class PosTerminalStore {
    *  cercano para la cifra transitoria: `settleEstimate` la reemplaza por la
    *  real en cuanto el servidor responde. */
   private additionOptionPrice(optionId: string): number {
-    return this.additionPickerOptions().find((e) => e.option.id === optionId)?.option
-      .extra_price ?? 0;
+    return (
+      this.additionPickerOptions().find((e) => e.option.id === optionId)?.option.extra_price ?? 0
+    );
   }
 
   /** Confirma la adición elegida (spec 123). Funciona igual para un pedido
@@ -3261,8 +3400,7 @@ export class PosTerminalStore {
       (o.items ?? []).some((i) => i.estado_cocina === 'pendiente'),
     );
     const n = pedidos.reduce(
-      (total, o) =>
-        total + (o.items ?? []).filter((i) => i.estado_cocina === 'pendiente').length,
+      (total, o) => total + (o.items ?? []).filter((i) => i.estado_cocina === 'pendiente').length,
       0,
     );
     if (n === 0) return true;
@@ -3386,7 +3524,7 @@ export class PosTerminalStore {
       // Sin sesión pero con pedidos vivos SIN PAGAR: la mesa no se puede
       // cobrar y hay que decirlo, no dejar el panel como si estuviera vacía.
       // Spec 029 hotfix: antes contaba cualquier pedido no terminal, sin
-      // mirar `paid` — un pedido QR/mostrador ya pagado nunca llega a
+      // mirar `paid` — un pedido QR/mostrador Pagado nunca llega a
       // `status === 'pagada'` (research.md D2), así que se marcaba huérfano
       // aunque ya estuviera resuelto.
       this.billOrphan.set(!sessionId && this.tableOrders(tableId).some((o) => !o.paid));
@@ -3530,8 +3668,7 @@ export class PosTerminalStore {
     const items = [...guardados, ...borrador];
     return {
       items,
-      delivery_fee:
-        this.orderTypeTab() === 'domicilios' ? (this.deliveryFee() ?? null) : null,
+      delivery_fee: this.orderTypeTab() === 'domicilios' ? (this.deliveryFee() ?? null) : null,
     };
   }
 
@@ -3708,7 +3845,7 @@ export class PosTerminalStore {
       await this.reload();
       // A pedido del usuario: cobrar un pedido de una mesa ya no suelta la
       // selección por completo -- el cajero se queda en esa misma mesa y en
-      // ese mismo pedido, ahora visto con el estado actualizado (ya pagado);
+      // ese mismo pedido, ahora visto con el estado actualizado (Pagado);
       // si la mesa tenía otros pedidos en paralelo (A-138), siguen ahí para
       // cobrarlos sin tener que volver a buscar la mesa en la grilla. Un
       // pedido sin mesa (mostrador/domicilio/para llevar) sí suelta la
@@ -3813,7 +3950,8 @@ export class PosTerminalStore {
       await this.api.sendToKitchen(order.id);
       await this.reload();
     } catch (err) {
-      const body = err instanceof HttpErrorResponse ? (err.error as { error?: { code?: string } }) : null;
+      const body =
+        err instanceof HttpErrorResponse ? (err.error as { error?: { code?: string } }) : null;
       if (body?.error?.code === 'ALREADY_IN_KITCHEN') {
         await this.reload();
         return;

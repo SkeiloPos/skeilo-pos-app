@@ -4,6 +4,9 @@ import { vi } from 'vitest';
 import { CategoriesPageComponent } from './categories-page.component';
 import { CategoryService } from '../services/category.service';
 import { Category } from '../interfaces/category.interface';
+import { polyfillMatchMedia } from '../../../shared/testing/match-media-polyfill';
+
+beforeAll(() => polyfillMatchMedia());
 
 function makeCategory(partial: Partial<Category> = {}): Category {
   return {
@@ -88,7 +91,8 @@ describe('CategoriesPageComponent', () => {
     fixture.detectChanges();
 
     const el = fixture.nativeElement as HTMLElement;
-    expect(el.querySelector('svg')).toBeNull();
+    const svgsFueraDePrimeNg = Array.from(el.querySelectorAll('svg')).filter((svg) => !svg.closest('app-select'));
+    expect(svgsFueraDePrimeNg).toHaveLength(0);
     for (const emoji of ['📂', '✏️', '🔴', '🟢']) {
       expect(el.textContent).not.toContain(emoji);
     }
@@ -187,7 +191,7 @@ describe('CategoriesPageComponent — visibilidad en el menú QR (spec 128)', ()
   it('el selector de filtro ofrece "Ocultas en QR" y lo aplica (FR-011)', () => {
     fixture.detectChanges();
     const el = fixture.nativeElement as HTMLElement;
-    const selectButton = el.querySelector('app-select button') as HTMLButtonElement;
+    const selectButton = el.querySelector('app-select [role="combobox"]') as HTMLElement;
     selectButton.click();
     fixture.detectChanges();
 

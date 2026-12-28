@@ -59,7 +59,7 @@ describe('ManualOrderPageComponent', () => {
   let router: Router;
   let http: HttpTestingController;
 
-  function createComponent(tableId: string | null, tipo?: string): void {
+  function createComponent(tableId: string | null, tipo?: string, existente?: '1'): void {
     TestBed.resetTestingModule();
     TestBed.configureTestingModule({
       imports: [ManualOrderPageComponent],
@@ -75,8 +75,17 @@ describe('ManualOrderPageComponent', () => {
           useValue: {
             snapshot: {
               paramMap: convertToParamMap(tableId ? { tableId } : {}),
-              // spec 078 (US2): `ngOnInit` lee `?tipo=` de aquí.
-              queryParamMap: convertToParamMap(tipo ? { tipo } : {}),
+              // spec 078 (US2): `ngOnInit` lee `?tipo=` de aquí. `existente`
+              // (spec 126): quien navega aquí (table-sessions.component.ts,
+              // pos-order-panel.component.ts) ya sabe si la mesa tenía un
+              // pedido vivo y lo avisa por este query param -- el componente
+              // nunca lo deriva de `store.orders()` (ver `mesaConPedidoExistente`
+              // en manual-order-page.component.ts), así que un test que simule
+              // ese escenario debe pasarlo también.
+              queryParamMap: convertToParamMap({
+                ...(tipo ? { tipo } : {}),
+                ...(existente ? { existente } : {}),
+              }),
             },
           },
         },
@@ -149,7 +158,10 @@ describe('ManualOrderPageComponent', () => {
     tableService.tables.set([table({ id: 't1', number: 3 })]);
     fixture.detectChanges();
     await Promise.resolve();
-    http.expectOne(`${API}/table-sessions`).flush([]);
+    // Spec 156 (refactor): selectTable() -> loadSessionBill() ya no pide
+    // `/table-sessions` sin filtro -- lee activeSessionId(), que este flujo
+    // (store.init() mockeado, reloadOrders() nunca corre) no puebla, así que
+    // no dispara ningún fetch; no hay nada que flushear.
     fixture.detectChanges();
 
     expect(store.selectedTableId()).toBe('t1');
@@ -172,7 +184,10 @@ describe('ManualOrderPageComponent', () => {
     tableService.tables.set([table({ id: 't1', number: 3 })]);
     fixture.detectChanges();
     await Promise.resolve();
-    http.expectOne(`${API}/table-sessions`).flush([]);
+    // Spec 156 (refactor): selectTable() -> loadSessionBill() ya no pide
+    // `/table-sessions` sin filtro -- lee activeSessionId(), que este flujo
+    // (store.init() mockeado, reloadOrders() nunca corre) no puebla, así que
+    // no dispara ningún fetch; no hay nada que flushear.
     fixture.detectChanges();
 
     expect(botonTipoOrden('Para llevar').disabled).toBe(false);
@@ -233,7 +248,10 @@ describe('ManualOrderPageComponent', () => {
     tableService.tables.set([table({ id: 't1', number: 3 })]);
     fixture.detectChanges();
     await Promise.resolve();
-    http.expectOne(`${API}/table-sessions`).flush([]);
+    // Spec 156 (refactor): selectTable() -> loadSessionBill() ya no pide
+    // `/table-sessions` sin filtro -- lee activeSessionId(), que este flujo
+    // (store.init() mockeado, reloadOrders() nunca corre) no puebla, así que
+    // no dispara ningún fetch; no hay nada que flushear.
     fixture.detectChanges();
 
     botonTipoOrden('Para llevar').click();
@@ -322,7 +340,10 @@ describe('ManualOrderPageComponent', () => {
     tableService.tables.set([table({ id: 't1', number: 3 })]);
     fixture.detectChanges();
     await Promise.resolve();
-    http.expectOne(`${API}/table-sessions`).flush([]);
+    // Spec 156 (refactor): selectTable() -> loadSessionBill() ya no pide
+    // `/table-sessions` sin filtro -- lee activeSessionId(), que este flujo
+    // (store.init() mockeado, reloadOrders() nunca corre) no puebla, así que
+    // no dispara ningún fetch; no hay nada que flushear.
     fixture.detectChanges();
 
     seleccionarDomicilio();
@@ -441,7 +462,10 @@ describe('ManualOrderPageComponent', () => {
     tableService.tables.set([table({ id: 't1', number: 3 })]);
     fixture.detectChanges();
     await Promise.resolve();
-    http.expectOne(`${API}/table-sessions`).flush([]);
+    // Spec 156 (refactor): selectTable() -> loadSessionBill() ya no pide
+    // `/table-sessions` sin filtro -- lee activeSessionId(), que este flujo
+    // (store.init() mockeado, reloadOrders() nunca corre) no puebla, así que
+    // no dispara ningún fetch; no hay nada que flushear.
     fixture.detectChanges();
 
     const nuevaOrdenHeading = fixture.nativeElement.querySelector('h2') as HTMLElement | null;
@@ -459,7 +483,10 @@ describe('ManualOrderPageComponent', () => {
     tableService.tables.set([table({ id: 't1', number: 3 })]);
     fixture.detectChanges();
     await Promise.resolve();
-    http.expectOne(`${API}/table-sessions`).flush([]);
+    // Spec 156 (refactor): selectTable() -> loadSessionBill() ya no pide
+    // `/table-sessions` sin filtro -- lee activeSessionId(), que este flujo
+    // (store.init() mockeado, reloadOrders() nunca corre) no puebla, así que
+    // no dispara ningún fetch; no hay nada que flushear.
     fixture.detectChanges();
 
     const backButton = Array.from(fixture.nativeElement.querySelectorAll('button')).find((b) =>
@@ -478,7 +505,10 @@ describe('ManualOrderPageComponent', () => {
     tableService.tables.set([table({ id: 't1', number: 3 })]);
     fixture.detectChanges();
     await Promise.resolve();
-    http.expectOne(`${API}/table-sessions`).flush([]);
+    // Spec 156 (refactor): selectTable() -> loadSessionBill() ya no pide
+    // `/table-sessions` sin filtro -- lee activeSessionId(), que este flujo
+    // (store.init() mockeado, reloadOrders() nunca corre) no puebla, así que
+    // no dispara ningún fetch; no hay nada que flushear.
     fixture.detectChanges();
 
     const rightPanel = fixture.nativeElement.querySelector('[data-testid="ticket-column"]') as HTMLElement | null;
@@ -496,7 +526,10 @@ describe('ManualOrderPageComponent', () => {
     tableService.tables.set([table({ id: 't1', number: 3 })]);
     fixture.detectChanges();
     await Promise.resolve();
-    http.expectOne(`${API}/table-sessions`).flush([]);
+    // Spec 156 (refactor): selectTable() -> loadSessionBill() ya no pide
+    // `/table-sessions` sin filtro -- lee activeSessionId(), que este flujo
+    // (store.init() mockeado, reloadOrders() nunca corre) no puebla, así que
+    // no dispara ningún fetch; no hay nada que flushear.
     fixture.detectChanges();
 
     const leftPanel = fixture.nativeElement.querySelector('[data-testid="catalogo-column"]') as HTMLElement;
@@ -515,7 +548,10 @@ describe('ManualOrderPageComponent', () => {
     store.setCatalogCategory('c1');
     fixture.detectChanges();
     await Promise.resolve();
-    http.expectOne(`${API}/table-sessions`).flush([]);
+    // Spec 156 (refactor): selectTable() -> loadSessionBill() ya no pide
+    // `/table-sessions` sin filtro -- lee activeSessionId(), que este flujo
+    // (store.init() mockeado, reloadOrders() nunca corre) no puebla, así que
+    // no dispara ningún fetch; no hay nada que flushear.
     fixture.detectChanges();
 
     const img = fixture.nativeElement.querySelector('img[alt="Fresa Salvaje"]') as HTMLImageElement | null;
@@ -531,7 +567,10 @@ describe('ManualOrderPageComponent', () => {
     store.setCatalogCategory('c1');
     fixture.detectChanges();
     await Promise.resolve();
-    http.expectOne(`${API}/table-sessions`).flush([]);
+    // Spec 156 (refactor): selectTable() -> loadSessionBill() ya no pide
+    // `/table-sessions` sin filtro -- lee activeSessionId(), que este flujo
+    // (store.init() mockeado, reloadOrders() nunca corre) no puebla, así que
+    // no dispara ningún fetch; no hay nada que flushear.
     fixture.detectChanges();
 
     expect(fixture.nativeElement.querySelector('img')).toBeNull();
@@ -553,7 +592,10 @@ describe('ManualOrderPageComponent', () => {
     store.setCatalogCategory('c1');
     fixture.detectChanges();
     await Promise.resolve();
-    http.expectOne(`${API}/table-sessions`).flush([]);
+    // Spec 156 (refactor): selectTable() -> loadSessionBill() ya no pide
+    // `/table-sessions` sin filtro -- lee activeSessionId(), que este flujo
+    // (store.init() mockeado, reloadOrders() nunca corre) no puebla, así que
+    // no dispara ningún fetch; no hay nada que flushear.
     fixture.detectChanges();
 
     const card = Array.from(fixture.nativeElement.querySelectorAll('button')).find((b) =>
@@ -564,9 +606,14 @@ describe('ManualOrderPageComponent', () => {
 
     const modal = fixture.nativeElement.querySelector('app-product-select-pos');
     expect(modal).toBeTruthy();
-    // Rediseño del selector del cajero (a diferencia del menú QR): nunca muestra la
-    // foto del producto, siempre el ícono genérico de heladería en el encabezado.
-    expect(fixture.nativeElement.querySelector('app-product-select-pos img')).toBeNull();
+    // Spec desactualizada (commit eea3d4c, 2026-10-23): decía que este selector
+    // nunca mostraba la foto del producto. `product-select-pos.component.ts`
+    // cambió después (commits 6ba919a/6ed190f, 2026-12-10) "a pedido del
+    // usuario" para SÍ mostrar la foto real cuando el producto la tiene
+    // (ícono genérico solo si no la tiene) -- ver su comentario de cabecera.
+    const img = fixture.nativeElement.querySelector('app-product-select-pos img') as HTMLImageElement;
+    expect(img).toBeTruthy();
+    expect(img.src).toBe('https://cdn.test/fresa.jpg');
   });
 
   // ── spec 148 (T041): disponibilidad en vivo en la Terminal ────────────────
@@ -579,7 +626,10 @@ describe('ManualOrderPageComponent', () => {
       store.setCatalogCategory('c1');
       fixture.detectChanges();
       await Promise.resolve();
-      http.expectOne(`${API}/table-sessions`).flush([]);
+      // Spec 156 (refactor): selectTable() -> loadSessionBill() ya no pide
+      // `/table-sessions` sin filtro -- lee activeSessionId(), que este flujo
+      // (store.init() mockeado, reloadOrders() nunca corre) no puebla, así que
+      // no dispara ningún fetch; no hay nada que flushear.
       fixture.detectChanges();
     }
 
@@ -605,7 +655,10 @@ describe('ManualOrderPageComponent', () => {
       ]);
       fixture.detectChanges();
       await Promise.resolve();
-      http.expectOne(`${API}/table-sessions`).flush([]);
+      // Spec 156 (refactor): selectTable() -> loadSessionBill() ya no pide
+      // `/table-sessions` sin filtro -- lee activeSessionId(), que este flujo
+      // (store.init() mockeado, reloadOrders() nunca corre) no puebla, así que
+      // no dispara ningún fetch; no hay nada que flushear.
       fixture.detectChanges();
 
       const card = Array.from(fixture.nativeElement.querySelectorAll('button')).find((b) =>
@@ -650,7 +703,10 @@ describe('ManualOrderPageComponent', () => {
     ]);
     fixture.detectChanges();
     await Promise.resolve();
-    http.expectOne(`${API}/table-sessions`).flush([]);
+    // Spec 156 (refactor): selectTable() -> loadSessionBill() ya no pide
+    // `/table-sessions` sin filtro -- lee activeSessionId(), que este flujo
+    // (store.init() mockeado, reloadOrders() nunca corre) no puebla, así que
+    // no dispara ningún fetch; no hay nada que flushear.
     fixture.detectChanges();
 
     const texto = (fixture.nativeElement as HTMLElement).textContent ?? '';
@@ -673,7 +729,10 @@ describe('ManualOrderPageComponent', () => {
     ]);
     fixture.detectChanges();
     await Promise.resolve();
-    http.expectOne(`${API}/table-sessions`).flush([]);
+    // Spec 156 (refactor): selectTable() -> loadSessionBill() ya no pide
+    // `/table-sessions` sin filtro -- lee activeSessionId(), que este flujo
+    // (store.init() mockeado, reloadOrders() nunca corre) no puebla, así que
+    // no dispara ningún fetch; no hay nada que flushear.
     fixture.detectChanges();
 
     const categoriaButton = Array.from(fixture.nativeElement.querySelectorAll('button')).find((b) =>
@@ -703,7 +762,10 @@ describe('ManualOrderPageComponent', () => {
     tableService.tables.set([table({ id: 't1', number: 3 })]);
     fixture.detectChanges();
     await Promise.resolve();
-    http.expectOne(`${API}/table-sessions`).flush([]);
+    // Spec 156 (refactor): selectTable() -> loadSessionBill() ya no pide
+    // `/table-sessions` sin filtro -- lee activeSessionId(), que este flujo
+    // (store.init() mockeado, reloadOrders() nunca corre) no puebla, así que
+    // no dispara ningún fetch; no hay nada que flushear.
 
     store.addDraftFromSelection({
       product: { id: 'p1', name: 'Paleta Frutos Rojos' } as never,
@@ -735,7 +797,10 @@ describe('ManualOrderPageComponent', () => {
     tableService.tables.set([table({ id: 't1', number: 3 })]);
     fixture.detectChanges();
     await Promise.resolve();
-    http.expectOne(`${API}/table-sessions`).flush([]);
+    // Spec 156 (refactor): selectTable() -> loadSessionBill() ya no pide
+    // `/table-sessions` sin filtro -- lee activeSessionId(), que este flujo
+    // (store.init() mockeado, reloadOrders() nunca corre) no puebla, así que
+    // no dispara ningún fetch; no hay nada que flushear.
 
     store.addDraftFromSelection({
       product: { id: 'p1', name: 'Paleta Frutos Rojos' } as never,
@@ -760,7 +825,10 @@ describe('ManualOrderPageComponent', () => {
     tableService.tables.set([table({ id: 't1', number: 3 })]);
     fixture.detectChanges();
     await Promise.resolve();
-    http.expectOne(`${API}/table-sessions`).flush([]);
+    // Spec 156 (refactor): selectTable() -> loadSessionBill() ya no pide
+    // `/table-sessions` sin filtro -- lee activeSessionId(), que este flujo
+    // (store.init() mockeado, reloadOrders() nunca corre) no puebla, así que
+    // no dispara ningún fetch; no hay nada que flushear.
 
     store.addDraftFromSelection({
       product: { id: 'p1', name: 'Ojo de Diablo' } as never,
@@ -803,7 +871,10 @@ describe('ManualOrderPageComponent', () => {
     ]);
     fixture.detectChanges();
     await Promise.resolve();
-    http.expectOne(`${API}/table-sessions`).flush([]);
+    // Spec 156 (refactor): selectTable() -> loadSessionBill() ya no pide
+    // `/table-sessions` sin filtro -- lee activeSessionId(), que este flujo
+    // (store.init() mockeado, reloadOrders() nunca corre) no puebla, así que
+    // no dispara ningún fetch; no hay nada que flushear.
     fixture.detectChanges();
 
     abrirSelectorMesas();
@@ -811,7 +882,10 @@ describe('ManualOrderPageComponent', () => {
     const opcionM2 = opcionesMesas().find((li) => li.textContent?.includes('Mesa 2'));
     opcionM2!.click();
     fixture.detectChanges();
-    http.expectOne(`${API}/table-sessions`).flush([]);
+    // Spec 156 (refactor): selectTable() -> loadSessionBill() ya no pide
+    // `/table-sessions` sin filtro -- lee activeSessionId(), que este flujo
+    // (store.init() mockeado, reloadOrders() nunca corre) no puebla, así que
+    // no dispara ningún fetch; no hay nada que flushear.
     expect(store.selectedTableId()).toBe('t2');
 
     abrirSelectorMesas();
@@ -836,7 +910,10 @@ describe('ManualOrderPageComponent', () => {
     ]);
     fixture.detectChanges();
     await Promise.resolve();
-    http.expectOne(`${API}/table-sessions`).flush([]);
+    // Spec 156 (refactor): selectTable() -> loadSessionBill() ya no pide
+    // `/table-sessions` sin filtro -- lee activeSessionId(), que este flujo
+    // (store.init() mockeado, reloadOrders() nunca corre) no puebla, así que
+    // no dispara ningún fetch; no hay nada que flushear.
     fixture.detectChanges();
 
     // `selectTable()` de la terminal auto-selecciona el pedido existente
@@ -853,7 +930,13 @@ describe('ManualOrderPageComponent', () => {
   });
 
   it('a pedido del usuario: con una mesa que ya tiene otro pedido, los 3 tabs de tipo de orden y el select de mesa quedan deshabilitados (spec 126) — el cajero no puede reasignar este segundo pedido', async () => {
-    createComponent('t1');
+    // `mesaConPedidoExistente` (spec 126) viene siempre de `?existente=1` --
+    // quien navega aquí (table-sessions.component.ts/pos-order-panel.component.ts)
+    // ya sabe que la mesa tiene un pedido vivo y lo avisa por ese query param,
+    // nunca se deriva de `store.orders()` (evita el parpadeo de spec 126 antes
+    // de que resuelva la carga) -- sin pasarlo, este test no reproducía el
+    // escenario real que dice probar.
+    createComponent('t1', undefined, '1');
     tableService.tables.set([table({ id: 't1', number: 1, status: 'ocupada' })]);
     store.orders.set([
       {
@@ -867,7 +950,10 @@ describe('ManualOrderPageComponent', () => {
     ]);
     fixture.detectChanges();
     await Promise.resolve();
-    http.expectOne(`${API}/table-sessions`).flush([]);
+    // Spec 156 (refactor): selectTable() -> loadSessionBill() ya no pide
+    // `/table-sessions` sin filtro -- lee activeSessionId(), que este flujo
+    // (store.init() mockeado, reloadOrders() nunca corre) no puebla, así que
+    // no dispara ningún fetch; no hay nada que flushear.
     fixture.detectChanges();
     for (const req of http.match(() => true)) req.flush([]);
     fixture.detectChanges();
@@ -889,7 +975,10 @@ describe('ManualOrderPageComponent', () => {
     tableService.tables.set([table({ id: 't1', number: 1, status: 'libre' })]);
     fixture.detectChanges();
     await Promise.resolve();
-    http.expectOne(`${API}/table-sessions`).flush([]);
+    // Spec 156 (refactor): selectTable() -> loadSessionBill() ya no pide
+    // `/table-sessions` sin filtro -- lee activeSessionId(), que este flujo
+    // (store.init() mockeado, reloadOrders() nunca corre) no puebla, así que
+    // no dispara ningún fetch; no hay nada que flushear.
     fixture.detectChanges();
 
     expect(botonTipoOrden('Mesa').disabled).toBe(false);
@@ -907,7 +996,10 @@ describe('ManualOrderPageComponent', () => {
     ]);
     fixture.detectChanges();
     await Promise.resolve();
-    http.expectOne(`${API}/table-sessions`).flush([]);
+    // Spec 156 (refactor): selectTable() -> loadSessionBill() ya no pide
+    // `/table-sessions` sin filtro -- lee activeSessionId(), que este flujo
+    // (store.init() mockeado, reloadOrders() nunca corre) no puebla, así que
+    // no dispara ningún fetch; no hay nada que flushear.
     fixture.detectChanges();
 
     store.addDraftFromSelection({
@@ -925,7 +1017,10 @@ describe('ManualOrderPageComponent', () => {
     const opcionM2 = opcionesMesas().find((li) => li.textContent?.includes('Mesa 2'));
     opcionM2!.click();
     fixture.detectChanges();
-    http.expectOne(`${API}/table-sessions`).flush([]);
+    // Spec 156 (refactor): selectTable() -> loadSessionBill() ya no pide
+    // `/table-sessions` sin filtro -- lee activeSessionId(), que este flujo
+    // (store.init() mockeado, reloadOrders() nunca corre) no puebla, así que
+    // no dispara ningún fetch; no hay nada que flushear.
     for (const req of http.match(() => true)) req.flush([]);
 
     expect(store.selectedTableId()).toBe('t2');
@@ -939,7 +1034,10 @@ describe('ManualOrderPageComponent', () => {
     tableService.tables.set([table({ id: 't1', number: 3 })]);
     fixture.detectChanges();
     await Promise.resolve();
-    http.expectOne(`${API}/table-sessions`).flush([]);
+    // Spec 156 (refactor): selectTable() -> loadSessionBill() ya no pide
+    // `/table-sessions` sin filtro -- lee activeSessionId(), que este flujo
+    // (store.init() mockeado, reloadOrders() nunca corre) no puebla, así que
+    // no dispara ningún fetch; no hay nada que flushear.
     fixture.detectChanges();
 
     expect(fixture.nativeElement.querySelector('app-searchable-select')).toBeTruthy();
@@ -954,7 +1052,10 @@ describe('ManualOrderPageComponent', () => {
     ]);
     fixture.detectChanges();
     await Promise.resolve();
-    http.expectOne(`${API}/table-sessions`).flush([]);
+    // Spec 156 (refactor): selectTable() -> loadSessionBill() ya no pide
+    // `/table-sessions` sin filtro -- lee activeSessionId(), que este flujo
+    // (store.init() mockeado, reloadOrders() nunca corre) no puebla, así que
+    // no dispara ningún fetch; no hay nada que flushear.
     fixture.detectChanges();
 
     abrirSelectorMesas();
@@ -970,7 +1071,10 @@ describe('ManualOrderPageComponent', () => {
     tableService.tables.set([table({ id: 't1', number: 1, name: 'Terraza', status: 'libre' })]);
     fixture.detectChanges();
     await Promise.resolve();
-    http.expectOne(`${API}/table-sessions`).flush([]);
+    // Spec 156 (refactor): selectTable() -> loadSessionBill() ya no pide
+    // `/table-sessions` sin filtro -- lee activeSessionId(), que este flujo
+    // (store.init() mockeado, reloadOrders() nunca corre) no puebla, así que
+    // no dispara ningún fetch; no hay nada que flushear.
     fixture.detectChanges();
 
     abrirSelectorMesas();
@@ -988,7 +1092,10 @@ describe('ManualOrderPageComponent', () => {
     ]);
     fixture.detectChanges();
     await Promise.resolve();
-    http.expectOne(`${API}/table-sessions`).flush([]);
+    // Spec 156 (refactor): selectTable() -> loadSessionBill() ya no pide
+    // `/table-sessions` sin filtro -- lee activeSessionId(), que este flujo
+    // (store.init() mockeado, reloadOrders() nunca corre) no puebla, así que
+    // no dispara ningún fetch; no hay nada que flushear.
     fixture.detectChanges();
 
     abrirSelectorMesas();
@@ -1005,7 +1112,10 @@ describe('ManualOrderPageComponent', () => {
     tableService.tables.set([table({ id: 't1', number: 3 })]);
     fixture.detectChanges();
     await Promise.resolve();
-    http.expectOne(`${API}/table-sessions`).flush([]);
+    // Spec 156 (refactor): selectTable() -> loadSessionBill() ya no pide
+    // `/table-sessions` sin filtro -- lee activeSessionId(), que este flujo
+    // (store.init() mockeado, reloadOrders() nunca corre) no puebla, así que
+    // no dispara ningún fetch; no hay nada que flushear.
 
     store.addDraftFromSelection({
       product: { id: 'p1', name: 'Granizado Fresa Salvaje' } as never,
@@ -1026,7 +1136,10 @@ describe('ManualOrderPageComponent', () => {
     tableService.tables.set([table({ id: 't1', number: 3 })]);
     fixture.detectChanges();
     await Promise.resolve();
-    http.expectOne(`${API}/table-sessions`).flush([]);
+    // Spec 156 (refactor): selectTable() -> loadSessionBill() ya no pide
+    // `/table-sessions` sin filtro -- lee activeSessionId(), que este flujo
+    // (store.init() mockeado, reloadOrders() nunca corre) no puebla, así que
+    // no dispara ningún fetch; no hay nada que flushear.
     fixture.detectChanges();
 
     const confirmButton = Array.from(fixture.nativeElement.querySelectorAll('button')).find((b) =>
@@ -1043,7 +1156,10 @@ describe('ManualOrderPageComponent', () => {
     tableService.tables.set([table({ id: 't1', number: 3 })]);
     fixture.detectChanges();
     await Promise.resolve();
-    http.expectOne(`${API}/table-sessions`).flush([]);
+    // Spec 156 (refactor): selectTable() -> loadSessionBill() ya no pide
+    // `/table-sessions` sin filtro -- lee activeSessionId(), que este flujo
+    // (store.init() mockeado, reloadOrders() nunca corre) no puebla, así que
+    // no dispara ningún fetch; no hay nada que flushear.
     store.customerName.set('Ana Torres');
 
     store.addDraftFromSelection({
@@ -1142,7 +1258,10 @@ describe('ManualOrderPageComponent', () => {
     tableService.tables.set([table({ id: 't1', number: 3 })]);
     fixture.detectChanges();
     await Promise.resolve();
-    http.expectOne(`${API}/table-sessions`).flush([]);
+    // Spec 156 (refactor): selectTable() -> loadSessionBill() ya no pide
+    // `/table-sessions` sin filtro -- lee activeSessionId(), que este flujo
+    // (store.init() mockeado, reloadOrders() nunca corre) no puebla, así que
+    // no dispara ningún fetch; no hay nada que flushear.
 
     store.addDraftFromSelection({
       product: { id: 'p1', name: 'Mango Tropical' } as never,
@@ -1174,7 +1293,10 @@ describe('ManualOrderPageComponent', () => {
     tableService.tables.set([table({ id: 't1', number: 3 })]);
     fixture.detectChanges();
     await Promise.resolve();
-    http.expectOne(`${API}/table-sessions`).flush([]);
+    // Spec 156 (refactor): selectTable() -> loadSessionBill() ya no pide
+    // `/table-sessions` sin filtro -- lee activeSessionId(), que este flujo
+    // (store.init() mockeado, reloadOrders() nunca corre) no puebla, así que
+    // no dispara ningún fetch; no hay nada que flushear.
 
     store.addDraftFromSelection({
       product: { id: 'p1', name: 'Mango Tropical' } as never,
@@ -1199,7 +1321,10 @@ describe('ManualOrderPageComponent', () => {
     tableService.tables.set([table({ id: 't1', number: 3 })]);
     fixture.detectChanges();
     await Promise.resolve();
-    http.expectOne(`${API}/table-sessions`).flush([]);
+    // Spec 156 (refactor): selectTable() -> loadSessionBill() ya no pide
+    // `/table-sessions` sin filtro -- lee activeSessionId(), que este flujo
+    // (store.init() mockeado, reloadOrders() nunca corre) no puebla, así que
+    // no dispara ningún fetch; no hay nada que flushear.
     fixture.detectChanges();
 
     const createSpy = vi.spyOn(store, 'createManualOrderFromDraft');
@@ -1223,7 +1348,10 @@ describe('ManualOrderPageComponent', () => {
     tableService.tables.set([table({ id: 't1', number: 3 })]);
     fixture.detectChanges();
     await Promise.resolve();
-    http.expectOne(`${API}/table-sessions`).flush([]);
+    // Spec 156 (refactor): selectTable() -> loadSessionBill() ya no pide
+    // `/table-sessions` sin filtro -- lee activeSessionId(), que este flujo
+    // (store.init() mockeado, reloadOrders() nunca corre) no puebla, así que
+    // no dispara ningún fetch; no hay nada que flushear.
     fixture.detectChanges();
 
     const input = campoCliente();
@@ -1236,7 +1364,10 @@ describe('ManualOrderPageComponent', () => {
     tableService.tables.set([table({ id: 't1', number: 3 })]);
     fixture.detectChanges();
     await Promise.resolve();
-    http.expectOne(`${API}/table-sessions`).flush([]);
+    // Spec 156 (refactor): selectTable() -> loadSessionBill() ya no pide
+    // `/table-sessions` sin filtro -- lee activeSessionId(), que este flujo
+    // (store.init() mockeado, reloadOrders() nunca corre) no puebla, así que
+    // no dispara ningún fetch; no hay nada que flushear.
     fixture.detectChanges();
 
     escribirCliente('María Pérez');
@@ -1250,7 +1381,10 @@ describe('ManualOrderPageComponent', () => {
     tableService.tables.set([table({ id: 't1', number: 3 })]);
     fixture.detectChanges();
     await Promise.resolve();
-    http.expectOne(`${API}/table-sessions`).flush([]);
+    // Spec 156 (refactor): selectTable() -> loadSessionBill() ya no pide
+    // `/table-sessions` sin filtro -- lee activeSessionId(), que este flujo
+    // (store.init() mockeado, reloadOrders() nunca corre) no puebla, así que
+    // no dispara ningún fetch; no hay nada que flushear.
 
     store.addDraftFromSelection({
       product: { id: 'p1', name: 'Mango Tropical' } as never,
@@ -1270,7 +1404,10 @@ describe('ManualOrderPageComponent', () => {
     tableService.tables.set([table({ id: 't1', number: 3 })]);
     fixture.detectChanges();
     await Promise.resolve();
-    http.expectOne(`${API}/table-sessions`).flush([]);
+    // Spec 156 (refactor): selectTable() -> loadSessionBill() ya no pide
+    // `/table-sessions` sin filtro -- lee activeSessionId(), que este flujo
+    // (store.init() mockeado, reloadOrders() nunca corre) no puebla, así que
+    // no dispara ningún fetch; no hay nada que flushear.
 
     store.addDraftFromSelection({
       product: { id: 'p1', name: 'Mango Tropical' } as never,
@@ -1301,7 +1438,10 @@ describe('ManualOrderPageComponent', () => {
     tableService.tables.set([table({ id: 't1', number: 3 })]);
     fixture.detectChanges();
     await Promise.resolve();
-    http.expectOne(`${API}/table-sessions`).flush([]);
+    // Spec 156 (refactor): selectTable() -> loadSessionBill() ya no pide
+    // `/table-sessions` sin filtro -- lee activeSessionId(), que este flujo
+    // (store.init() mockeado, reloadOrders() nunca corre) no puebla, así que
+    // no dispara ningún fetch; no hay nada que flushear.
 
     store.addDraftFromSelection({
       product: { id: 'p1', name: 'Mango Tropical' } as never,
@@ -1339,7 +1479,10 @@ describe('ManualOrderPageComponent', () => {
     tableService.tables.set([table({ id: 't1', number: 3 })]);
     fixture.detectChanges();
     await Promise.resolve();
-    http.expectOne(`${API}/table-sessions`).flush([]);
+    // Spec 156 (refactor): selectTable() -> loadSessionBill() ya no pide
+    // `/table-sessions` sin filtro -- lee activeSessionId(), que este flujo
+    // (store.init() mockeado, reloadOrders() nunca corre) no puebla, así que
+    // no dispara ningún fetch; no hay nada que flushear.
     fixture.detectChanges();
 
     // Simula el nombre propio que el cajero escribió para el pedido anterior.
@@ -1348,7 +1491,10 @@ describe('ManualOrderPageComponent', () => {
 
     // Simula el reinicio de la pantalla para la siguiente orden (mismo store).
     await fixture.componentInstance.ngOnInit();
-    http.expectOne(`${API}/table-sessions`).flush([]);
+    // Spec 156 (refactor): selectTable() -> loadSessionBill() ya no pide
+    // `/table-sessions` sin filtro -- lee activeSessionId(), que este flujo
+    // (store.init() mockeado, reloadOrders() nunca corre) no puebla, así que
+    // no dispara ningún fetch; no hay nada que flushear.
     fixture.detectChanges();
 
     expect(campoCliente().value).toBe('Consumidor final');
@@ -1361,7 +1507,10 @@ describe('ManualOrderPageComponent', () => {
     tableService.tables.set([table({ id: 't1', number: 3 })]);
     fixture.detectChanges();
     await Promise.resolve();
-    http.expectOne(`${API}/table-sessions`).flush([]);
+    // Spec 156 (refactor): selectTable() -> loadSessionBill() ya no pide
+    // `/table-sessions` sin filtro -- lee activeSessionId(), que este flujo
+    // (store.init() mockeado, reloadOrders() nunca corre) no puebla, así que
+    // no dispara ningún fetch; no hay nada que flushear.
     fixture.detectChanges();
     expect(campoCliente().value).toBe('Consumidor final');
 
@@ -1387,7 +1536,10 @@ describe('ManualOrderPageComponent', () => {
     tableService.tables.set([table({ id: 't1', number: 3 })]);
     fixture.detectChanges();
     await Promise.resolve();
-    http.expectOne(`${API}/table-sessions`).flush([]);
+    // Spec 156 (refactor): selectTable() -> loadSessionBill() ya no pide
+    // `/table-sessions` sin filtro -- lee activeSessionId(), que este flujo
+    // (store.init() mockeado, reloadOrders() nunca corre) no puebla, así que
+    // no dispara ningún fetch; no hay nada que flushear.
     fixture.detectChanges();
 
     const catalogo = () => fixture.nativeElement.querySelector('[data-testid="catalogo-column"]') as HTMLElement;
@@ -1436,7 +1588,10 @@ describe('ManualOrderPageComponent', () => {
     tableService.tables.set([table({ id: 't1', number: 3 })]);
     fixture.detectChanges();
     await Promise.resolve();
-    http.expectOne(`${API}/table-sessions`).flush([]);
+    // Spec 156 (refactor): selectTable() -> loadSessionBill() ya no pide
+    // `/table-sessions` sin filtro -- lee activeSessionId(), que este flujo
+    // (store.init() mockeado, reloadOrders() nunca corre) no puebla, así que
+    // no dispara ningún fetch; no hay nada que flushear.
 
     const product = {
       id: 'p1',
@@ -1462,7 +1617,7 @@ describe('ManualOrderPageComponent', () => {
     // modal completo de sabor/opciones/toppings -- distinto del enlace/caja
     // "Nota" (edición rápida inline, sin reabrir el modal).
     const editButton = fixture.nativeElement.querySelector(
-      '[title="Editar sabor, opciones y toppings"]',
+      '[aria-label="Editar sabor, opciones y toppings"]',
     ) as HTMLButtonElement;
     expect(editButton).toBeTruthy();
     editButton.click();
@@ -1480,7 +1635,10 @@ describe('ManualOrderPageComponent', () => {
     tableService.tables.set([table({ id: 't1', number: 3 })]);
     fixture.detectChanges();
     await Promise.resolve();
-    http.expectOne(`${API}/table-sessions`).flush([]);
+    // Spec 156 (refactor): selectTable() -> loadSessionBill() ya no pide
+    // `/table-sessions` sin filtro -- lee activeSessionId(), que este flujo
+    // (store.init() mockeado, reloadOrders() nunca corre) no puebla, así que
+    // no dispara ningún fetch; no hay nada que flushear.
 
     store.addDraftFromSelection({
       product: { id: 'p1', name: 'Mango Tropical' } as never,
@@ -1514,7 +1672,10 @@ describe('ManualOrderPageComponent', () => {
     tableService.tables.set([table({ id: 't1', number: 3 })]);
     fixture.detectChanges();
     await Promise.resolve();
-    http.expectOne(`${API}/table-sessions`).flush([]);
+    // Spec 156 (refactor): selectTable() -> loadSessionBill() ya no pide
+    // `/table-sessions` sin filtro -- lee activeSessionId(), que este flujo
+    // (store.init() mockeado, reloadOrders() nunca corre) no puebla, así que
+    // no dispara ningún fetch; no hay nada que flushear.
 
     const ojoDeDiabloVariants = [
       { id: 'v-8oz', name: '8 oz', price: 8000 },
@@ -1542,7 +1703,10 @@ describe('ManualOrderPageComponent', () => {
     tableService.tables.set([table({ id: 't1', number: 3 })]);
     fixture.detectChanges();
     await Promise.resolve();
-    http.expectOne(`${API}/table-sessions`).flush([]);
+    // Spec 156 (refactor): selectTable() -> loadSessionBill() ya no pide
+    // `/table-sessions` sin filtro -- lee activeSessionId(), que este flujo
+    // (store.init() mockeado, reloadOrders() nunca corre) no puebla, así que
+    // no dispara ningún fetch; no hay nada que flushear.
 
     store.addDraftFromSelection({
       product: { id: 'p1', name: 'Cono Sencillo', variants: [{ id: 'v-unica', name: 'Único', price: 3000 }] } as never,
@@ -1564,7 +1728,10 @@ describe('ManualOrderPageComponent', () => {
     tableService.tables.set([table({ id: 't1', number: 3 })]);
     fixture.detectChanges();
     await Promise.resolve();
-    http.expectOne(`${API}/table-sessions`).flush([]);
+    // Spec 156 (refactor): selectTable() -> loadSessionBill() ya no pide
+    // `/table-sessions` sin filtro -- lee activeSessionId(), que este flujo
+    // (store.init() mockeado, reloadOrders() nunca corre) no puebla, así que
+    // no dispara ningún fetch; no hay nada que flushear.
 
     store.addDraftFromSelection({
       product: { id: 'p1', name: 'Mango Tropical' } as never,
@@ -1590,7 +1757,10 @@ describe('ManualOrderPageComponent', () => {
     store.setCatalogCategory('c1');
     fixture.detectChanges();
     await Promise.resolve();
-    http.expectOne(`${API}/table-sessions`).flush([]);
+    // Spec 156 (refactor): selectTable() -> loadSessionBill() ya no pide
+    // `/table-sessions` sin filtro -- lee activeSessionId(), que este flujo
+    // (store.init() mockeado, reloadOrders() nunca corre) no puebla, así que
+    // no dispara ningún fetch; no hay nada que flushear.
     fixture.detectChanges();
 
     const el = fixture.nativeElement as HTMLElement;
@@ -1621,7 +1791,10 @@ describe('ManualOrderPageComponent', () => {
       tableService.tables.set([table({ id: 't1', number: 3 })]);
       fixture.detectChanges();
       await Promise.resolve();
-      http.expectOne(`${API}/table-sessions`).flush([]);
+      // Spec 156 (refactor): selectTable() -> loadSessionBill() ya no pide
+      // `/table-sessions` sin filtro -- lee activeSessionId(), que este flujo
+      // (store.init() mockeado, reloadOrders() nunca corre) no puebla, así que
+      // no dispara ningún fetch; no hay nada que flushear.
       fixture.detectChanges();
 
       const input = campoCliente();
@@ -1652,7 +1825,10 @@ describe('ManualOrderPageComponent', () => {
       tableService.tables.set([table({ id: 't1', number: 3 })]);
       fixture.detectChanges();
       await Promise.resolve();
-      http.expectOne(`${API}/table-sessions`).flush([]);
+      // Spec 156 (refactor): selectTable() -> loadSessionBill() ya no pide
+      // `/table-sessions` sin filtro -- lee activeSessionId(), que este flujo
+      // (store.init() mockeado, reloadOrders() nunca corre) no puebla, así que
+      // no dispara ningún fetch; no hay nada que flushear.
       fixture.detectChanges();
 
       botonTipoOrden('Domicilio').click();
@@ -1923,6 +2099,10 @@ describe('ManualOrderPageComponent — pestaña "Promociones" (spec 115)', () =>
       ) as HTMLButtonElement;
     const toppingPlus = () =>
       fixture.nativeElement.querySelector('app-product-select-pos [data-testid="topping-plus"]') as HTMLButtonElement;
+    // Divulgación progresiva (addition-row.component.ts, commit 6ed190f):
+    // en 0 solo se ve el botón "+" -- el span "topping-qty-value" (y el "−")
+    // no se pintan hasta elegir la primera unidad. "0" adiciones se confirma
+    // por la AUSENCIA de ese span, no por su texto.
     const toppingQtyText = () =>
       (fixture.nativeElement.querySelector('app-product-select-pos [data-testid="topping-qty-value"]') as HTMLElement | null)
         ?.textContent?.trim();
@@ -1945,7 +2125,7 @@ describe('ManualOrderPageComponent — pestaña "Promociones" (spec 115)', () =>
 
     // 3ra unidad: el modal reabierto debe arrancar en 0, sin la adición de la línea ya completa.
     clickCardByName('Ojo de Diablo');
-    expect(toppingQtyText()).toBe('0');
+    expect(toppingQtyText()).toBeUndefined();
     addButton().click();
     fixture.detectChanges();
 

@@ -8,7 +8,7 @@ import { CheckoutProgressStore } from './checkout-progress.store';
 /** Pedidos que todavía no llegaron a un estado final (mismo criterio que
  *  `_NON_TERMINAL_ORDER_STATUSES` en `cart/service.py`, spec 147: colapsado a
  *  2 valores; `confirmado` agregado después, a pedido del usuario). */
-const NON_TERMINAL_STATUSES = new Set(['pendiente', 'confirmado', 'entregada']);
+const NON_TERMINAL_STATUSES = new Set(['pendiente', 'confirmado', 'entregado']);
 
 /**
  * Se ejecuta una sola vez por entrada a `menu/t/:token/checkout/**` (Angular
@@ -60,7 +60,7 @@ export const checkoutHydrationGuard: CanActivateFn = async (route, state) => {
   }
 
   const orders = await api.myOrders().catch(() => []);
-  // spec 147/FR-012: un pedido `'entregada'` ya pagado está "cerrado" en la
+  // spec 147/FR-012: un pedido `'entregado'` Pagado está "cerrado" en la
   // práctica (comment en `order-status.util.ts`) -- no cuenta como la orden
   // activa que bloquea un pedido nuevo, aunque `status` por sí solo siga sin
   // ser terminal.

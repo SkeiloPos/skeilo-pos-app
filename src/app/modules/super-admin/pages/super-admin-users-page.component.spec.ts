@@ -169,7 +169,7 @@ describe('SuperAdminUsersPageComponent — listado centralizado (spec 159, Histo
     });
 
     const el = fixture.nativeElement as HTMLElement;
-    const next = el.querySelector('[data-testid="next-page"]') as HTMLButtonElement;
+    const next = el.querySelector('[data-testid="next-page"] button') as HTMLButtonElement;
     expect(next.disabled).toBe(false);
     next.dispatchEvent(new Event('click'));
     fixture.detectChanges();

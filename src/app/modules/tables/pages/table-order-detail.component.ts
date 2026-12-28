@@ -1,10 +1,31 @@
-import { ChangeDetectionStrategy, Component, HostListener, OnDestroy, OnInit, effect, inject, signal, untracked } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  HostListener,
+  OnDestroy,
+  OnInit,
+  effect,
+  inject,
+  signal,
+  untracked,
+} from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { PosTerminalStore } from '../services/pos-terminal.store';
 import { PosOrderPanelComponent } from '../components/pos-order-panel.component';
 import { PosCheckoutPanelComponent } from '../components/pos-checkout-panel.component';
 import { IconMiComponent } from '../../../shared/atoms/icon-mi/icon-mi.component';
-import { IconLucideComponent } from '../../../shared/atoms/icon-lucide/icon-lucide.component';
+import { ButtonComponent } from '../../../shared/atoms/button/button.component';
+import { TagComponent } from '../../../shared/atoms/tag/tag.component';
+import { PlanSummaryService } from '../../plan/services/plan-summary.service';
+import { DiningOrder } from '../interfaces/dining.interface';
+import {
+  kitchenBoardStatusLabel,
+  kitchenBoardStatusSeverity,
+  orderStatusLabel,
+  orderStatusSeverity,
+  paymentStatusLabel,
+  paymentStatusSeverity,
+} from '../../orders/order-status.util';
 
 /**
  * Detalle de un pedido de la Terminal de Mesas, en su propia ruta
@@ -21,51 +42,85 @@ import { IconLucideComponent } from '../../../shared/atoms/icon-lucide/icon-luci
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
   providers: [PosTerminalStore],
-  imports: [PosOrderPanelComponent, PosCheckoutPanelComponent, IconMiComponent, IconLucideComponent],
+  imports: [
+    PosOrderPanelComponent,
+    PosCheckoutPanelComponent,
+    IconMiComponent,
+    ButtonComponent,
+    TagComponent,
+  ],
   template: `
     <div class="terminal-theme flex flex-col -m-4 md:-m-6 bg-[var(--terminal-color-canvas)] ">
       <div class="flex-1 flex flex-col p-3 gap-3 min-h-0 overflow-hidden">
         <div class="h-11 shrink-0 flex items-center gap-3">
-          <button
-            type="button"
+          <app-button
+            variant="secondary"
+            size="sm"
+            icon="arrow_back"
             data-testid="page-back-button"
-            (click)="volver()"
-            aria-label="Volver a mesas"
-            title="Volver a mesas"
-            class="w-11 h-11 shrink-0 border rounded-[8px] flex items-center justify-center transition-colors"
-            style="border-color:var(--terminal-color-border-strong);background:var(--terminal-color-surface);color:var(--terminal-color-text-primary)"
-          >
-            <app-lucide-icon name="arrow-left" [size]="18" />
-          </button>
+            ariaLabel="Volver a mesas"
+            (clicked)="volver()"
+          />
           <div class="min-w-0 leading-tight flex-1">
+            <!-- A pedido del usuario: oculto en mobile (hidden sm:block) -- sin
+                 espacio de sobra ahí, esta línea se sacrifica y el título pasa a
+                 compartir fila con los estados (ver más abajo). -->
             <div
-              class="text-[11px] font-semibold uppercase tracking-wider"
+              class="hidden sm:block text-sm font-semibold uppercase tracking-wider"
               style="color:var(--terminal-color-text-muted)"
             >
               Terminal de mesas
             </div>
-            <h2
-              class="text-[18px] font-semibold tracking-tight truncate m-0"
-              style="font-family:Sora,ui-sans-serif,system-ui,sans-serif;color:var(--terminal-color-text-primary)"
-            >
-              Pedido de la mesa
-            </h2>
+            <div class="flex items-center justify-between gap-2">
+              <h2
+                class="text-sm font-semibold tracking-tight truncate m-0"
+                style="font-family:Sora,ui-sans-serif,system-ui,sans-serif;color:var(--terminal-color-text-primary)"
+              >
+                Pedido de la mesa
+              </h2>
+              <!-- A pedido del usuario: en mobile, los mismos estados que
+                   app-pos-order-panel muestra en su propia cabecera (oculta
+                   ahí en mobile, ver pos-order-panel.component.ts) se mueven
+                   junto a este título, por falta de espacio propio más abajo. -->
+              <div class="flex sm:hidden items-center gap-2 flex-wrap shrink-0">
+                @if (store.selectedOrder(); as o) {
+                  <app-tag
+                    [label]="orderStatusLabel(o.status)"
+                    [severity]="orderStatusSeverity(o.status)"
+                  />
+                  @if (o.payment_status) {
+                    <app-tag
+                      [label]="paymentStatusLabel(o.payment_status)"
+                      [severity]="paymentStatusSeverity(o.payment_status)"
+                    />
+                  }
+                  @if (showKitchenBadge(o)) {
+                    <app-tag
+                      [label]="kitchenBoardStatusLabel(o.kitchen_status!)"
+                      [severity]="kitchenBoardStatusSeverity(o.kitchen_status!)"
+                    />
+                  }
+                } @else if (store.selectedTableStatusMeta(); as meta) {
+                  <app-tag [label]="meta.label" [severity]="meta.severity" />
+                }
+              </div>
+            </div>
           </div>
           <!-- CTA "Crear pedido nuevo" (spec 078, A-138): crear un segundo
                pedido en paralelo nunca se restringe. Solo tiene sentido acá
                para un pedido SIN mesa -- uno con mesa ya tiene "Nueva cuenta"
                dentro de app-pos-order-panel para lo mismo. -->
           @if (!store.selectedTableId()) {
-            <button
-              type="button"
+            <app-button
+              variant="primary"
+              size="sm"
+              icon="add"
               data-testid="standalone-new-order-cta"
-              (click)="goToNewOrder()"
-              class="h-9 px-3 rounded-[8px] text-[13px] font-semibold flex items-center justify-center gap-2 whitespace-nowrap transition-colors shrink-0"
-              style="background:var(--terminal-color-primary);color:var(--terminal-color-on-primary)"
+              class="shrink-0"
+              (clicked)="goToNewOrder()"
             >
-              <app-lucide-icon name="circle-plus" [size]="16" class="shrink-0" />
-              <span>Crear pedido nuevo</span>
-            </button>
+              Crear pedido nuevo
+            </app-button>
           }
         </div>
         <div
@@ -85,8 +140,12 @@ import { IconLucideComponent } from '../../../shared/atoms/icon-lucide/icon-luci
                 {{ store.error() }}
               </div>
             }
-            <div class="flex-1 min-h-0 flex flex-col lg:flex-row overflow-y-auto lg:overflow-hidden">
-              <div class="flex flex-col pb-20 lg:pb-0 lg:w-[60%] lg:shrink-0 lg:min-h-0 lg:overflow-y-auto">
+            <div
+              class="flex-1 min-h-0 flex flex-col lg:flex-row overflow-y-auto lg:overflow-hidden"
+            >
+              <div
+                class="flex flex-col pb-20 lg:pb-0 lg:w-[60%] lg:shrink-0 lg:min-h-0 lg:overflow-y-auto"
+              >
                 <app-pos-order-panel />
               </div>
               <app-pos-checkout-panel />
@@ -133,13 +192,15 @@ import { IconLucideComponent } from '../../../shared/atoms/icon-lucide/icon-luci
                     </p>
                     <p class="text-xs text-gray-400">{{ store.fmt(r.total) }}</p>
                   </div>
-                  <button
-                    (click)="store.printReceipt(i)"
-                    class="px-3 py-1.5 border border-gray-200 rounded-lg text-sm font-medium text-gray-700 hover:bg-gray-50 shrink-0 inline-flex items-center gap-1.5"
+                  <app-button
+                    variant="secondary"
+                    size="sm"
+                    icon="receipt"
+                    class="shrink-0"
+                    (clicked)="store.printReceipt(i)"
                   >
-                    <app-mi-icon name="receipt" [size]="16" />
                     Imprimir
-                  </button>
+                  </app-button>
                 </div>
               }
             </div>
@@ -147,28 +208,19 @@ import { IconLucideComponent } from '../../../shared/atoms/icon-lucide/icon-luci
 
           <div class="flex gap-2 justify-center pt-1">
             @if (store.lastReceipts().length > 1) {
-              <button
-                (click)="store.printReceipt()"
-                class="px-4 py-2 border border-gray-200 rounded-xl text-sm font-medium text-gray-700 hover:bg-gray-50 inline-flex items-center gap-1.5"
-              >
-                <app-mi-icon name="receipt" [size]="16" />
+              <app-button variant="secondary" icon="receipt" (clicked)="store.printReceipt()">
                 Imprimir todos
-              </button>
+              </app-button>
             } @else {
-              <button
-                (click)="store.printReceipt(); store.closeSuccess()"
-                class="px-4 py-2 border border-gray-200 rounded-xl text-sm font-medium text-gray-700 hover:bg-gray-50 inline-flex items-center gap-1.5"
+              <app-button
+                variant="secondary"
+                icon="receipt"
+                (clicked)="store.printReceipt(); store.closeSuccess()"
               >
-                <app-mi-icon name="receipt" [size]="16" />
                 Imprimir Factura
-              </button>
+              </app-button>
             }
-            <button
-              (click)="store.closeSuccess()"
-              class="px-4 py-2 bg-indigo-600 text-white rounded-xl text-sm font-semibold hover:bg-indigo-700"
-            >
-              Cerrar
-            </button>
+            <app-button variant="primary" (clicked)="store.closeSuccess()"> Cerrar </app-button>
           </div>
         </div>
       </div>
@@ -179,6 +231,25 @@ export class TableOrderDetailComponent implements OnInit, OnDestroy {
   readonly store = inject(PosTerminalStore);
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
+  private readonly planSummary = inject(PlanSummaryService);
+
+  /** spec 146 (FR-002/FR-008, A-150): status/payment_status crudos de la
+   *  orden de la pestaña activa, sin traducir — mismo criterio que
+   *  `pos-order-panel.component.ts`, reusado aquí para el grupo de estados
+   *  que en mobile se muestra junto al título en vez de en su cabecera. */
+  readonly orderStatusLabel = orderStatusLabel;
+  readonly orderStatusSeverity = orderStatusSeverity;
+  readonly paymentStatusLabel = paymentStatusLabel;
+  readonly paymentStatusSeverity = paymentStatusSeverity;
+  readonly kitchenBoardStatusLabel = kitchenBoardStatusLabel;
+  readonly kitchenBoardStatusSeverity = kitchenBoardStatusSeverity;
+
+  /** Spec 151: ¿se muestra el badge de estado de cocina? Solo con el módulo
+   *  "cocina" activo y una orden que ya entró al tablero -- mismo criterio
+   *  que `pos-order-panel.component.ts`. */
+  showKitchenBadge(order: DiningOrder): boolean {
+    return this.planSummary.includes('cocina') && !!order.kitchen_status;
+  }
 
   /** `true` recién después de la primera selección (éxito del `.then()` de
    *  `ngOnInit`). Antes de eso, `hasActiveSelection()` también es `false`
@@ -237,7 +308,8 @@ export class TableOrderDetailComponent implements OnInit, OnDestroy {
    *  que `goToNewOrder()` hacía con la pestaña activa de la grilla (que ya
    *  no existe en esta ruta). */
   goToNewOrder(): void {
-    const tipo = this.store.selectedOrder()?.order_type === 'DELIVERY' ? 'domicilio' : 'para-llevar';
+    const tipo =
+      this.store.selectedOrder()?.order_type === 'DELIVERY' ? 'domicilio' : 'para-llevar';
     this.router.navigate(['/dashboard/mesas-sesiones/orden-manual'], { queryParams: { tipo } });
   }
 
@@ -246,8 +318,11 @@ export class TableOrderDetailComponent implements OnInit, OnDestroy {
     if (e.key === 'Escape') {
       if (this.store.catalogOpen()) this.store.closeCatalog();
       else this.volver();
-    } else if (!(document.activeElement?.tagName ?? '').match(/INPUT|TEXTAREA|SELECT/) &&
-      e.key.toLowerCase() === 'p' && (e.ctrlKey || e.metaKey)) {
+    } else if (
+      !(document.activeElement?.tagName ?? '').match(/INPUT|TEXTAREA|SELECT/) &&
+      e.key.toLowerCase() === 'p' &&
+      (e.ctrlKey || e.metaKey)
+    ) {
       // Spec 029, Historia 4: solo el caso de cuenta dividida imprime desde
       // el diálogo de éxito.
       if (this.store.successOpen() && this.store.lastReceipts().length > 1) {

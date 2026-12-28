@@ -113,7 +113,7 @@ describe('TableOrderDetailComponent — botón "← Volver"', () => {
     fixture.detectChanges();
 
     const backButton = fixture.nativeElement.querySelector(
-      '[data-testid="page-back-button"]',
+      '[data-testid="page-back-button"] button',
     ) as HTMLButtonElement;
     expect(backButton).not.toBeNull();
     backButton.click();
@@ -154,7 +154,7 @@ describe('TableOrderDetailComponent — CTA "Crear pedido nuevo" solo para pedid
   // pantalla): `app-pos-order-panel` tiene su propio "Crear pedido nuevo"
   // para su estado vacío, que no es el que este describe ejercita.
   const findCta = (fixture: ComponentFixture<TableOrderDetailComponent>): HTMLButtonElement | undefined =>
-    (fixture.nativeElement.querySelector('[data-testid="standalone-new-order-cta"]') ?? undefined) as
+    (fixture.nativeElement.querySelector('[data-testid="standalone-new-order-cta"] button') ?? undefined) as
       | HTMLButtonElement
       | undefined;
 

@@ -424,15 +424,6 @@ describe('ProductService', () => {
     });
   });
 
-  it('restoreVariant reactiva la presentación', async () => {
-    const promise = service.restoreVariant('muerta');
-    const req = http.expectOne(`${VARIANTS}/muerta`);
-    expect(req.request.method).toBe('PATCH');
-    expect(req.request.body).toEqual({ active: true });
-    req.flush(variantResponse({ id: 'muerta', active: true }));
-    expect(await promise).toBe(true);
-  });
-
   it('loadDeactivated pide solo las inactivas', async () => {
     const promise = service.loadDeactivated(PID);
     const req = http.expectOne((r) => r.url === `${PRODUCTS}/${PID}/variants`);

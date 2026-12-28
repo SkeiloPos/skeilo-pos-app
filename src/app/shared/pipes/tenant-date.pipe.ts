@@ -1,5 +1,5 @@
 import { formatDate } from '@angular/common';
-import { LOCALE_ID, Pipe, PipeTransform, inject } from '@angular/core';
+import { Injectable, LOCALE_ID, Pipe, PipeTransform, inject } from '@angular/core';
 import { TenantInfoService } from '../../core/tenant/tenant-info.service';
 import { FALLBACK_TIMEZONE } from '../date-format.util';
 
@@ -57,7 +57,16 @@ function ianaOffset(timeZone: string, date: Date): string | null {
  * `DatePipe` nativo por dentro) pasándole la zona horaria del tenant —
  * mecanismo único, usable en plantilla (este pipe) e inyectable directo en
  * stores/servicios (`transform()` es un método normal).
+ *
+ * `providedIn: 'root'`: `RelativeTimePipe` hace `inject(TenantDatePipe)` en su propio
+ * constructor, y un `@Pipe` no tiene `imports` propio donde declarar esa dependencia —
+ * sin esto, solo se resolvía si el componente que usaba `relativeTime` (o una vista
+ * embebida suya, p. ej. un `<ng-template>` pasado a otro componente) también listaba
+ * `TenantDatePipe` en su propio `imports`, lo que fallaba de forma intermitente con
+ * `NG0201: No provider found for TenantDatePipe` según qué parte del árbol de vistas
+ * Angular resolviera primero (visto en `ProductsPageComponent`).
  */
+@Injectable({ providedIn: 'root' })
 @Pipe({ name: 'tenantDate', standalone: true, pure: false })
 export class TenantDatePipe implements PipeTransform {
   private readonly locale = inject(LOCALE_ID);

@@ -24,7 +24,10 @@ function formatSize(bytes: number): string {
   template: `
     <div>
       @if (label) {
-        <label [for]="fieldId" class="block mb-1 text-sm font-medium text-[var(--color-text-secondary)]">
+        <label
+          [for]="fieldId"
+          class="block mb-1 text-sm font-medium text-[var(--color-text-secondary)]"
+        >
           {{ label }}
         </label>
       }
@@ -48,23 +51,31 @@ function formatSize(bytes: number): string {
         />
         @if (file()) {
           <app-mi-icon name="check" [size]="20" class="text-[var(--color-primary)]" />
-          <span class="text-sm text-[var(--color-text-primary)] truncate max-w-full">{{ file()!.name }}</span>
+          <span class="text-sm text-[var(--color-text-primary)] truncate max-w-full">{{
+            file()!.name
+          }}</span>
           <span class="text-[12px] text-[var(--color-text-muted)]">{{ formattedSize() }}</span>
-          <button type="button" (click)="clear($event)" aria-label="Quitar archivo"
-            class="mt-1 text-[12px] text-[var(--color-error)] underline">
+          <button
+            type="button"
+            (click)="clear($event)"
+            aria-label="Quitar archivo"
+            class="mt-1 text-[12px] text-[var(--color-error)] underline"
+          >
             Quitar
           </button>
         } @else {
           <app-mi-icon name="upload" [size]="20" class="text-[var(--color-text-muted)]" />
-          <span class="text-sm text-[var(--color-text-secondary)]">Arrastra un archivo o haz clic para elegir</span>
+          <span class="text-sm text-[var(--color-text-secondary)]"
+            >Arrastra un archivo o haz clic para elegir</span
+          >
         }
       </label>
       @if (sizeError()) {
-        <p [id]="messageId" class="mt-1 text-[13px] text-[var(--color-error)]">{{ sizeError() }}</p>
+        <p [id]="messageId" class="mt-1 text-sm text-[var(--color-error)]">{{ sizeError() }}</p>
       } @else if (errorMessage) {
-        <p [id]="messageId" class="mt-1 text-[13px] text-[var(--color-error)]">{{ errorMessage }}</p>
+        <p [id]="messageId" class="mt-1 text-sm text-[var(--color-error)]">{{ errorMessage }}</p>
       } @else if (helperText) {
-        <p [id]="messageId" class="mt-1 text-[13px] text-[var(--color-text-muted)]">{{ helperText }}</p>
+        <p [id]="messageId" class="mt-1 text-sm text-[var(--color-text-muted)]">{{ helperText }}</p>
       }
     </div>
   `,
@@ -111,9 +122,12 @@ export class UploadFieldComponent implements ControlValueAccessor, OnInit {
   zoneClass(): string {
     const base =
       'flex flex-col items-center justify-center gap-1 w-full min-h-28 p-4 border-2 border-dashed text-center cursor-pointer transition';
-    if (this.disabled()) return `${base} border-[var(--color-border-strong)] bg-[var(--color-surface-soft)] cursor-not-allowed opacity-60`;
-    if (this.invalid || this.sizeError()) return `${base} border-[var(--color-error)] bg-[var(--color-surface-card)]`;
-    if (this.dragOver()) return `${base} border-[var(--color-primary)] bg-[var(--color-primary-soft)]`;
+    if (this.disabled())
+      return `${base} border-[var(--color-border-strong)] bg-[var(--color-surface-soft)] cursor-not-allowed opacity-60`;
+    if (this.invalid || this.sizeError())
+      return `${base} border-[var(--color-error)] bg-[var(--color-surface-card)]`;
+    if (this.dragOver())
+      return `${base} border-[var(--color-primary)] bg-[var(--color-primary-soft)]`;
     return `${base} border-[var(--color-border-strong)] bg-[var(--color-surface-card)] hover:bg-[var(--color-surface-soft)]`;
   }
 

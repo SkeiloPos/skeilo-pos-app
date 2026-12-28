@@ -52,7 +52,7 @@ describe('ProductSelectPosComponent — botón de confirmar con la página alter
   }
 
   const boton = (): HTMLButtonElement =>
-    fixture.nativeElement.querySelector('button.w-full.h-14') as HTMLButtonElement;
+    fixture.nativeElement.querySelector('app-button.h-14 button') as HTMLButtonElement;
   const texto = (): string => (boton().textContent ?? '').replace(/\s+/g, ' ').trim();
   const dinero = (n: string): RegExp => new RegExp('^Agregar\\s*\\$\\s*' + n + '$');
 
@@ -77,7 +77,7 @@ describe('ProductSelectPosComponent — botón de confirmar con la página alter
     );
     const traduccion = simulateTranslation(fixture.nativeElement);
     const boton = (): HTMLButtonElement =>
-      fixture.nativeElement.querySelector('button.w-full.h-14') as HTMLButtonElement;
+      fixture.nativeElement.querySelector('app-button.h-14 button') as HTMLButtonElement;
     const texto = (): string => (boton().textContent ?? '').replace(/\s+/g, ' ').trim();
     const dinero = (n: string): RegExp => new RegExp('^Agregar\\s*\\$\\s*' + n + '$');
     const cambiar = (fn: () => void): void => {

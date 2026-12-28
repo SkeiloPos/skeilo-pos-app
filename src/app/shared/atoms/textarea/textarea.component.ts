@@ -6,7 +6,7 @@ import { nextFormFieldId } from '../form-field-id.util';
 export type TextareaFieldSize = 'sm' | 'md' | 'lg';
 
 const SIZE_CLASS: Record<TextareaFieldSize, string> = {
-  sm: 'px-2.5 py-1.5 text-[13px]',
+  sm: 'px-2.5 py-1.5 text-sm',
   md: 'px-3 py-2 text-sm',
   lg: 'px-3.5 py-2.5 text-[15px]',
 };
@@ -25,7 +25,10 @@ const SIZE_CLASS: Record<TextareaFieldSize, string> = {
   template: `
     <div>
       @if (label) {
-        <label [for]="fieldId" class="block mb-1 text-sm font-medium text-[var(--color-text-secondary)]">
+        <label
+          [for]="fieldId"
+          class="block mb-1 text-sm font-medium text-[var(--color-text-secondary)]"
+        >
           {{ label }}
         </label>
       }
@@ -48,14 +51,16 @@ const SIZE_CLASS: Record<TextareaFieldSize, string> = {
       ></textarea>
       <div class="mt-1 flex items-start justify-between gap-2">
         @if (errorMessage) {
-          <p [id]="messageId" class="text-[13px] text-[var(--color-error)]">{{ errorMessage }}</p>
+          <p [id]="messageId" class="text-sm text-[var(--color-error)]">{{ errorMessage }}</p>
         } @else if (helperText) {
-          <p [id]="messageId" class="text-[13px] text-[var(--color-text-muted)]">{{ helperText }}</p>
+          <p [id]="messageId" class="text-sm text-[var(--color-text-muted)]">{{ helperText }}</p>
         } @else {
           <span></span>
         }
         @if (maxLength) {
-          <span class="shrink-0 text-[12px] text-[var(--color-text-muted)]">{{ value().length }}/{{ maxLength }}</span>
+          <span class="shrink-0 text-[12px] text-[var(--color-text-muted)]"
+            >{{ value().length }}/{{ maxLength }}</span
+          >
         }
       </div>
     </div>

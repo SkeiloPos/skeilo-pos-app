@@ -60,10 +60,10 @@ describe('OrderDetailComponent', () => {
 
   afterEach(() => http.verify());
 
-  it('un pedido abierta ya pagado (paid) muestra el status crudo, sin sustituirlo por "pagada" (spec 146, FR-008)', () => {
+  it('un pedido abierta Pagado (paid) muestra el status crudo, sin sustituirlo por "pagada" (spec 146, FR-008)', () => {
     fixture.detectChanges();
-    expect((fixture.nativeElement.textContent as string)).toContain('pendiente');
-    expect((fixture.nativeElement.textContent as string)).not.toContain('pagada');
+    expect(fixture.nativeElement.textContent as string).toContain('pendiente');
+    expect(fixture.nativeElement.textContent as string).not.toContain('pagada');
   });
 
   it('el botón de volver ya no es la flecha "←" (spec 082)', () => {
@@ -309,9 +309,7 @@ describe('OrderDetailComponent — bloque de resumen (spec 094, US1)', () => {
   });
 
   it('con discount_label nulo y descuento > 0, la fila dice "Descuento" (FR-009)', async () => {
-    const { el } = await montar(
-      pedido({ billing: { ...conPromocion, discount_label: null } }),
-    );
+    const { el } = await montar(pedido({ billing: { ...conPromocion, discount_label: null } }));
 
     const resumen = el.querySelector('[data-testid="totales"]')!;
     expect(resumen.textContent).toContain('Descuento');
@@ -392,7 +390,7 @@ describe('OrderDetailComponent — los tres avisos (spec 094, US1)', () => {
 
   it('factura_agrupada muestra el aviso literal de cuenta unificada', async () => {
     const { el } = await montar(
-      pedido({ billing: { ...base, state: 'factura_agrupada' }, status: 'entregada' }),
+      pedido({ billing: { ...base, state: 'factura_agrupada' }, status: 'entregado' }),
     );
 
     expect(el.textContent).toContain(AVISO_AGRUPADA);
@@ -441,7 +439,7 @@ describe('OrderDetailComponent — los tres avisos (spec 094, US1)', () => {
     const { el } = await montar(
       pedido({
         billing: { ...base, state: 'factura_propia', source: 'factura' },
-        status: 'entregada',
+        status: 'entregado',
       }),
     );
 
@@ -465,7 +463,7 @@ describe('OrderDetailComponent — bloque de datos de entrega (spec 094, US2)', 
   }
 
   function botonCopiar(el: HTMLElement): HTMLButtonElement | null {
-    return el.querySelector('[data-testid="copiar-datos"]');
+    return el.querySelector('[data-testid="copiar-datos"] button');
   }
 
   it('con DELIVERY y los cuatro campos, el bloque aparece con sus cuatro etiquetas y valores', async () => {
@@ -475,24 +473,32 @@ describe('OrderDetailComponent — bloque de datos de entrega (spec 094, US2)', 
     expect(b).toBeTruthy();
     expect(el.textContent).toContain('Datos de entrega');
     for (const texto of [
-      'Cliente', 'María Gómez',
-      'Teléfono', '3001234567',
-      'Dirección', 'Cra 12 #34-56, Apto 201',
-      'Notas', 'Portería azul, timbre 201',
+      'Cliente',
+      'María Gómez',
+      'Teléfono',
+      '3001234567',
+      'Dirección',
+      'Cra 12 #34-56, Apto 201',
+      'Notas',
+      'Portería azul, timbre 201',
     ]) {
       expect(b.textContent).toContain(texto);
     }
   });
 
   it('con TAKEAWAY el bloque no aparece (FR-015)', async () => {
-    const { el } = await montar(pedido({ ...COMPLETO, order_type: 'TAKEAWAY' } as Partial<DiningOrder>));
+    const { el } = await montar(
+      pedido({ ...COMPLETO, order_type: 'TAKEAWAY' } as Partial<DiningOrder>),
+    );
 
     expect(bloque(el)).toBeNull();
     expect(el.textContent).not.toContain('Datos de entrega');
   });
 
   it('con DINE_IN el bloque no aparece (FR-015)', async () => {
-    const { el } = await montar(pedido({ ...COMPLETO, order_type: 'DINE_IN' } as Partial<DiningOrder>));
+    const { el } = await montar(
+      pedido({ ...COMPLETO, order_type: 'DINE_IN' } as Partial<DiningOrder>),
+    );
 
     expect(bloque(el)).toBeNull();
   });
@@ -574,7 +580,7 @@ describe('OrderDetailComponent — copiar datos de entrega (spec 094, US2)', () 
   };
 
   function botonCopiar(el: HTMLElement): HTMLButtonElement {
-    return el.querySelector('[data-testid="copiar-datos"]')!;
+    return el.querySelector('[data-testid="copiar-datos"] button')!;
   }
 
   async function esperar(condicion: () => boolean) {
@@ -674,7 +680,9 @@ describe('OrderDetailComponent — huecos de datos (spec 094, US3)', () => {
   }
 
   function textoDeLasFilas(el: HTMLElement): string {
-    return filas(el).map((f) => f.textContent ?? '').join(' ');
+    return filas(el)
+      .map((f) => f.textContent ?? '')
+      .join(' ');
   }
 
   it('con sin_detalle_de_precios, muestra el Total y el aviso, y ningún importe por línea', async () => {
@@ -806,7 +814,9 @@ describe('OrderDetailComponent — bloques agrupados del nuevo diseño (spec 120
   });
 
   it('"Información de factura" muestra Referencia, Fecha, y Estado de pago "Pendiente" sin orden pagada (FR-012)', async () => {
-    const { el } = await montar(pedido({ id: '11111111-2222-3333-4444-555555abcdef', paid: false }));
+    const { el } = await montar(
+      pedido({ id: '11111111-2222-3333-4444-555555abcdef', paid: false }),
+    );
 
     expect(el.textContent).toContain('Información de factura');
     expect(el.textContent).toContain('Referencia');
@@ -821,7 +831,11 @@ describe('OrderDetailComponent — bloques agrupados del nuevo diseño (spec 120
       pedido({
         paid: true,
         current_payment_attempt: {
-          id: 'pa1', status: 'confirmado', payment_method_name: 'Nequi', is_cash: false, receipt_file_url: null,
+          id: 'pa1',
+          status: 'confirmado',
+          payment_method_name: 'Nequi',
+          is_cash: false,
+          receipt_file_url: null,
         },
       }),
     );
@@ -840,14 +854,19 @@ describe('OrderDetailComponent — bloques agrupados del nuevo diseño (spec 120
 
   it('con invoice_reference, "Referencia" muestra la factura real, no el código interno (corrección reportada por el negocio)', async () => {
     const { el } = await montar(
-      pedido({ id: '11111111-2222-3333-4444-555555abcdef', paid: true, invoice_reference: 'A-000004' }),
+      pedido({
+        id: '11111111-2222-3333-4444-555555abcdef',
+        paid: true,
+        invoice_reference: 'A-000004',
+      }),
     );
 
     // El encabezado sigue usando el código interno (es el identificador
     // estable de la orden, distinto de "Referencia" de factura) -- solo la
     // fila "Referencia" del bloque de factura debe mostrar la real.
-    const referencia = Array.from(el.querySelectorAll('p')).find((p) => p.textContent === 'Referencia')
-      ?.nextElementSibling as HTMLElement;
+    const referencia = Array.from(el.querySelectorAll('p')).find(
+      (p) => p.textContent === 'Referencia',
+    )?.nextElementSibling as HTMLElement;
     expect(referencia.textContent).toBe('A-000004');
   });
 
@@ -874,7 +893,11 @@ describe('OrderDetailComponent — bloques agrupados del nuevo diseño (spec 120
         paid: true,
         payment_method_name: 'Efectivo',
         current_payment_attempt: {
-          id: 'pa1', status: 'confirmado', payment_method_name: 'Nequi', is_cash: false, receipt_file_url: null,
+          id: 'pa1',
+          status: 'confirmado',
+          payment_method_name: 'Nequi',
+          is_cash: false,
+          receipt_file_url: null,
         },
       }),
     );
@@ -902,7 +925,7 @@ describe('OrderDetailComponent — bloques agrupados del nuevo diseño (spec 120
           useValue: {
             snapshot: {
               paramMap: convertToParamMap({ id: 'o1' }),
-              queryParams: { status: 'entregada', search: 'Deimer' },
+              queryParams: { status: 'entregado', search: 'Deimer' },
             },
           },
         },
@@ -917,8 +940,10 @@ describe('OrderDetailComponent — bloques agrupados del nuevo diseño (spec 120
     await new Promise((resolve) => setTimeout(resolve, 0));
     fixture.detectChanges();
 
-    const back = fixture.nativeElement.querySelector('a[aria-label="Volver a la lista"]') as HTMLAnchorElement;
-    expect(back.getAttribute('href')).toContain('status=entregada');
+    const back = fixture.nativeElement.querySelector(
+      'a[aria-label="Volver a la lista"]',
+    ) as HTMLAnchorElement;
+    expect(back.getAttribute('href')).toContain('status=entregado');
     expect(back.getAttribute('href')).toContain('search=Deimer');
     http.verify();
   });

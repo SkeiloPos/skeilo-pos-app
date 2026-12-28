@@ -1,6 +1,7 @@
 import { NgTemplateOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, Component, Input, computed, signal } from '@angular/core';
 import { CartOptionLine } from '../services/pos-terminal.store';
+import { IconLucideComponent } from '../../../shared/atoms/icon-lucide/icon-lucide.component';
 
 /**
  * Opciones elegidas de una línea de carrito (agrupadas por el nombre de su
@@ -13,29 +14,33 @@ import { CartOptionLine } from '../services/pos-terminal.store';
  * Sin ítems `[]` ni nota: no renderiza nada.
  *
  * spec 087 (FR-017, D14): la nota por producto se define **una sola vez**
- * (`#notaTpl`) con un único estilo legible — 16px, semibold, fondo ámbar de
- * alto contraste (texto `amber-900` sobre `amber-100`, ≈ 9:1, WCAG AA),
- * multilínea — y se reutiliza en las dos ramas de la plantilla. La nota general
- * del pedido (`order.notes`) no pasa por este componente.
+ * (`#notaTpl`) con un único estilo legible — 16px, semibold, multilínea — y se
+ * reutiliza en las dos ramas de la plantilla. La nota general del pedido
+ * (`order.notes`) no pasa por este componente.
+ *
+ * Rediseño (a pedido del usuario, Impeccable): la nota pasa de los tokens de
+ * advertencia (`--terminal-color-warning-soft`) a los de información
+ * (`--terminal-color-info`/`-soft`, misma fórmula de contraste en
+ * `tokens.css`) — es una observación del comensal/mesero para quien prepara,
+ * no una alerta del sistema. El ícono deja de ser el emoji ℹ️ (glifo unicode
+ * como ícono, baneado por el floor de craft) y pasa a `app-lucide-icon`.
  */
 @Component({
   selector: 'app-cart-item-options',
   standalone: true,
-  imports: [NgTemplateOutlet],
+  imports: [NgTemplateOutlet, IconLucideComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @let grupos = optionGroups();
     @if (grupos.length > 0) {
       <div
-        class="border rounded-[8px] px-2.5 py-2 space-y-1.5"
+        class="border rounded-md px-2.5 py-2 space-y-1.5"
         style="border-color:var(--terminal-color-border,#e5e7eb)"
       >
         @for (g of grupos; track g.label ?? $index) {
-          <div class="text-[13px]" style="color:var(--terminal-color-text-secondary,#4b5563)">
+          <div class="text-sm" style="color:var(--terminal-color-text-secondary,#4b5563)">
             @if (g.label) {
-              <span
-                class="font-semibold"
-                style="color:var(--terminal-color-text-primary,#374151)"
+              <span class="font-semibold" style="color:var(--terminal-color-text-primary,#374151)"
                 >{{ g.label }}:</span
               >
             }
@@ -51,13 +56,10 @@ import { CartOptionLine } from '../services/pos-terminal.store';
     }
 
     <ng-template #notaTpl>
-      <span
-        data-testid="item-note"
-        class="block w-full border text-base font-semibold px-3 py-1.5 rounded-lg whitespace-pre-wrap break-words"
-        style="background:var(--terminal-color-warning-soft,#fef3c7);color:var(--terminal-color-text-primary,#78350f);border-color:var(--terminal-color-warning,#f59e0b)"
-      >
-        ℹ️ Nota: {{ notes }}
-      </span>
+      <p data-testid="item-note" class="flex gap-2">
+        <app-lucide-icon name="info" />
+        <span>Nota: {{ notes }}</span>
+      </p>
     </ng-template>
   `,
 })

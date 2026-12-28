@@ -2,12 +2,13 @@ import { ChangeDetectionStrategy, Component, OnDestroy, OnInit, inject, signal }
 import { FormsModule } from '@angular/forms';
 import { Presentation } from '../interfaces/presentation.interface';
 import { PresentationService } from '../services/presentation.service';
-import { PaginationBarComponent } from '../../../shared/molecules/pagination/pagination-bar.component';
+import { DataTableComponent, DataTablePageEvent } from '../../../shared/organisms/data-table/data-table.component';
+import { ButtonComponent } from '../../../shared/atoms/button/button.component';
 
 @Component({
   selector: 'app-presentations-page',
   standalone: true,
-  imports: [FormsModule, PaginationBarComponent],
+  imports: [FormsModule, DataTableComponent, ButtonComponent],
   template: `
     <div class="space-y-6">
       <!-- Header -->
@@ -19,12 +20,7 @@ import { PaginationBarComponent } from '../../../shared/molecules/pagination/pag
             estandarizar las variantes de tus categorías y productos.
           </p>
         </div>
-        <button
-          (click)="openCreate()"
-          class="flex items-center gap-2 px-4 py-2 bg-indigo-600 text-white text-sm font-medium rounded-xl hover:bg-indigo-700 transition-colors"
-        >
-          <span>+</span> Nueva Presentación
-        </button>
+        <app-button variant="primary" icon="add" (clicked)="openCreate()">Nueva Presentación</app-button>
       </div>
 
       <!-- Filters -->
@@ -54,97 +50,64 @@ import { PaginationBarComponent } from '../../../shared/molecules/pagination/pag
         </div>
       }
 
-      <!-- Loading -->
-      @if (presentationService.loading() && presentationService.presentations().length === 0) {
-        <div class="flex justify-center py-12">
-          <div class="w-8 h-8 border-4 border-indigo-600 border-t-transparent rounded-full animate-spin"></div>
-        </div>
-      } @else {
-        <!-- Table -->
-        <div class="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
-          @if (presentationService.presentations().length === 0) {
-            <!-- Empty state -->
-            <div class="flex flex-col items-center justify-center py-16 text-center px-4">
-              <div class="text-5xl mb-4">📏</div>
-              @if (searchSignal() || statusFilterValue !== 'all') {
-                <p class="text-gray-600 font-medium">No hay presentaciones que coincidan</p>
-                <p class="text-gray-400 text-sm mt-1">Intenta cambiar los filtros</p>
+      <app-data-table
+        [value]="presentationService.presentations()"
+        [loading]="presentationService.loading()"
+        [lazy]="true"
+        [totalRecords]="presentationService.total()"
+        [rows]="presentationService.size()"
+        [first]="(presentationService.page() - 1) * presentationService.size()"
+        (load)="onPageEvent($event)"
+        emptyIcon="units"
+        [emptyTitle]="searchSignal() || statusFilterValue !== 'all' ? 'No hay presentaciones que coincidan' : 'Aún no hay presentaciones'"
+        [emptySubtitle]="searchSignal() || statusFilterValue !== 'all' ? 'Intenta cambiar los filtros' : 'Crea la primera presentación para comenzar'"
+      >
+        @if (!(searchSignal() || statusFilterValue !== 'all')) {
+          <app-button emptyAction variant="primary" class="mt-4" (clicked)="openCreate()">Crear presentación</app-button>
+        }
+        <ng-template #header>
+          <tr class="border-b border-gray-100 bg-gray-50">
+            <th class="text-left text-xs font-semibold text-gray-500 uppercase tracking-wide px-5 py-3">Nombre</th>
+            <th class="text-left text-xs font-semibold text-gray-500 uppercase tracking-wide px-5 py-3">Estado</th>
+            <th class="text-right text-xs font-semibold text-gray-500 uppercase tracking-wide px-5 py-3">Acciones</th>
+          </tr>
+        </ng-template>
+        <ng-template #body let-p>
+          <tr [class.opacity-50]="!p.active" class="hover:bg-gray-50 transition-colors">
+            <td class="px-5 py-4">
+              <div class="flex items-center gap-3">
+                <div class="w-9 h-9 rounded-lg bg-indigo-50 flex items-center justify-center text-lg shrink-0">📏</div>
+                <span class="text-sm font-medium" [class.text-gray-400]="!p.active" [class.text-gray-900]="p.active">
+                  {{ p.name }}
+                </span>
+              </div>
+            </td>
+            <td class="px-5 py-4">
+              @if (p.active) {
+                <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-700">
+                  Activa
+                </span>
               } @else {
-                <p class="text-gray-600 font-medium">Aún no hay presentaciones</p>
-                <p class="text-gray-400 text-sm mt-1">Crea la primera presentación para comenzar</p>
-                <button
-                  (click)="openCreate()"
-                  class="mt-4 px-4 py-2 bg-indigo-600 text-white text-sm font-medium rounded-xl hover:bg-indigo-700 transition-colors"
-                >
-                  Crear presentación
-                </button>
+                <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-gray-100 text-gray-500">
+                  Inactiva
+                </span>
               }
-            </div>
-          } @else {
-            <table class="w-full">
-              <thead>
-                <tr class="border-b border-gray-100 bg-gray-50">
-                  <th class="text-left text-xs font-semibold text-gray-500 uppercase tracking-wide px-5 py-3">Nombre</th>
-                  <th class="text-left text-xs font-semibold text-gray-500 uppercase tracking-wide px-5 py-3">Estado</th>
-                  <th class="text-right text-xs font-semibold text-gray-500 uppercase tracking-wide px-5 py-3">Acciones</th>
-                </tr>
-              </thead>
-              <tbody class="divide-y divide-gray-50">
-                @for (p of presentationService.presentations(); track p.id) {
-                  <tr [class.opacity-50]="!p.active" class="hover:bg-gray-50 transition-colors">
-                    <td class="px-5 py-4">
-                      <div class="flex items-center gap-3">
-                        <div class="w-9 h-9 rounded-lg bg-indigo-50 flex items-center justify-center text-lg shrink-0">📏</div>
-                        <span class="text-sm font-medium" [class.text-gray-400]="!p.active" [class.text-gray-900]="p.active">
-                          {{ p.name }}
-                        </span>
-                      </div>
-                    </td>
-                    <td class="px-5 py-4">
-                      @if (p.active) {
-                        <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-700">
-                          Activa
-                        </span>
-                      } @else {
-                        <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-gray-100 text-gray-500">
-                          Inactiva
-                        </span>
-                      }
-                    </td>
-                    <td class="px-5 py-4">
-                      <div class="flex items-center justify-end gap-2">
-                        <button
-                          (click)="openEdit(p)"
-                          title="Editar"
-                          class="p-2 text-gray-400 hover:text-indigo-600 hover:bg-indigo-50 rounded-lg transition-colors"
-                        >
-                          ✏️
-                        </button>
-                        <button
-                          (click)="onToggle(p)"
-                          [title]="p.active ? 'Desactivar' : 'Activar'"
-                          class="p-2 rounded-lg transition-colors"
-                          [class]="p.active
-                            ? 'text-gray-400 hover:text-red-600 hover:bg-red-50'
-                            : 'text-gray-400 hover:text-green-600 hover:bg-green-50'"
-                        >
-                          {{ p.active ? '🔴' : '🟢' }}
-                        </button>
-                      </div>
-                    </td>
-                  </tr>
-                }
-              </tbody>
-            </table>
-          }
-          <app-pagination-bar
-            [page]="presentationService.page()" [size]="presentationService.size()"
-            [total]="presentationService.total()" [totalPages]="presentationService.totalPages()"
-            [loading]="presentationService.loading()"
-            (pageChange)="presentationService.loadPresentations($event, presentationService.size())"
-            (sizeChange)="presentationService.loadPresentations(1, $event)" />
-        </div>
-      }
+            </td>
+            <td class="px-5 py-4">
+              <div class="flex items-center justify-end gap-2">
+                <app-button variant="ghost" size="sm" icon="edit" ariaLabel="Editar" (clicked)="openEdit(p)"></app-button>
+                <app-button
+                  [variant]="p.active ? 'danger' : 'secondary'"
+                  size="sm"
+                  icon="circle"
+                  [ariaLabel]="p.active ? 'Desactivar' : 'Activar'"
+                  (clicked)="onToggle(p)"
+                ></app-button>
+              </div>
+            </td>
+          </tr>
+        </ng-template>
+      </app-data-table>
     </div>
 
     <!-- Modal -->
@@ -155,13 +118,7 @@ import { PaginationBarComponent } from '../../../shared/molecules/pagination/pag
             <h2 class="text-lg font-semibold text-gray-900">
               {{ editingPresentation() ? 'Editar presentación' : 'Nueva presentación' }}
             </h2>
-            <button
-              type="button"
-              (click)="onCancel()"
-              class="text-gray-400 hover:text-gray-600 transition-colors"
-            >
-              ✕
-            </button>
+            <app-button variant="ghost" size="sm" icon="close" ariaLabel="Cerrar" (clicked)="onCancel()"></app-button>
           </div>
 
           <form (ngSubmit)="onSubmit()" novalidate class="px-6 py-5 space-y-4">
@@ -195,20 +152,10 @@ import { PaginationBarComponent } from '../../../shared/molecules/pagination/pag
             }
 
             <div class="flex gap-3 pt-2">
-              <button
-                type="button"
-                (click)="onCancel()"
-                class="flex-1 px-4 py-2 border border-gray-200 rounded-lg text-sm font-medium text-gray-600 hover:bg-gray-50 transition-colors"
-              >
-                Cancelar
-              </button>
-              <button
-                type="submit"
-                [disabled]="presentationService.isSubmitting()"
-                class="flex-1 px-4 py-2 bg-indigo-600 text-white rounded-lg text-sm font-medium hover:bg-indigo-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
-              >
+              <app-button variant="secondary" class="flex-1 block" [fullWidth]="true" (clicked)="onCancel()">Cancelar</app-button>
+              <app-button type="submit" variant="primary" class="flex-1 block" [fullWidth]="true" [loading]="presentationService.isSubmitting()">
                 {{ presentationService.isSubmitting() ? 'Guardando...' : 'Guardar' }}
-              </button>
+              </app-button>
             </div>
           </form>
         </div>
@@ -252,6 +199,10 @@ export class PresentationsPageComponent implements OnInit, OnDestroy {
   onStatusFilterChange(value: 'all' | 'active' | 'inactive'): void {
     this.statusFilterValue = value;
     this.presentationService.setActiveFilter(value === 'all' ? '' : value);
+  }
+
+  onPageEvent(event: DataTablePageEvent): void {
+    this.presentationService.loadPresentations(event.page, event.size);
   }
 
   openCreate(): void {

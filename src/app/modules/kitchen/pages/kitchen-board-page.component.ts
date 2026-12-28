@@ -6,6 +6,7 @@ import { UserRole } from '../../../core/interfaces/user.interface';
 import { KitchenBoardService } from '../services/kitchen-board.service';
 import { KitchenCard, KitchenStatus } from '../interfaces/kitchen-board.interface';
 import { KitchenCardComponent } from '../components/kitchen-card.component';
+import { ButtonComponent } from '../../../shared/atoms/button/button.component';
 
 interface Column {
   readonly status: KitchenStatus;
@@ -40,7 +41,7 @@ function compareCards(a: KitchenCard, b: KitchenCard): number {
 @Component({
   selector: 'app-kitchen-board-page',
   standalone: true,
-  imports: [CdkDropListGroup, CdkDropList, CdkDrag, KitchenCardComponent],
+  imports: [CdkDropListGroup, CdkDropList, CdkDrag, KitchenCardComponent, ButtonComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="space-y-4">
@@ -49,12 +50,7 @@ function compareCards(a: KitchenCard, b: KitchenCard): number {
           <h1 class="text-2xl font-bold text-gray-900">Cocina</h1>
           <p class="text-gray-500 text-sm mt-1">Pedidos enviados a cocina, en orden de llegada.</p>
         </div>
-        <button
-          (click)="loadBoard()"
-          class="flex items-center gap-2 px-4 py-2 rounded-xl bg-white border border-gray-200 text-sm font-medium text-gray-600 hover:border-indigo-300 hover:text-indigo-700 shadow-sm transition-all"
-        >
-          Actualizar
-        </button>
+        <app-button variant="secondary" (clicked)="loadBoard()">Actualizar</app-button>
       </div>
 
       @if (errorMsg()) {

@@ -1,5 +1,5 @@
 import { signal } from '@angular/core';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
@@ -10,19 +10,28 @@ import { AdminDashboardComponent } from './admin-dashboard.component';
 import { AuthService } from '../../../core/services/auth.service';
 import { TenantInfoService } from '../../../core/tenant/tenant-info.service';
 import { User, UserRole } from '../../../core/interfaces/user.interface';
-import { PlanSummaryService } from '../../plan/services/plan-summary.service';
-import { PlanSummary } from '../../plan/interfaces/plan-summary.interface';
+import { polyfillMatchMedia } from '../../../shared/testing/match-media-polyfill';
 
-/** Resumen de plan para las pruebas de «Stock bajo» (spec 141): con o sin el módulo Inventario. */
-function planConInventario(inventario: boolean): PlanSummary {
-  return {
-    plan_name: 'Plan de prueba',
-    ciclo_facturacion: null,
-    plan_vence_en: null,
-    vencido: false,
-    resources: {},
-    modules: { inventario, promociones: false, cocina: false },
-  };
+/** Abre el `p-select`/`app-select` en la posición `index` del documento (hay
+ *  varios: período, caja, turno dentro de `<app-shift-sales-report-card>`). */
+function openCombobox(el: HTMLElement, index = 0): void {
+  (el.querySelectorAll('[role="combobox"]')[index] as HTMLElement).click();
+}
+
+/** Elige, en el listbox ya abierto, la opción cuyo texto sea exactamente `text`. */
+function pickOption(el: HTMLElement, text: string): void {
+  const option = Array.from(el.querySelectorAll('li[role="option"]')).find(
+    (li) => li.textContent?.trim() === text,
+  ) as HTMLElement | undefined;
+  option?.click();
+}
+
+/** Botón de un `p-selectbutton` (cada opción se renderiza como `p-togglebutton`,
+ *  con `role="button"`, no un `<button>` nativo). */
+function toggleButton(el: HTMLElement, text: string): HTMLElement {
+  return Array.from(el.querySelectorAll('[role="button"]')).find(
+    (b) => b.textContent?.trim() === text,
+  ) as HTMLElement;
 }
 
 /** Doble liviano de `AuthService`: la real arrastra `PushRegistrationService`
@@ -63,27 +72,13 @@ describe('AdminDashboardComponent — sin temática de heladería ni SVG artesan
     }
   });
 
-  it('el acceso rápido de productos (/dashboard/products) usa específicamente el ícono neutro shopping_bag (SC-003)', () => {
-    const el = crear();
-    const accesos = Array.from(el.querySelectorAll('a[href*="/dashboard/products"]'));
-    expect(accesos.length).toBeGreaterThan(0);
-    const icon = accesos[0].querySelector('app-mi-icon .material-icons-outlined');
-    expect(icon?.textContent?.trim()).toBe('shopping_bag');
-  });
-
   it('ningún ícono se renderiza ya como SVG artesanal', () => {
     const el = crear();
-    expect(el.querySelector('svg')).toBeNull();
-    const ligaduras = Array.from(el.querySelectorAll('app-mi-icon .material-icons-outlined')).map(
-      (n) => n.textContent?.trim(),
-    );
-    // spec 122: la tarjeta "Órdenes activas" (ícono receipt_long) se retira como
-    // tarjeta aparte -- su dato se incorpora a la fila de 4 indicadores (FR-003),
-    // que no lleva ícono por celda. Las tarjetas "Usuarios" (ícono group) y
-    // "Productos" conservadas se retiraron del Dashboard a pedido del negocio.
-    expect(ligaduras).toEqual(
-      expect.arrayContaining(['shopping_bag', 'payments', 'point_of_sale', 'receipt', 'table_restaurant']),
-    );
+    // Los `<svg>` de los íconos propios de PrimeNG (p. ej. la flecha de
+    // `p-select`, con `data-p-icon`) no son el SVG "a mano" que esta prueba
+    // vigila -- ese se migró por completo a `app-mi-icon` (fuente, spec 082).
+    const artesanal = Array.from(el.querySelectorAll('svg')).filter((svg) => !svg.hasAttribute('data-p-icon'));
+    expect(artesanal).toEqual([]);
   });
 });
 
@@ -110,6 +105,8 @@ function periodReportFixture(overrides: Record<string, unknown> = {}) {
 describe('AdminDashboardComponent — reporte operativo por turno (spec 119)', () => {
   let http: HttpTestingController;
 
+  beforeAll(() => polyfillMatchMedia());
+
   function crear() {
     TestBed.configureTestingModule({
       imports: [AdminDashboardComponent],
@@ -128,9 +125,8 @@ describe('AdminDashboardComponent — reporte operativo por turno (spec 119)', (
   }
 
   it('el selector de período ofrece turno actual/específico/día/semana/mes/rango', () => {
-    const { el } = crear();
-    const select = el.querySelector('select') as HTMLSelectElement;
-    const values = Array.from(select.options).map((o) => o.value);
+    const { fixture } = crear();
+    const values = fixture.componentInstance.periodOptions.map((o) => o.value);
     expect(values).toEqual(['current_shift', 'shift', 'day', 'week', 'month', 'range']);
   });
 
@@ -148,12 +144,13 @@ describe('AdminDashboardComponent — reporte operativo por turno (spec 119)', (
   });
 
   it('cambiar el selector a "Turno actual" pide GET /cash/reports/current', () => {
-    const { el } = crear();
+    const { fixture, el } = crear();
     http.expectOne((r) => r.url === `${cashBase}/reports/period`).flush(periodReportFixture());
 
-    const select = el.querySelector('select') as HTMLSelectElement;
-    select.value = 'current_shift';
-    select.dispatchEvent(new Event('change'));
+    openCombobox(el, 0);
+    fixture.detectChanges();
+    pickOption(el, 'Turno actual');
+    fixture.detectChanges();
 
     const req = http.expectOne((r) => r.url === `${cashBase}/reports/current`);
     req.flush(periodReportFixture({ period: 'current_shift' }));
@@ -163,17 +160,17 @@ describe('AdminDashboardComponent — reporte operativo por turno (spec 119)', (
     const { fixture, el } = crear();
     http.expectOne((r) => r.url === `${cashBase}/reports/period`).flush(periodReportFixture());
 
-    const select = el.querySelector('select') as HTMLSelectElement;
-    select.value = 'shift';
-    select.dispatchEvent(new Event('change'));
+    openCombobox(el, 0);
+    fixture.detectChanges();
+    pickOption(el, 'Turno específico');
     fixture.detectChanges();
 
     expect(el.querySelector('app-shift-sales-report-card')).not.toBeNull();
     // El selector de caja del panel (con la opción "Todas las cajas") se
-    // oculta -- el único <select> restante, aparte del de período, es el
+    // oculta -- el único `app-select` restante, aparte del de período, es el
     // propio del subcomponente para elegir el turno.
     expect(el.textContent).not.toContain('Todas las cajas');
-    expect(el.querySelectorAll('select').length).toBe(2);
+    expect(el.querySelectorAll('app-select').length).toBe(2);
   });
 
   it('seleccionar una caja específica repite la consulta con cash_register_id', async () => {
@@ -182,15 +179,14 @@ describe('AdminDashboardComponent — reporte operativo por turno (spec 119)', (
     http.expectOne(`${cashBase}/registers`).flush([{ id: 'r1', name: 'Caja 1', active: true }]);
     // Deja correr el microtask del `await` dentro de
     // `CashService.loadRegisters()` antes de re-renderizar: sin esto, la
-    // opción <option value="r1"> todavía no existe y asignar `.value='r1'`
-    // más abajo no tendría ningún efecto (mismo cuidado que
-    // `cash.service.spec.ts`).
+    // opción de la caja todavía no existe en `registerOptions()`.
     await Promise.resolve().then(() => Promise.resolve());
     fixture.detectChanges();
 
-    const cajaSelect = el.querySelectorAll('select')[1] as HTMLSelectElement;
-    cajaSelect.value = 'r1';
-    cajaSelect.dispatchEvent(new Event('change'));
+    openCombobox(el, 1);
+    fixture.detectChanges();
+    pickOption(el, 'Caja 1');
+    fixture.detectChanges();
 
     const req = http.expectOne((r) => r.url === `${cashBase}/reports/period`);
     expect(req.request.params.get('cash_register_id')).toBe('r1');
@@ -218,7 +214,7 @@ describe('AdminDashboardComponent — reporte operativo por turno (spec 119)', (
   });
 });
 
-describe('AdminDashboardComponent — saludo, accesos rápidos e indicadores (spec 122, US1)', () => {
+describe('AdminDashboardComponent — saludo e indicadores (spec 122, US1)', () => {
   function crear(user: User | null = null) {
     TestBed.configureTestingModule({
       imports: [AdminDashboardComponent],
@@ -245,14 +241,12 @@ describe('AdminDashboardComponent — saludo, accesos rápidos e indicadores (sp
     expect(el.textContent).toContain('Esto es lo que pasa hoy en tu negocio.');
   });
 
-  it('los accesos rápidos aparecen antes de "Reporte operativo" en el documento (FR-002)', () => {
+  it('los accesos rápidos ya no se muestran (retirados a pedido del negocio)', () => {
     const { el } = crear();
-    const texto = el.textContent ?? '';
-    expect(texto.indexOf('Accesos rápidos')).toBeGreaterThanOrEqual(0);
-    expect(texto.indexOf('Accesos rápidos')).toBeLessThan(texto.indexOf('Reporte operativo'));
+    expect(el.textContent).not.toContain('Accesos rápidos');
   });
 
-  it('las tarjetas "Usuarios"/"Productos" ya no se muestran (retiradas a pedido del negocio)', () => {
+it('las tarjetas "Usuarios"/"Productos" ya no se muestran (retiradas a pedido del negocio)', () => {
     const { el } = crear();
     expect(el.textContent).not.toContain('Usuarios');
     expect(el.textContent).not.toContain('en el sistema');
@@ -270,7 +264,7 @@ describe('AdminDashboardComponent — saludo, accesos rápidos e indicadores (sp
 });
 
 describe('AdminDashboardComponent — "Más vendidos": alternar cantidad/ingresos (spec 122, US3)', () => {
-  function crear() {
+  async function crear() {
     TestBed.configureTestingModule({
       imports: [AdminDashboardComponent],
       providers: [
@@ -292,31 +286,26 @@ describe('AdminDashboardComponent — "Más vendidos": alternar cantidad/ingreso
         ],
       }),
     );
-    fixture.detectChanges();
+    // El `p-selectbutton` propaga su valor a cada `p-togglebutton` interno vía
+    // `NgModel`, que difiere la escritura modelo→vista a un microtask (para no
+    // disparar `ExpressionChangedAfterItHasBeenCheckedError`) -- sin estas
+    // vueltas, `aria-pressed` del botón por defecto todavía no se refleja.
+    for (let i = 0; i < 5; i++) { await Promise.resolve(); fixture.detectChanges(); }
     return { fixture, el: fixture.nativeElement as HTMLElement };
   }
 
-  it('por defecto ordena "Más vendidos" por cantidad', () => {
-    const { el } = crear();
-    const btnCantidad = Array.from(el.querySelectorAll('button')).find(
-      (b) => b.textContent?.trim() === 'Cantidad',
-    )!;
-    expect(btnCantidad.getAttribute('aria-pressed')).toBe('true');
+  it('por defecto ordena "Más vendidos" por cantidad', async () => {
+    const { el } = await crear();
+    expect(toggleButton(el, 'Cantidad').getAttribute('aria-pressed')).toBe('true');
   });
 
-  it('alternar a "Ingresos" cambia el criterio activo (FR-005)', () => {
-    const { fixture, el } = crear();
-    const btnIngresos = Array.from(el.querySelectorAll('button')).find(
-      (b) => b.textContent?.trim() === 'Ingresos',
-    )!;
-    btnIngresos.click();
-    fixture.detectChanges();
+  it('alternar a "Ingresos" cambia el criterio activo (FR-005)', async () => {
+    const { fixture, el } = await crear();
+    toggleButton(el, 'Ingresos').click();
+    for (let i = 0; i < 5; i++) { await Promise.resolve(); fixture.detectChanges(); }
 
-    expect(btnIngresos.getAttribute('aria-pressed')).toBe('true');
-    const btnCantidad = Array.from(el.querySelectorAll('button')).find(
-      (b) => b.textContent?.trim() === 'Cantidad',
-    )!;
-    expect(btnCantidad.getAttribute('aria-pressed')).toBe('false');
+    expect(toggleButton(el, 'Ingresos').getAttribute('aria-pressed')).toBe('true');
+    expect(toggleButton(el, 'Cantidad').getAttribute('aria-pressed')).toBe('false');
   });
 });
 
@@ -359,16 +348,13 @@ describe('AdminDashboardComponent — "Estadísticas de ventas": tendencia recie
 
   it('alternar a "Órdenes" cambia el total grande sin afectar el período del reporte operativo (FR-004)', async () => {
     const { fixture, el } = await crear();
-    const periodoAntes = (el.querySelector('select') as HTMLSelectElement).value;
+    const periodoAntes = fixture.componentInstance.period();
 
-    const btnOrdenes = Array.from(el.querySelectorAll('button')).find(
-      (b) => b.textContent?.trim() === 'Órdenes',
-    )!;
-    btnOrdenes.click();
+    toggleButton(el, 'Órdenes').click();
     fixture.detectChanges();
 
     expect(el.textContent).toContain('10'); // 4 + 6 órdenes
-    expect((el.querySelector('select') as HTMLSelectElement).value).toBe(periodoAntes);
+    expect(fixture.componentInstance.period()).toBe(periodoAntes);
   });
 
   it('una ventana sin ventas muestra el gráfico vacío, sin inventar barras', async () => {
@@ -400,8 +386,10 @@ describe('AdminDashboardComponent — "Ingresos por método de pago" (spec 122, 
     http.expectOne((r) => r.url === `${cashBase}/reports/period`).flush(periodReportFixture());
     http.expectOne((r) => r.url === `${reportsBase}/sales`).flush({ by_day: [] });
     http.expectOne((r) => r.url === pmBase).flush({ bucket_unit: 'hour', rows });
-    await Promise.resolve().then(() => Promise.resolve());
-    fixture.detectChanges();
+    // Varias vueltas de microtask: no solo el `await` propio de
+    // `loadPaymentMethods()`, también la escritura modelo→vista diferida del
+    // `p-selectbutton[multiple]` de los chips hacia `pmEnabledIds()`.
+    for (let i = 0; i < 5; i++) { await Promise.resolve(); fixture.detectChanges(); }
     return { fixture, el: fixture.nativeElement as HTMLElement, http };
   }
 
@@ -418,13 +406,10 @@ describe('AdminDashboardComponent — "Ingresos por método de pago" (spec 122, 
 
   it('desactivar un chip lo quita del total y de la serie del gráfico, sin mover el % de los demás (FR-007)', async () => {
     const { fixture, el } = await crear();
-    const chipEfectivo = Array.from(el.querySelectorAll('button')).find(
-      (b) => b.textContent?.trim() === 'Efectivo',
-    )!;
-    chipEfectivo.click();
-    fixture.detectChanges();
+    toggleButton(el, 'Efectivo').click();
+    for (let i = 0; i < 5; i++) { await Promise.resolve(); fixture.detectChanges(); }
 
-    expect(chipEfectivo.getAttribute('aria-pressed')).toBe('false');
+    expect(toggleButton(el, 'Efectivo').getAttribute('aria-pressed')).toBe('false');
     expect(fixture.componentInstance.pmVisibleSeries().map((s) => s.name)).toEqual(['Nequi']);
     expect(fixture.componentInstance.pmVisibleTotals().map((t) => t.name)).toEqual(['Nequi']);
     // El % de Nequi sigue siendo 40% (contra el total de TODOS los métodos), no 100%.
@@ -444,133 +429,6 @@ describe('AdminDashboardComponent — "Ingresos por método de pago" (spec 122, 
     expect(el.textContent).toContain('Sin ingresos en este período');
     // El resto del Dashboard se renderizó con normalidad.
     expect(el.textContent).toContain('Reporte operativo');
-  });
-});
-
-describe('AdminDashboardComponent — "Stock bajo" (spec 122, US5)', () => {
-  const lowStockBase = `${environment.apiBaseUrl}/inventory/items/low-stock`;
-
-  async function crear(items: { id: string; name: string; current_stock: string; min_stock: string }[]) {
-    TestBed.configureTestingModule({
-      imports: [AdminDashboardComponent],
-      providers: [
-        provideRouter([]),
-        provideHttpClient(),
-        provideHttpClientTesting(),
-        provideTanStackQuery(new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: 0 } } })),
-        { provide: AuthService, useValue: fakeAuthService() },
-      ],
-    });
-    const http = TestBed.inject(HttpTestingController);
-    // spec 141 (FR-014): «Stock bajo» solo se pide con el módulo Inventario en el plan.
-    TestBed.inject(PlanSummaryService).summary.set(planConInventario(true));
-    const fixture = TestBed.createComponent(AdminDashboardComponent);
-    fixture.detectChanges();
-    http.expectOne((r) => r.url === `${cashBase}/reports/period`).flush(periodReportFixture());
-    http.expectOne((r) => r.url === `${reportsBase}/sales`).flush({ by_day: [] });
-    http.expectOne((r) => r.url === `${cashBase}/reports/payment-methods`).flush({ bucket_unit: 'hour', rows: [] });
-    http.expectOne((r) => r.url === lowStockBase).flush(items);
-    await Promise.resolve().then(() => Promise.resolve());
-    fixture.detectChanges();
-    return { el: fixture.nativeElement as HTMLElement };
-  }
-
-  it('lista los insumos bajo mínimo, con su cantidad restante (FR-008)', async () => {
-    const { el } = await crear([
-      { id: 'i1', name: 'Leche de coco', current_stock: '2', min_stock: '5' },
-      { id: 'i2', name: 'Vasos 16 oz', current_stock: '0', min_stock: '20' },
-    ]);
-    expect(el.textContent).toContain('Stock bajo');
-    expect(el.textContent).toContain('Leche de coco');
-    expect(el.textContent).toContain('2 restante(s)');
-    expect(el.textContent).toContain('Vasos 16 oz');
-    expect(el.textContent).toContain('0 restante(s)');
-  });
-
-  it('"Ver inventario" enlaza al módulo de Inventario (FR-008)', async () => {
-    const { el } = await crear([{ id: 'i1', name: 'Leche de coco', current_stock: '2', min_stock: '5' }]);
-    const link = Array.from(el.querySelectorAll('a')).find((a) => a.textContent?.trim() === 'Ver inventario');
-    expect(link?.getAttribute('href')).toBe('/dashboard/inventario');
-  });
-
-  it('sin insumos bajo mínimo, la sección no se muestra (sin lista vacía confusa)', async () => {
-    const { el } = await crear([]);
-    expect(el.textContent).not.toContain('Stock bajo');
-  });
-});
-
-// spec 141 (FR-014, US3.3): «Stock bajo» es del módulo Inventario. Sin él no hay petición (si no, el 403 de
-// fondo dispararía el aviso global de módulo perdido sin que el usuario hubiera hecho nada) ni tarjeta.
-describe('AdminDashboardComponent — «Stock bajo» según el plan (spec 141)', () => {
-  const lowStockBase = `${environment.apiBaseUrl}/inventory/items/low-stock`;
-  const LOW_STOCK = [{ id: 'i1', name: 'Leche de coco', current_stock: '2', min_stock: '5' }];
-
-  function montar(summary: PlanSummary | null) {
-    TestBed.configureTestingModule({
-      imports: [AdminDashboardComponent],
-      providers: [
-        provideRouter([]),
-        provideHttpClient(),
-        provideHttpClientTesting(),
-        provideTanStackQuery(new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: 0 } } })),
-        { provide: AuthService, useValue: fakeAuthService() },
-      ],
-    });
-    const http = TestBed.inject(HttpTestingController);
-    const plan = TestBed.inject(PlanSummaryService);
-    if (summary) plan.summary.set(summary);
-    const fixture = TestBed.createComponent(AdminDashboardComponent);
-    fixture.detectChanges();
-    return { http, plan, fixture, el: fixture.nativeElement as HTMLElement };
-  }
-
-  async function asentar(fixture: { detectChanges(): void }) {
-    await Promise.resolve().then(() => Promise.resolve());
-    fixture.detectChanges();
-  }
-
-  it('sin el módulo: 0 peticiones a /inventory/items/low-stock y sin tarjeta «Stock bajo»', async () => {
-    const { http, fixture, el } = montar(planConInventario(false));
-    await asentar(fixture);
-
-    http.expectNone((r) => r.url === lowStockBase);
-    expect(el.textContent).not.toContain('Stock bajo');
-  });
-
-  it('con el módulo: la petición sale una sola vez', async () => {
-    const { http, fixture } = montar(planConInventario(true));
-    await asentar(fixture);
-
-    http.expectOne((r) => r.url === lowStockBase).flush(LOW_STOCK);
-    fixture.detectChanges();
-    http.expectNone((r) => r.url === lowStockBase);
-  });
-
-  it('con el plan aún desconocido: no sale; si el resumen llega después de ngOnInit, sale una vez al llegar', async () => {
-    const { http, plan, fixture, el } = montar(null);
-    await asentar(fixture);
-    http.expectNone((r) => r.url === lowStockBase);
-
-    plan.summary.set(planConInventario(true));
-    fixture.detectChanges();
-    await asentar(fixture);
-
-    http.expectOne((r) => r.url === lowStockBase).flush(LOW_STOCK);
-    await asentar(fixture);
-    expect(el.textContent).toContain('Stock bajo');
-  });
-
-  it('si el módulo se pierde durante la sesión, la tarjeta desaparece aunque quedara una lista cargada', async () => {
-    const { http, plan, fixture, el } = montar(planConInventario(true));
-    await asentar(fixture);
-    http.expectOne((r) => r.url === lowStockBase).flush(LOW_STOCK);
-    await asentar(fixture);
-    expect(el.textContent).toContain('Stock bajo');
-
-    plan.summary.set(planConInventario(false));
-    fixture.detectChanges();
-
-    expect(el.textContent).not.toContain('Stock bajo');
   });
 });
 

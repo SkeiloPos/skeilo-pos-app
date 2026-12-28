@@ -12,6 +12,7 @@ import { ToastService } from '../../../shared/molecules/feedback/toast.service';
 import { IconMiComponent } from '../../../shared/atoms/icon-mi/icon-mi.component';
 import { UnitMeasureFormComponent } from '../components/unit-measure-form.component';
 import { UnitMeasureGroupFormComponent } from '../components/unit-measure-group-form.component';
+import { DataTableComponent } from '../../../shared/organisms/data-table/data-table.component';
 
 /**
  * Unidades de medida agrupadas por `UnitMeasureGroup` (spec 137), siguiendo
@@ -26,7 +27,7 @@ import { UnitMeasureGroupFormComponent } from '../components/unit-measure-group-
 @Component({
   selector: 'app-unit-measures-page',
   standalone: true,
-  imports: [FormsModule, IconMiComponent, UnitMeasureFormComponent, UnitMeasureGroupFormComponent],
+  imports: [FormsModule, IconMiComponent, UnitMeasureFormComponent, UnitMeasureGroupFormComponent, DataTableComponent],
   template: `
     <div class="ajustes-theme flex flex-col gap-5 pt-2">
       <div class="flex items-start justify-between gap-4 flex-wrap">
@@ -150,57 +151,52 @@ import { UnitMeasureGroupFormComponent } from '../components/unit-measure-group-
                 </div>
               </div>
 
-              <div class="aj-card overflow-x-auto">
-                <table class="w-full" style="min-width: 640px; border-collapse: collapse">
-                  <caption class="sr-only">Unidades del grupo {{ group.name }}</caption>
-                  <thead>
-                    <tr>
-                      <th scope="col" class="aj-th">UNIDAD</th>
-                      <th scope="col" class="aj-th">EQUIVALENCIA</th>
-                      <th scope="col" class="aj-th">USO</th>
-                      <th scope="col" class="aj-th">ESTADO</th>
-                      <th scope="col" class="aj-th" style="text-align: right">ACCIÓN</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    @for (unit of sortedUnits(group); track unit.id) {
-                      <tr>
-                        <th scope="row" class="aj-td text-left font-semibold uppercase">{{ unit.name }}</th>
-                        <td class="aj-td" style="color: var(--aj-color-text-secondary)">
-                          @if (unit.is_base) {
-                            Unidad base · factor 1
-                          } @else {
-                            1 {{ unit.abbreviation }} = {{ formatFactor(unit.factor_to_base) }} {{ baseUnit(group)?.abbreviation }}
-                          }
-                        </td>
-                        <td class="aj-td" style="color: var(--aj-color-text-secondary)">—</td>
-                        <td class="aj-td">
-                          <span class="aj-badge" [class]="unit.is_base ? 'aj-badge-primary' : unit.active ? 'aj-badge-success' : 'aj-badge-neutral'">
-                            {{ unit.is_base ? 'Base' : unit.active ? 'Activa' : 'Inactiva' }}
-                          </span>
-                        </td>
-                        <td class="aj-td text-right whitespace-nowrap">
-                          @if (unit.is_base) {
-                            <span class="aj-muted text-sm">No editable</span>
-                          } @else {
-                            @if (group.units.length > 1) {
-                              <button (click)="onReassignBase(group, unit)" class="text-sm font-medium" style="color: var(--aj-color-primary-text); background: none; border: 0; margin-right: 4px" title="Hacer que esta unidad sea la base del grupo">
-                                Hacer base
-                              </button>
-                            }
-                            <button (click)="openEdit(group, unit)" class="aj-icon-btn" title="Editar factor de {{ unit.name }}" [attr.aria-label]="'Editar factor de ' + unit.name">
-                              <app-mi-icon name="pencil" [size]="18" />
-                            </button>
-                            <button (click)="onToggle(unit)" class="aj-icon-btn" [title]="unit.active ? 'Desactivar ' + unit.name : 'Activar ' + unit.name">
-                              <app-mi-icon [name]="unit.active ? 'block' : 'autorenew'" [size]="18" />
-                            </button>
-                          }
-                        </td>
-                      </tr>
-                    }
-                  </tbody>
-                </table>
-              </div>
+              <app-data-table [card]="false" [value]="sortedUnits(group)" [tableStyle]="{ 'min-width': '640px' }">
+                <ng-template #header>
+                  <tr>
+                    <th scope="col" class="aj-th">UNIDAD</th>
+                    <th scope="col" class="aj-th">EQUIVALENCIA</th>
+                    <th scope="col" class="aj-th">USO</th>
+                    <th scope="col" class="aj-th">ESTADO</th>
+                    <th scope="col" class="aj-th" style="text-align: right">ACCIÓN</th>
+                  </tr>
+                </ng-template>
+                <ng-template #body let-unit>
+                  <tr>
+                    <th scope="row" class="aj-td text-left font-semibold uppercase">{{ unit.name }}</th>
+                    <td class="aj-td" style="color: var(--aj-color-text-secondary)">
+                      @if (unit.is_base) {
+                        Unidad base · factor 1
+                      } @else {
+                        1 {{ unit.abbreviation }} = {{ formatFactor(unit.factor_to_base) }} {{ baseUnit(group)?.abbreviation }}
+                      }
+                    </td>
+                    <td class="aj-td" style="color: var(--aj-color-text-secondary)">—</td>
+                    <td class="aj-td">
+                      <span class="aj-badge" [class]="unit.is_base ? 'aj-badge-primary' : unit.active ? 'aj-badge-success' : 'aj-badge-neutral'">
+                        {{ unit.is_base ? 'Base' : unit.active ? 'Activa' : 'Inactiva' }}
+                      </span>
+                    </td>
+                    <td class="aj-td text-right whitespace-nowrap">
+                      @if (unit.is_base) {
+                        <span class="aj-muted text-sm">No editable</span>
+                      } @else {
+                        @if (group.units.length > 1) {
+                          <button (click)="onReassignBase(group, unit)" class="text-sm font-medium" style="color: var(--aj-color-primary-text); background: none; border: 0; margin-right: 4px" title="Hacer que esta unidad sea la base del grupo">
+                            Hacer base
+                          </button>
+                        }
+                        <button (click)="openEdit(group, unit)" class="aj-icon-btn" title="Editar factor de {{ unit.name }}" [attr.aria-label]="'Editar factor de ' + unit.name">
+                          <app-mi-icon name="pencil" [size]="18" />
+                        </button>
+                        <button (click)="onToggle(unit)" class="aj-icon-btn" [title]="unit.active ? 'Desactivar ' + unit.name : 'Activar ' + unit.name">
+                          <app-mi-icon [name]="unit.active ? 'block' : 'autorenew'" [size]="18" />
+                        </button>
+                      }
+                    </td>
+                  </tr>
+                </ng-template>
+              </app-data-table>
             </div>
           }
         </div>

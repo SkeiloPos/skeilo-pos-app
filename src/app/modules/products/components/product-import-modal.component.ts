@@ -1,4 +1,13 @@
-import { ChangeDetectionStrategy, Component, EventEmitter, OnDestroy, OnInit, Output, inject, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  EventEmitter,
+  OnDestroy,
+  OnInit,
+  Output,
+  inject,
+  signal,
+} from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { HttpErrorResponse } from '@angular/common/http';
 import { ApiErrorBody } from '../../../core/auth/auth.models';
@@ -34,7 +43,11 @@ import { UploadFieldComponent } from '../../../shared/atoms/upload-field/upload-
       <div class="bg-white rounded-2xl shadow-xl w-full max-w-md">
         <div class="px-6 py-4 border-b border-gray-100 flex items-center justify-between">
           <h2 class="text-base font-bold text-gray-900">Importar carta</h2>
-          <button type="button" (click)="onClose()" class="text-gray-400 hover:text-gray-600 transition-colors">
+          <button
+            type="button"
+            (click)="onClose()"
+            class="text-gray-400 hover:text-gray-600 transition-colors"
+          >
             <app-mi-icon name="close" ariaLabel="Cerrar" [size]="20" />
           </button>
         </div>
@@ -55,7 +68,9 @@ import { UploadFieldComponent } from '../../../shared/atoms/upload-field/upload-
               [errorMessage]="error() ?? undefined"
             />
             <div class="flex gap-3 pt-2">
-              <app-button type="button" variant="secondary" [fullWidth]="true" (clicked)="onClose()">Cerrar</app-button>
+              <app-button type="button" variant="secondary" [fullWidth]="true" (clicked)="onClose()"
+                >Cerrar</app-button
+              >
               <app-button
                 type="button"
                 variant="primary"
@@ -63,13 +78,16 @@ import { UploadFieldComponent } from '../../../shared/atoms/upload-field/upload-
                 [disabled]="!selectedFile()"
                 [loading]="uploading()"
                 (clicked)="upload()"
-              >Importar</app-button>
+                >Importar</app-button
+              >
             </div>
           }
 
           @if (current && current.status === 'procesando') {
             <div class="flex items-center gap-3 py-4">
-              <div class="h-5 w-5 rounded-full border-2 border-indigo-200 border-t-indigo-600 animate-spin"></div>
+              <div
+                class="h-5 w-5 rounded-full border-2 border-indigo-200 border-t-indigo-600 animate-spin"
+              ></div>
               <p class="text-sm text-gray-600">
                 Importando "{{ current.file_name }}" ({{ current.total_rows }} filas)... puedes
                 cerrar esta ventana y seguir usando el sistema.
@@ -79,21 +97,26 @@ import { UploadFieldComponent } from '../../../shared/atoms/upload-field/upload-
 
           @if (current && current.status !== 'procesando') {
             <div class="rounded-xl bg-gray-50 border border-gray-100 p-4 space-y-2">
-              <p class="text-sm font-medium text-gray-900">Resultado de "{{ current.file_name }}"</p>
+              <p class="text-sm font-medium text-gray-900">
+                Resultado de "{{ current.file_name }}"
+              </p>
               <div class="grid grid-cols-3 gap-2 text-center">
                 <div>
                   <p class="text-lg font-bold text-green-600">{{ current.created_count }}</p>
-                  <p class="text-[11px] text-gray-400 uppercase">Creados</p>
+                  <p class="text-sm text-gray-400 uppercase">Creados</p>
                 </div>
                 <div>
                   <p class="text-lg font-bold text-indigo-600">{{ current.updated_count }}</p>
-                  <p class="text-[11px] text-gray-400 uppercase">Actualizados</p>
+                  <p class="text-sm text-gray-400 uppercase">Actualizados</p>
                 </div>
                 <div>
-                  <p class="text-lg font-bold" [class]="current.failed_count > 0 ? 'text-red-600' : 'text-gray-400'">
+                  <p
+                    class="text-lg font-bold"
+                    [class]="current.failed_count > 0 ? 'text-red-600' : 'text-gray-400'"
+                  >
                     {{ current.failed_count }}
                   </p>
-                  <p class="text-[11px] text-gray-400 uppercase">Fallidos</p>
+                  <p class="text-sm text-gray-400 uppercase">Fallidos</p>
                 </div>
               </div>
               @if (current.has_errors) {
@@ -104,10 +127,13 @@ import { UploadFieldComponent } from '../../../shared/atoms/upload-field/upload-
                   [fullWidth]="true"
                   class="mt-2 block"
                   (clicked)="downloadErrors(current)"
-                >Descargar reporte de errores</app-button>
+                  >Descargar reporte de errores</app-button
+                >
               }
             </div>
-            <app-button type="button" variant="primary" [fullWidth]="true" (clicked)="reset()">Importar otro archivo</app-button>
+            <app-button type="button" variant="primary" [fullWidth]="true" (clicked)="reset()"
+              >Importar otro archivo</app-button
+            >
           }
         </div>
       </div>
@@ -166,14 +192,15 @@ export class ProductImportModalComponent implements OnInit, OnDestroy {
 
   async downloadErrors(job: ProductImportJob): Promise<void> {
     try {
-      const resp = await new Promise<{ body: Blob | null; headers: { get(name: string): string | null } }>(
-        (resolve, reject) => {
-          this.service.downloadImportErrors(job.id).subscribe({
-            next: (r) => resolve({ body: r.body, headers: r.headers }),
-            error: reject,
-          });
-        },
-      );
+      const resp = await new Promise<{
+        body: Blob | null;
+        headers: { get(name: string): string | null };
+      }>((resolve, reject) => {
+        this.service.downloadImportErrors(job.id).subscribe({
+          next: (r) => resolve({ body: r.body, headers: r.headers }),
+          error: reject,
+        });
+      });
       if (!resp.body) return;
       const url = URL.createObjectURL(resp.body);
       const a = document.createElement('a');

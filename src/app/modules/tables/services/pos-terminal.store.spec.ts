@@ -5,11 +5,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { QueryClient, provideTanStackQuery } from '@tanstack/angular-query-experimental';
 import { environment } from '../../../../environments/environment';
-import {
-  PosTerminalStore,
-  deriveTableStatus,
-  normalizeSearchTerm,
-} from './pos-terminal.store';
+import { PosTerminalStore, deriveTableStatus, normalizeSearchTerm } from './pos-terminal.store';
 import { CheckoutPreview, DiningOrder, DiningOrderItem } from '../interfaces/dining.interface';
 import { DiningSessionService } from './dining-session.service';
 import { TableService } from './table.service';
@@ -107,9 +103,9 @@ describe('deriveTableStatus', () => {
     it('caso mixto: un comensal ya entregado y otro QR todavía pendiente → sigue "Por confirmar"', () => {
       // Spec 147: "ya confirmado" ya no es un status distinto ('abierta' ya
       // no existe -- confirmar no mueve status); el caso surrogate más cercano
-      // es un pedido ya `entregada`, resuelto del todo, junto a otro QR que
+      // es un pedido ya `entregado`, resuelto del todo, junto a otro QR que
       // sigue esperando revisión.
-      const entregado = order('o1', 'entregada', ['entregado']);
+      const entregado = order('o1', 'entregado', ['entregado']);
       const pendiente = order('o2', 'pendiente', ['pendiente']);
 
       expect(deriveTableStatus([entregado, pendiente], 'ocupada')).toBe('por_confirmar');
@@ -134,42 +130,44 @@ describe('deriveTableStatus', () => {
   });
 
   it('prioriza el cobro pendiente sobre el estado de cocina ya completo', () => {
-    // Spec 147: ya no existe 'entregada' (la entrega es la única acción de
+    // Spec 147: ya no existe 'entregado' (la entrega es la única acción de
     // pedido completo). El caso surrogate: ítems ya entregados del todo,
     // pero sin pagar -- sigue "Pago pendiente", no "Listo".
-    expect(deriveTableStatus([order('o1', 'entregada', ['entregado'])], 'ocupada')).toBe(
+    expect(deriveTableStatus([order('o1', 'entregado', ['entregado'])], 'ocupada')).toBe(
       'pago_pendiente',
     );
   });
 
   it('distingue preparación en curso de pedido listo', () => {
-    expect(deriveTableStatus([order('o1', 'entregada', ['pendiente', 'entregado'])], 'ocupada')).toBe(
-      'en_preparacion',
-    );
+    expect(
+      deriveTableStatus([order('o1', 'entregado', ['pendiente', 'entregado'])], 'ocupada'),
+    ).toBe('en_preparacion');
     // Spec 029: "listo" exige además el pago — sin él, `paid` (`o1`, tercer
     // arg de cocina omitido, cuarto `true`) es lo que hace la diferencia.
-    expect(deriveTableStatus([order('o1', 'entregada', ['entregado', 'entregado'], true)], 'ocupada')).toBe(
-      'listo',
-    );
+    expect(
+      deriveTableStatus([order('o1', 'entregado', ['entregado', 'entregado'], true)], 'ocupada'),
+    ).toBe('listo');
   });
 
   it('ignora los ítems anulados al mirar la preparación', () => {
-    expect(deriveTableStatus([order('o1', 'entregada', ['cancelado'])], 'ocupada')).toBe('ocupada');
+    expect(deriveTableStatus([order('o1', 'entregado', ['cancelado'])], 'ocupada')).toBe('ocupada');
   });
 
   // ── spec 029, Historia 3: "Listo" exige pago Y cocina, las dos a la vez ──
   describe('"Listo" exige pago (spec 029)', () => {
     it('cocina lista pero sin pagar → "Pago pendiente", no "Listo"', () => {
-      // El caso real que motivó la spec: pedido ya `entregada`, cocina ya
+      // El caso real que motivó la spec: pedido ya `entregado`, cocina ya
       // terminó, pero `paid` sigue `false` — nunca pasó por
       // `checkout_and_send`/`pay_order` todavía.
-      expect(deriveTableStatus([order('o1', 'entregada', ['entregado'], false)], 'ocupada')).toBe(
+      expect(deriveTableStatus([order('o1', 'entregado', ['entregado'], false)], 'ocupada')).toBe(
         'pago_pendiente',
       );
     });
 
-    it('cocina lista y ya pagado → "Listo"', () => {
-      expect(deriveTableStatus([order('o1', 'entregada', ['entregado'], true)], 'ocupada')).toBe('listo');
+    it('cocina lista y Pagado → "Listo"', () => {
+      expect(deriveTableStatus([order('o1', 'entregado', ['entregado'], true)], 'ocupada')).toBe(
+        'listo',
+      );
     });
 
     it('pagado pero cocina todavía en curso → "Pagado", no "Listo" ni "En preparación"', () => {
@@ -178,34 +176,33 @@ describe('deriveTableStatus', () => {
       // entró. El caso real spec 147: un ítem nuevo agregado después de la
       // primera entrega (FR-002a, nace 'pendiente') mientras el pago ya se
       // confirmó.
-      expect(
-        deriveTableStatus([order('o1', 'entregada', ['pendiente'], true)], 'ocupada'),
-      ).toBe('pagado');
+      expect(deriveTableStatus([order('o1', 'entregado', ['pendiente'], true)], 'ocupada')).toBe(
+        'pagado',
+      );
     });
 
     it('sin pagar y cocina en curso → sigue "En preparación"', () => {
-      expect(
-        deriveTableStatus([order('o1', 'entregada', ['pendiente'], false)], 'ocupada'),
-      ).toBe('en_preparacion');
+      expect(deriveTableStatus([order('o1', 'entregado', ['pendiente'], false)], 'ocupada')).toBe(
+        'en_preparacion',
+      );
     });
 
     it('varios pedidos: uno pagado, otro sin pagar, ambos en curso → sigue "En preparación"', () => {
-      const pagado = order('o1', 'entregada', ['pendiente'], true);
-      const sinPagar = order('o2', 'entregada', ['pendiente'], false);
+      const pagado = order('o1', 'entregado', ['pendiente'], true);
+      const sinPagar = order('o2', 'entregado', ['pendiente'], false);
       expect(deriveTableStatus([pagado, sinPagar], 'ocupada')).toBe('en_preparacion');
     });
 
     it('varios pedidos: uno pagado y listo, otro listo pero sin pagar → sigue "Pago pendiente"', () => {
-      const pagado = order('o1', 'entregada', ['entregado'], true);
-      const sinPagar = order('o2', 'entregada', ['entregado'], false);
+      const pagado = order('o1', 'entregado', ['entregado'], true);
+      const sinPagar = order('o2', 'entregado', ['entregado'], false);
       expect(deriveTableStatus([pagado, sinPagar], 'ocupada')).toBe('pago_pendiente');
     });
   });
 });
 
-
 /**
- * Bugfix (gap de spec 035, A-52): una orden `'entregada'` con toda la cocina en
+ * Bugfix (gap de spec 035, A-52): una orden `'entregado'` con toda la cocina en
  * `'entregado'` seguía contando como consumo vivo de la mesa antes del fix, pero
  * `activeOrders`/`tableOrders` la excluían justo en ese momento -- la mesa se
  * veía "libre" con la sesión todavía abierta. Ver spec 047.
@@ -222,7 +219,15 @@ describe('PosTerminalStore — orden "pagada" ya lista sigue visible (gap spec 0
         provideHttpClient(),
         provideHttpClientTesting(),
         provideTanStackQuery(new QueryClient()),
-        { provide: PromotionService, useValue: { loadActive: () => {}, activePromotions: () => [], ready: () => false, now: () => new Date() } },
+        {
+          provide: PromotionService,
+          useValue: {
+            loadActive: () => {},
+            activePromotions: () => [],
+            ready: () => false,
+            now: () => new Date(),
+          },
+        },
       ],
     });
     store = TestBed.inject(PosTerminalStore);
@@ -234,7 +239,11 @@ describe('PosTerminalStore — orden "pagada" ya lista sigue visible (gap spec 0
 
   it('centralState no cae a "mesa-libre" tras marcar listo un pedido de mostrador ya cobrado', () => {
     store.orders.set([
-      { ...order('o1', 'entregada', ['entregado', 'entregado'], true), channel: 'POS', dining_table_id: 't1' },
+      {
+        ...order('o1', 'entregado', ['entregado', 'entregado'], true),
+        channel: 'POS',
+        dining_table_id: 't1',
+      },
     ]);
     store.selectedTableId.set('t1');
 
@@ -243,7 +252,11 @@ describe('PosTerminalStore — orden "pagada" ya lista sigue visible (gap spec 0
 
   it('tablesView pinta "Listo", no "Ocupada", para esa mesa', () => {
     store.orders.set([
-      { ...order('o1', 'entregada', ['entregado', 'entregado'], true), channel: 'POS', dining_table_id: 't1' },
+      {
+        ...order('o1', 'entregado', ['entregado', 'entregado'], true),
+        channel: 'POS',
+        dining_table_id: 't1',
+      },
     ]);
 
     const fila = store.tablesView().find((t) => t.id === 't1');
@@ -273,7 +286,15 @@ describe('PosTerminalStore.centralState — mesa ocupada sin pedido (spec 110)',
         provideHttpClient(),
         provideHttpClientTesting(),
         provideTanStackQuery(new QueryClient()),
-        { provide: PromotionService, useValue: { loadActive: () => {}, activePromotions: () => [], ready: () => false, now: () => new Date() } },
+        {
+          provide: PromotionService,
+          useValue: {
+            loadActive: () => {},
+            activePromotions: () => [],
+            ready: () => false,
+            now: () => new Date(),
+          },
+        },
       ],
     });
     store = TestBed.inject(PosTerminalStore);
@@ -353,7 +374,15 @@ describe('PosTerminalStore.tableCounts', () => {
         provideHttpClient(),
         provideHttpClientTesting(),
         provideTanStackQuery(new QueryClient()),
-        { provide: PromotionService, useValue: { loadActive: () => {}, activePromotions: () => [], ready: () => false, now: () => new Date() } },
+        {
+          provide: PromotionService,
+          useValue: {
+            loadActive: () => {},
+            activePromotions: () => [],
+            ready: () => false,
+            now: () => new Date(),
+          },
+        },
       ],
     });
     store = TestBed.inject(PosTerminalStore);
@@ -368,9 +397,9 @@ describe('PosTerminalStore.tableCounts', () => {
       { ...order('o2', 'pendiente', ['pendiente']), channel: 'POS', dining_table_id: 't2' },
       { ...order('o3', 'pendiente'), channel: 'QR_MENU', dining_table_id: 't3' },
       // Spec 147: ya no existe 'bloqueada' (su "pago pendiente" directo) --
-      // el caso surrogate es un pedido ya `entregada` con su único ítem
+      // el caso surrogate es un pedido ya `entregado` con su único ítem
       // `entregado` pero sin pagar (`paid` omitido).
-      { ...order('o4', 'entregada', ['entregado']), channel: 'POS', dining_table_id: 't4' },
+      { ...order('o4', 'entregado', ['entregado']), channel: 'POS', dining_table_id: 't4' },
     ]);
   });
 
@@ -415,7 +444,15 @@ describe('PosTerminalStore — pestañas cuando coexisten pago pendiente y pedid
         provideHttpClient(),
         provideHttpClientTesting(),
         provideTanStackQuery(new QueryClient()),
-        { provide: PromotionService, useValue: { loadActive: () => {}, activePromotions: () => [], ready: () => false, now: () => new Date() } },
+        {
+          provide: PromotionService,
+          useValue: {
+            loadActive: () => {},
+            activePromotions: () => [],
+            ready: () => false,
+            now: () => new Date(),
+          },
+        },
       ],
     });
     store = TestBed.inject(PosTerminalStore);
@@ -423,7 +460,7 @@ describe('PosTerminalStore — pestañas cuando coexisten pago pendiente y pedid
 
   it('con una orden pagada y otra pendiente en la misma mesa, hasPendingAndActiveOrders() es true y effectiveCentralView() empieza en "validar-pago"', () => {
     store.orders.set([
-      { ...order('o1', 'entregada', ['entregado'], true), channel: 'POS', dining_table_id: 't1' },
+      { ...order('o1', 'entregado', ['entregado'], true), channel: 'POS', dining_table_id: 't1' },
       { ...order('o2', 'pendiente'), channel: 'QR_MENU', dining_table_id: 't1' },
     ]);
     store.selectedTableId.set('t1');
@@ -434,7 +471,7 @@ describe('PosTerminalStore — pestañas cuando coexisten pago pendiente y pedid
 
   it('al elegir la pestaña "pedido", effectiveCentralView() cambia sin tocar centralState()', () => {
     store.orders.set([
-      { ...order('o1', 'entregada', ['entregado'], true), channel: 'POS', dining_table_id: 't1' },
+      { ...order('o1', 'entregado', ['entregado'], true), channel: 'POS', dining_table_id: 't1' },
       { ...order('o2', 'pendiente'), channel: 'QR_MENU', dining_table_id: 't1' },
     ]);
     store.selectedTableId.set('t1');
@@ -455,9 +492,9 @@ describe('PosTerminalStore — pestañas cuando coexisten pago pendiente y pedid
 
   it('al seleccionar otra mesa, centralPanelTab() vuelve a "validar-pago"', () => {
     store.orders.set([
-      { ...order('o1', 'entregada', ['entregado'], true), channel: 'POS', dining_table_id: 't1' },
+      { ...order('o1', 'entregado', ['entregado'], true), channel: 'POS', dining_table_id: 't1' },
       { ...order('o2', 'pendiente'), channel: 'QR_MENU', dining_table_id: 't1' },
-      { ...order('o3', 'entregada', ['entregado'], true), channel: 'POS', dining_table_id: 't2' },
+      { ...order('o3', 'entregado', ['entregado'], true), channel: 'POS', dining_table_id: 't2' },
     ]);
     store.selectTable('t1');
     store.centralPanelTab.set('pedido');
@@ -484,7 +521,14 @@ describe('PosTerminalStore.resolveSaleForOrder', () => {
   let toast: ToastService;
 
   const sale = (): Sale =>
-    ({ id: 's1', total: '10000', status: 'paid', sold_at: '2026-08-20', items: [], payments: [] }) as unknown as Sale;
+    ({
+      id: 's1',
+      total: '10000',
+      status: 'paid',
+      sold_at: '2026-08-20',
+      items: [],
+      payments: [],
+    }) as unknown as Sale;
 
   beforeEach(() => {
     TestBed.resetTestingModule();
@@ -494,7 +538,15 @@ describe('PosTerminalStore.resolveSaleForOrder', () => {
         provideHttpClient(),
         provideHttpClientTesting(),
         provideTanStackQuery(new QueryClient()),
-        { provide: PromotionService, useValue: { loadActive: () => {}, activePromotions: () => [], ready: () => false, now: () => new Date() } },
+        {
+          provide: PromotionService,
+          useValue: {
+            loadActive: () => {},
+            activePromotions: () => [],
+            ready: () => false,
+            now: () => new Date(),
+          },
+        },
       ],
     });
     store = TestBed.inject(PosTerminalStore);
@@ -544,8 +596,8 @@ describe('PosTerminalStore.resolveSaleForOrder', () => {
 /**
  * Hotfix de spec 029: `billOrphan` (el aviso "No se puede cobrar esta mesa
  * — su sesión está cerrada") contaba cualquier pedido no terminal como
- * "sin cobrar", sin mirar `paid` — un pedido ya pagado (que nunca llega a
- * `status === 'entregada'` en el camino QR/mostrador) disparaba el aviso
+ * "sin cobrar", sin mirar `paid` — un pedido Pagado (que nunca llega a
+ * `status === 'entregado'` en el camino QR/mostrador) disparaba el aviso
  * aunque ya estuviera resuelto.
  */
 describe('PosTerminalStore.loadSessionBill — billOrphan (hotfix spec 029)', () => {
@@ -560,7 +612,15 @@ describe('PosTerminalStore.loadSessionBill — billOrphan (hotfix spec 029)', ()
         provideHttpClient(),
         provideHttpClientTesting(),
         provideTanStackQuery(new QueryClient()),
-        { provide: PromotionService, useValue: { loadActive: () => {}, activePromotions: () => [], ready: () => false, now: () => new Date() } },
+        {
+          provide: PromotionService,
+          useValue: {
+            loadActive: () => {},
+            activePromotions: () => [],
+            ready: () => false,
+            now: () => new Date(),
+          },
+        },
       ],
     });
     store = TestBed.inject(PosTerminalStore);
@@ -569,7 +629,7 @@ describe('PosTerminalStore.loadSessionBill — billOrphan (hotfix spec 029)', ()
 
   afterEach(() => http.verify());
 
-  it('sin sesión pero con un pedido ya pagado → NO marca huérfano', async () => {
+  it('sin sesión pero con un pedido Pagado → NO marca huérfano', async () => {
     store.orders.set([{ ...order('o1', 'pendiente', ['entregado'], true), dining_table_id: 't1' }]);
 
     // `activeSessionId` sin poblar (default `null`) == "sin sesión" -- ya no
@@ -581,7 +641,9 @@ describe('PosTerminalStore.loadSessionBill — billOrphan (hotfix spec 029)', ()
   });
 
   it('sin sesión y con un pedido genuinamente sin pagar → sí marca huérfano', async () => {
-    store.orders.set([{ ...order('o1', 'pendiente', ['entregado'], false), dining_table_id: 't1' }]);
+    store.orders.set([
+      { ...order('o1', 'pendiente', ['entregado'], false), dining_table_id: 't1' },
+    ]);
 
     await store.loadSessionBill('t1');
 
@@ -619,7 +681,15 @@ describe('PosTerminalStore.onCharged — refresca sessionBill tras cobrar (bugfi
         provideHttpClient(),
         provideHttpClientTesting(),
         provideTanStackQuery(new QueryClient()),
-        { provide: PromotionService, useValue: { loadActive: () => {}, activePromotions: () => [], ready: () => false, now: () => new Date() } },
+        {
+          provide: PromotionService,
+          useValue: {
+            loadActive: () => {},
+            activePromotions: () => [],
+            ready: () => false,
+            now: () => new Date(),
+          },
+        },
       ],
     });
     store = TestBed.inject(PosTerminalStore);
@@ -645,7 +715,13 @@ describe('PosTerminalStore.onCharged — refresca sessionBill tras cobrar (bugfi
     // round-trip real es `.../bill`.
     await new Promise((r) => setTimeout(r));
     const billReq = http.expectOne(`${API}/table-sessions/ts1/bill`);
-    billReq.flush({ table_session_id: 'ts1', dining_table_id: 't1', total: '0', order_ids: [], split: [] });
+    billReq.flush({
+      table_session_id: 'ts1',
+      dining_table_id: 't1',
+      total: '0',
+      order_ids: [],
+      split: [],
+    });
 
     await promise;
 
@@ -691,7 +767,15 @@ describe('PosTerminalStore.selectTable', () => {
         provideHttpClient(),
         provideHttpClientTesting(),
         provideTanStackQuery(new QueryClient()),
-        { provide: PromotionService, useValue: { loadActive: () => {}, activePromotions: () => [], ready: () => false, now: () => new Date() } },
+        {
+          provide: PromotionService,
+          useValue: {
+            loadActive: () => {},
+            activePromotions: () => [],
+            ready: () => false,
+            now: () => new Date(),
+          },
+        },
         ...checkoutDataAlreadyLoadedProviders(),
       ],
     });
@@ -779,7 +863,15 @@ describe('PosTerminalStore.voidPersistedItem — spec 029, Historia 1', () => {
         provideHttpClient(),
         provideHttpClientTesting(),
         provideTanStackQuery(new QueryClient()),
-        { provide: PromotionService, useValue: { loadActive: () => {}, activePromotions: () => [], ready: () => false, now: () => new Date() } },
+        {
+          provide: PromotionService,
+          useValue: {
+            loadActive: () => {},
+            activePromotions: () => [],
+            ready: () => false,
+            now: () => new Date(),
+          },
+        },
       ],
     });
     store = TestBed.inject(PosTerminalStore);
@@ -790,7 +882,7 @@ describe('PosTerminalStore.voidPersistedItem — spec 029, Historia 1', () => {
 
   afterEach(() => http.verify());
 
-  it('el 409 de un pedido ya pagado se muestra con el mensaje del backend, sin excepción no controlada', async () => {
+  it('el 409 de un pedido Pagado se muestra con el mensaje del backend, sin excepción no controlada', async () => {
     const promise = store.voidPersistedItem('i1');
     confirm.respond(true);
     await Promise.resolve();
@@ -803,7 +895,11 @@ describe('PosTerminalStore.voidPersistedItem — spec 029, Historia 1', () => {
 
     await expect(promise).resolves.toBeUndefined(); // no relanza — el error ya quedó en el toast
     expect(
-      toast.toasts().some((t) => t.kind === 'error' && t.text === 'El pedido ya fue pagado y no puede anularse'),
+      toast
+        .toasts()
+        .some(
+          (t) => t.kind === 'error' && t.text === 'El pedido ya fue pagado y no puede anularse',
+        ),
     ).toBe(true);
   });
 });
@@ -821,7 +917,15 @@ describe('PosTerminalStore.additionPicker / confirmAddition — spec 123', () =>
         provideHttpClient(),
         provideHttpClientTesting(),
         provideTanStackQuery(new QueryClient()),
-        { provide: PromotionService, useValue: { loadActive: () => {}, activePromotions: () => [], ready: () => false, now: () => new Date() } },
+        {
+          provide: PromotionService,
+          useValue: {
+            loadActive: () => {},
+            activePromotions: () => [],
+            ready: () => false,
+            now: () => new Date(),
+          },
+        },
       ],
     });
     store = TestBed.inject(PosTerminalStore);
@@ -856,7 +960,11 @@ describe('PosTerminalStore.additionPicker / confirmAddition — spec 123', () =>
 
     await expect(promise).resolves.toBeUndefined();
     expect(
-      toast.toasts().some((t) => t.kind === 'error' && t.text === 'Producto ya preparado: agrega un producto nuevo'),
+      toast
+        .toasts()
+        .some(
+          (t) => t.kind === 'error' && t.text === 'Producto ya preparado: agrega un producto nuevo',
+        ),
     ).toBe(true);
     // El selector sigue abierto -- solo se cierra en el camino feliz.
     expect(store.additionPickerItemId()).toBe('i1');
@@ -895,9 +1003,9 @@ describe('PosTerminalStore.additionPicker / confirmAddition — spec 123', () =>
 
     await expect(promise).resolves.toBeUndefined();
     expect(
-      toast.toasts().some(
-        (t) => t.kind === 'error' && t.text === 'Esa adición ya tiene esa cantidad.',
-      ),
+      toast
+        .toasts()
+        .some((t) => t.kind === 'error' && t.text === 'Esa adición ya tiene esa cantidad.'),
     ).toBe(true);
     expect(store.additionPickerItemId()).toBe('i1');
   });
@@ -934,7 +1042,15 @@ describe('PosTerminalStore.settlePendingBalance — spec 123', () => {
         provideHttpClient(),
         provideHttpClientTesting(),
         provideTanStackQuery(new QueryClient()),
-        { provide: PromotionService, useValue: { loadActive: () => {}, activePromotions: () => [], ready: () => false, now: () => new Date() } },
+        {
+          provide: PromotionService,
+          useValue: {
+            loadActive: () => {},
+            activePromotions: () => [],
+            ready: () => false,
+            now: () => new Date(),
+          },
+        },
         ...checkoutDataAlreadyLoadedProviders(),
       ],
     });
@@ -953,8 +1069,23 @@ describe('PosTerminalStore.settlePendingBalance — spec 123', () => {
         provideHttpClient(),
         provideHttpClientTesting(),
         provideTanStackQuery(new QueryClient()),
-        { provide: PromotionService, useValue: { loadActive: () => {}, activePromotions: () => [], ready: () => false, now: () => new Date() } },
-        { provide: CashService, useValue: { shift: () => null, isOpen: () => false, discoverOpenShift: () => Promise.resolve() } },
+        {
+          provide: PromotionService,
+          useValue: {
+            loadActive: () => {},
+            activePromotions: () => [],
+            ready: () => false,
+            now: () => new Date(),
+          },
+        },
+        {
+          provide: CashService,
+          useValue: {
+            shift: () => null,
+            isOpen: () => false,
+            discoverOpenShift: () => Promise.resolve(),
+          },
+        },
       ],
     });
     const sinTurno = TestBed.inject(PosTerminalStore);
@@ -963,12 +1094,19 @@ describe('PosTerminalStore.settlePendingBalance — spec 123', () => {
 
     await sinTurno.settlePendingBalance('o1', { payment_method_id: 'pm-cash', amount: 2000 });
 
-    expect(toastSinTurno.toasts().some((t) => t.kind === 'error' && t.text === 'No hay un turno de caja abierto.')).toBe(true);
+    expect(
+      toastSinTurno
+        .toasts()
+        .some((t) => t.kind === 'error' && t.text === 'No hay un turno de caja abierto.'),
+    ).toBe(true);
     httpSinTurno.verify();
   });
 
   it('con turno abierto, posta a /orders/{id}/complementary-payment y, si falla, lo muestra sin relanzar', async () => {
-    const promise = store.settlePendingBalance('o1', { payment_method_id: 'pm-cash', amount: 2000 });
+    const promise = store.settlePendingBalance('o1', {
+      payment_method_id: 'pm-cash',
+      amount: 2000,
+    });
 
     const req = http.expectOne(`${API}/orders/o1/complementary-payment`);
     expect(req.request.body).toEqual({
@@ -982,7 +1120,9 @@ describe('PosTerminalStore.settlePendingBalance — spec 123', () => {
 
     await expect(promise).resolves.toBeUndefined();
     expect(
-      toast.toasts().some((t) => t.kind === 'error' && t.text === 'No hay saldo pendiente por cobrar'),
+      toast
+        .toasts()
+        .some((t) => t.kind === 'error' && t.text === 'No hay saldo pendiente por cobrar'),
     ).toBe(true);
   });
 });
@@ -1001,11 +1141,26 @@ describe('PosTerminalStore.checkoutAndSend — spec 125 (confirmación única de
         provideHttpClient(),
         provideHttpClientTesting(),
         provideTanStackQuery(new QueryClient()),
-        { provide: PromotionService, useValue: { loadActive: () => {}, activePromotions: () => [], ready: () => false, now: () => new Date() } },
+        {
+          provide: PromotionService,
+          useValue: {
+            loadActive: () => {},
+            activePromotions: () => [],
+            ready: () => false,
+            now: () => new Date(),
+          },
+        },
         // `saleToReceipt()`/`receiptContext()` leen `TenantInfoService`, que a su
         // vez depende de `TenantContextService` (no inicializado en este TestBed) —
         // se mockea igual que `PaymentMethodService`/`CashService` arriba.
-        { provide: TenantInfoService, useValue: { businessName: () => 'Heladería', logoUrl: () => null, receiptMessage: () => '' } },
+        {
+          provide: TenantInfoService,
+          useValue: {
+            businessName: () => 'Heladería',
+            logoUrl: () => null,
+            receiptMessage: () => '',
+          },
+        },
         ...checkoutDataAlreadyLoadedProviders(),
       ],
     });
@@ -1027,7 +1182,11 @@ describe('PosTerminalStore.checkoutAndSend — spec 125 (confirmación única de
     const req = http.expectOne(`${API}/orders/o1/checkout-and-send`);
     expect(req.request.body.origin_client_id).toBe(realtime.clientId);
     req.flush({
-      id: 's1', total: '4000', customer_name: 'Consumidor Final', items: [], payments: [],
+      id: 's1',
+      total: '4000',
+      customer_name: 'Consumidor Final',
+      items: [],
+      payments: [],
     } as unknown as Sale);
     await tick();
     // `reload()` dispara su propia cascada de HTTP (mesas + pedidos); sin
@@ -1051,7 +1210,11 @@ describe('PosTerminalStore.checkoutAndSend — spec 125 (confirmación única de
 
     const req = http.expectOne(`${API}/orders/o1/checkout-and-send`);
     req.flush({
-      id: 's1', total: '4000', customer_name: 'Consumidor Final', items: [], payments: [],
+      id: 's1',
+      total: '4000',
+      customer_name: 'Consumidor Final',
+      items: [],
+      payments: [],
     } as unknown as Sale);
     await tick();
     http.expectOne(`${API}/orders/tables`).flush([]);
@@ -1074,7 +1237,11 @@ describe('PosTerminalStore.checkoutAndSend — spec 125 (confirmación única de
 
     const req = http.expectOne(`${API}/orders/o1/checkout-and-send`);
     req.flush({
-      id: 's1', total: '4000', customer_name: 'Consumidor Final', items: [], payments: [],
+      id: 's1',
+      total: '4000',
+      customer_name: 'Consumidor Final',
+      items: [],
+      payments: [],
     } as unknown as Sale);
     await tick();
     http.expectOne(`${API}/orders/tables`).flush([]);
@@ -1106,7 +1273,11 @@ describe('PosTerminalStore.checkoutAndSend — spec 125 (confirmación única de
 
     const req = http.expectOne(`${API}/orders/o1/checkout-and-send`);
     req.flush({
-      id: 's1', total: '4000', customer_name: 'Consumidor Final', items: [], payments: [],
+      id: 's1',
+      total: '4000',
+      customer_name: 'Consumidor Final',
+      items: [],
+      payments: [],
     } as unknown as Sale);
     await tick();
     http.expectOne(`${API}/orders/tables`).flush([]);
@@ -1121,7 +1292,11 @@ describe('PosTerminalStore.checkoutAndSend — spec 125 (confirmación única de
 
     const req = http.expectOne(`${API}/orders/o1/checkout-and-send`);
     req.flush({
-      id: 's1', total: '4000', customer_name: 'Consumidor Final', items: [], payments: [],
+      id: 's1',
+      total: '4000',
+      customer_name: 'Consumidor Final',
+      items: [],
+      payments: [],
     } as unknown as Sale);
     await tick();
     http.expectOne(`${API}/orders/tables`).flush([]);
@@ -1158,7 +1333,15 @@ describe('PosTerminalStore.rejectOrder', () => {
         provideHttpClient(),
         provideHttpClientTesting(),
         provideTanStackQuery(new QueryClient()),
-        { provide: PromotionService, useValue: { loadActive: () => {}, activePromotions: () => [], ready: () => false, now: () => new Date() } },
+        {
+          provide: PromotionService,
+          useValue: {
+            loadActive: () => {},
+            activePromotions: () => [],
+            ready: () => false,
+            now: () => new Date(),
+          },
+        },
       ],
     });
     store = TestBed.inject(PosTerminalStore);
@@ -1199,7 +1382,7 @@ describe('PosTerminalStore.rejectOrder', () => {
     await promise;
   });
 
-  it('si el backend rechaza (pedido ya pagado), lo muestra con el mensaje del backend', async () => {
+  it('si el backend rechaza (pedido Pagado), lo muestra con el mensaje del backend', async () => {
     const promise = store.rejectOrder();
     confirm.respond(true);
     await Promise.resolve();
@@ -1214,7 +1397,9 @@ describe('PosTerminalStore.rejectOrder', () => {
     expect(
       toast
         .toasts()
-        .some((t) => t.kind === 'error' && t.text === 'El pedido ya fue pagado y no puede rechazarse'),
+        .some(
+          (t) => t.kind === 'error' && t.text === 'El pedido ya fue pagado y no puede rechazarse',
+        ),
     ).toBe(true);
   });
 });
@@ -1238,7 +1423,15 @@ describe('PosTerminalStore.reload — resincroniza la selección tras confirmar 
         provideHttpClient(),
         provideHttpClientTesting(),
         provideTanStackQuery(new QueryClient()),
-        { provide: PromotionService, useValue: { loadActive: () => {}, activePromotions: () => [], ready: () => false, now: () => new Date() } },
+        {
+          provide: PromotionService,
+          useValue: {
+            loadActive: () => {},
+            activePromotions: () => [],
+            ready: () => false,
+            now: () => new Date(),
+          },
+        },
         ...checkoutDataAlreadyLoadedProviders(),
       ],
     });
@@ -1268,7 +1461,9 @@ describe('PosTerminalStore.reload — resincroniza la selección tras confirmar 
     http.expectOne(`${API}/orders/tables`).flush([]);
     http
       .expectOne((r) => r.url === `${API}/orders`)
-      .flush([{ ...order('o1', 'entregada', ['entregado']), channel: 'QR_MENU', dining_table_id: 't1' }]);
+      .flush([
+        { ...order('o1', 'entregado', ['entregado']), channel: 'QR_MENU', dining_table_id: 't1' },
+      ]);
     await tick();
     await promise;
 
@@ -1304,7 +1499,7 @@ describe('PosTerminalStore.reload — resincroniza la selección tras confirmar 
 
 /**
  * Bugfix (gap de spec 035, A-52): `marcarListo()` llama a `reload()`, que
- * dispara `resyncSelectedOrder()` -- antes del fix, un pedido `'entregada'`
+ * dispara `resyncSelectedOrder()` -- antes del fix, un pedido `'entregado'`
  * dejaba de aparecer en `ordersOfTable()` justo al terminar de cocinar, así
  * que la selección se perdía en el mismo `reload()` que confirmaba el
  * "Marcar pedido listo". Ver spec 047.
@@ -1329,7 +1524,15 @@ describe('PosTerminalStore.deliverOrder — pedido entregado sigue seleccionado 
         provideHttpClient(),
         provideHttpClientTesting(),
         provideTanStackQuery(new QueryClient()),
-        { provide: PromotionService, useValue: { loadActive: () => {}, activePromotions: () => [], ready: () => false, now: () => new Date() } },
+        {
+          provide: PromotionService,
+          useValue: {
+            loadActive: () => {},
+            activePromotions: () => [],
+            ready: () => false,
+            now: () => new Date(),
+          },
+        },
         ...checkoutDataAlreadyLoadedProviders(),
       ],
     });
@@ -1345,22 +1548,30 @@ describe('PosTerminalStore.deliverOrder — pedido entregado sigue seleccionado 
     ]);
     store.selectTable('t1');
     // `selectTable()` de una mesa con un pedido `paid` precarga su venta real
-    // (bugfix "Ya pagado" en Cuenta de la mesa) — sin sale encontrada aquí,
+    // (bugfix "Pagado" en Cuenta de la mesa) — sin sale encontrada aquí,
     // que es justo lo que este test no necesita.
-    http.expectOne((r) => r.url === `${API}/sales`).flush({ items: [], total: 0, page: 1, size: 1, pages: 0 });
+    http
+      .expectOne((r) => r.url === `${API}/sales`)
+      .flush({ items: [], total: 0, page: 1, size: 1, pages: 0 });
     expect(store.selectedOrderId()).toBe('o1');
 
     const promise = store.deliverOrder();
 
     const deliverReq = http.expectOne(`${API}/orders/o1/deliver`);
     expect(deliverReq.request.method).toBe('POST');
-    deliverReq.flush({ ...order('o1', 'entregada', ['entregado'], true), channel: 'POS', dining_table_id: 't1' });
+    deliverReq.flush({
+      ...order('o1', 'entregado', ['entregado'], true),
+      channel: 'POS',
+      dining_table_id: 't1',
+    });
     await tick();
 
     http.expectOne(`${API}/orders/tables`).flush([]);
     http
       .expectOne((r) => r.url === `${API}/orders`)
-      .flush([{ ...order('o1', 'entregada', ['entregado'], true), channel: 'POS', dining_table_id: 't1' }]);
+      .flush([
+        { ...order('o1', 'entregado', ['entregado'], true), channel: 'POS', dining_table_id: 't1' },
+      ]);
     await tick();
 
     await promise;
@@ -1392,7 +1603,15 @@ describe('PosTerminalStore.ensureReadyToCharge', () => {
         provideHttpClient(),
         provideHttpClientTesting(),
         provideTanStackQuery(new QueryClient()),
-        { provide: PromotionService, useValue: { loadActive: () => {}, activePromotions: () => [], ready: () => false, now: () => new Date() } },
+        {
+          provide: PromotionService,
+          useValue: {
+            loadActive: () => {},
+            activePromotions: () => [],
+            ready: () => false,
+            now: () => new Date(),
+          },
+        },
       ],
     });
     store = TestBed.inject(PosTerminalStore);
@@ -1405,7 +1624,11 @@ describe('PosTerminalStore.ensureReadyToCharge', () => {
   it('con todos los ítems ya listos, resuelve true de inmediato sin preguntar ni pegar a la red', async () => {
     store.orders.set([{ ...order('o1', 'pendiente', ['entregado']), dining_table_id: 't1' }]);
     store.sessionBill.set({
-      table_session_id: 'ts1', dining_table_id: 't1', total: '4000', order_ids: ['o1'], split: [],
+      table_session_id: 'ts1',
+      dining_table_id: 't1',
+      total: '4000',
+      order_ids: ['o1'],
+      split: [],
     });
 
     await expect(store.ensureReadyToCharge()).resolves.toBe(true);
@@ -1414,7 +1637,11 @@ describe('PosTerminalStore.ensureReadyToCharge', () => {
   it('con ítems sin marcar, pregunta y —si el cajero confirma— los marca listos y recarga', async () => {
     store.orders.set([{ ...order('o1', 'pendiente', ['pendiente']), dining_table_id: 't1' }]);
     store.sessionBill.set({
-      table_session_id: 'ts1', dining_table_id: 't1', total: '4000', order_ids: ['o1'], split: [],
+      table_session_id: 'ts1',
+      dining_table_id: 't1',
+      total: '4000',
+      order_ids: ['o1'],
+      split: [],
     });
 
     const promise = store.ensureReadyToCharge();
@@ -1422,10 +1649,12 @@ describe('PosTerminalStore.ensureReadyToCharge', () => {
     await Promise.resolve();
 
     const deliverReq = http.expectOne(`${API}/orders/o1/deliver`);
-    deliverReq.flush({ ...order('o1', 'entregada', ['entregado']), dining_table_id: 't1' });
+    deliverReq.flush({ ...order('o1', 'entregado', ['entregado']), dining_table_id: 't1' });
     await new Promise((resolve) => setTimeout(resolve));
 
-    const reloadReq = http.expectOne((r) => r.url === `${API}/orders` && r.params.get('active_sessions_only') === 'true');
+    const reloadReq = http.expectOne(
+      (r) => r.url === `${API}/orders` && r.params.get('active_sessions_only') === 'true',
+    );
     reloadReq.flush([]);
 
     await expect(promise).resolves.toBe(true);
@@ -1434,7 +1663,11 @@ describe('PosTerminalStore.ensureReadyToCharge', () => {
   it('si el cajero cancela el aviso, resuelve false sin marcar nada', async () => {
     store.orders.set([{ ...order('o1', 'pendiente', ['pendiente']), dining_table_id: 't1' }]);
     store.sessionBill.set({
-      table_session_id: 'ts1', dining_table_id: 't1', total: '4000', order_ids: ['o1'], split: [],
+      table_session_id: 'ts1',
+      dining_table_id: 't1',
+      total: '4000',
+      order_ids: ['o1'],
+      split: [],
     });
 
     const promise = store.ensureReadyToCharge();
@@ -1460,7 +1693,11 @@ describe('PosTerminalStore.ensureReadyToCharge', () => {
     });
     store.orders.set([{ ...order('o1', 'pendiente', ['pendiente']), dining_table_id: 't1' }]);
     store.sessionBill.set({
-      table_session_id: 'ts1', dining_table_id: 't1', total: '4000', order_ids: ['o1'], split: [],
+      table_session_id: 'ts1',
+      dining_table_id: 't1',
+      total: '4000',
+      order_ids: ['o1'],
+      split: [],
     });
 
     await expect(store.ensureReadyToCharge()).resolves.toBe(true);
@@ -1476,7 +1713,11 @@ describe('PosTerminalStore.ensureReadyToCharge', () => {
   it('sin cocinaAccess, sigue preguntando y entregando antes de cobrar (no-regresión)', async () => {
     store.orders.set([{ ...order('o1', 'pendiente', ['pendiente']), dining_table_id: 't1' }]);
     store.sessionBill.set({
-      table_session_id: 'ts1', dining_table_id: 't1', total: '4000', order_ids: ['o1'], split: [],
+      table_session_id: 'ts1',
+      dining_table_id: 't1',
+      total: '4000',
+      order_ids: ['o1'],
+      split: [],
     });
 
     const promise = store.ensureReadyToCharge();
@@ -1484,10 +1725,12 @@ describe('PosTerminalStore.ensureReadyToCharge', () => {
     await Promise.resolve();
 
     const deliverReq = http.expectOne(`${API}/orders/o1/deliver`);
-    deliverReq.flush({ ...order('o1', 'entregada', ['entregado']), dining_table_id: 't1' });
+    deliverReq.flush({ ...order('o1', 'entregado', ['entregado']), dining_table_id: 't1' });
     await new Promise((resolve) => setTimeout(resolve));
 
-    const reloadReq = http.expectOne((r) => r.url === `${API}/orders` && r.params.get('active_sessions_only') === 'true');
+    const reloadReq = http.expectOne(
+      (r) => r.url === `${API}/orders` && r.params.get('active_sessions_only') === 'true',
+    );
     reloadReq.flush([]);
 
     await expect(promise).resolves.toBe(true);
@@ -1506,7 +1749,15 @@ describe('PosTerminalStore.orderTypeTab / setOrderTypeTab', () => {
         provideHttpClient(),
         provideHttpClientTesting(),
         provideTanStackQuery(new QueryClient()),
-        { provide: PromotionService, useValue: { loadActive: () => {}, activePromotions: () => [], ready: () => false, now: () => new Date() } },
+        {
+          provide: PromotionService,
+          useValue: {
+            loadActive: () => {},
+            activePromotions: () => [],
+            ready: () => false,
+            now: () => new Date(),
+          },
+        },
       ],
     });
     store = TestBed.inject(PosTerminalStore);
@@ -1614,7 +1865,15 @@ describe('PosTerminalStore.createManualOrderFromDraft', () => {
         provideHttpClient(),
         provideHttpClientTesting(),
         provideTanStackQuery(new QueryClient()),
-        { provide: PromotionService, useValue: { loadActive: () => {}, activePromotions: () => [], ready: () => false, now: () => new Date() } },
+        {
+          provide: PromotionService,
+          useValue: {
+            loadActive: () => {},
+            activePromotions: () => [],
+            ready: () => false,
+            now: () => new Date(),
+          },
+        },
       ],
     });
     store = TestBed.inject(PosTerminalStore);
@@ -1648,7 +1907,13 @@ describe('PosTerminalStore.createManualOrderFromDraft', () => {
     expect(req.request.body).toEqual(
       expect.objectContaining({ channel: 'POS', order_type: 'DINE_IN', dining_table_id: 't1' }),
     );
-    req.flush({ id: 'o1', channel: 'POS', order_type: 'DINE_IN', status: 'pendiente', created_at: '2026-08-29' });
+    req.flush({
+      id: 'o1',
+      channel: 'POS',
+      order_type: 'DINE_IN',
+      status: 'pendiente',
+      created_at: '2026-08-29',
+    });
 
     expect(await promise).toBe(true);
   });
@@ -1661,7 +1926,13 @@ describe('PosTerminalStore.createManualOrderFromDraft', () => {
     expect(req.request.body).toEqual(
       expect.objectContaining({ channel: 'POS', order_type: 'TAKEAWAY', dining_table_id: null }),
     );
-    req.flush({ id: 'o1', channel: 'POS', order_type: 'TAKEAWAY', status: 'pendiente', created_at: '2026-08-29' });
+    req.flush({
+      id: 'o1',
+      channel: 'POS',
+      order_type: 'TAKEAWAY',
+      status: 'pendiente',
+      created_at: '2026-08-29',
+    });
 
     expect(await promise).toBe(true);
   });
@@ -1694,7 +1965,13 @@ describe('PosTerminalStore.createManualOrderFromDraft', () => {
         delivery_fee: 6000,
       }),
     );
-    req.flush({ id: 'o1', channel: 'POS', order_type: 'DELIVERY', status: 'pendiente', created_at: '2026-08-29' });
+    req.flush({
+      id: 'o1',
+      channel: 'POS',
+      order_type: 'DELIVERY',
+      status: 'pendiente',
+      created_at: '2026-08-29',
+    });
 
     expect(await promise).toBe(true);
   });
@@ -1710,7 +1987,13 @@ describe('PosTerminalStore.createManualOrderFromDraft', () => {
     expect(req.request.body).toEqual(
       expect.objectContaining({ delivery_phone: null, delivery_fee: 0 }),
     );
-    req.flush({ id: 'o1', channel: 'POS', order_type: 'DELIVERY', status: 'pendiente', created_at: '2026-08-29' });
+    req.flush({
+      id: 'o1',
+      channel: 'POS',
+      order_type: 'DELIVERY',
+      status: 'pendiente',
+      created_at: '2026-08-29',
+    });
 
     expect(await promise).toBe(true);
   });
@@ -1722,7 +2005,13 @@ describe('PosTerminalStore.createManualOrderFromDraft', () => {
     const promise = store.createManualOrderFromDraft();
 
     const req = http.expectOne(`${API}/orders`);
-    req.flush({ id: 'o-nuevo-123', channel: 'POS', order_type: 'TAKEAWAY', status: 'pendiente', created_at: '2026-08-29' });
+    req.flush({
+      id: 'o-nuevo-123',
+      channel: 'POS',
+      order_type: 'TAKEAWAY',
+      status: 'pendiente',
+      created_at: '2026-08-29',
+    });
 
     expect(await promise).toBe(true);
     expect(store.selectedOrderId()).toBe('o-nuevo-123');
@@ -1739,8 +2028,16 @@ describe('PosTerminalStore.createManualOrderFromDraft', () => {
 
     const segundaPromise = store.createManualOrderFromDraft();
     const segunda = http.expectOne(`${API}/orders`);
-    expect(segunda.request.body).toEqual(expect.objectContaining({ client_request_id: idEnviado1 }));
-    segunda.flush({ id: 'o1', channel: 'POS', order_type: 'TAKEAWAY', status: 'pendiente', created_at: '2026-08-29' });
+    expect(segunda.request.body).toEqual(
+      expect.objectContaining({ client_request_id: idEnviado1 }),
+    );
+    segunda.flush({
+      id: 'o1',
+      channel: 'POS',
+      order_type: 'TAKEAWAY',
+      status: 'pendiente',
+      created_at: '2026-08-29',
+    });
     expect(await segundaPromise).toBe(true);
 
     store.addDraftFromSelection({
@@ -1755,7 +2052,13 @@ describe('PosTerminalStore.createManualOrderFromDraft', () => {
     const idEnviado3 = (tercerReq.request.body as { client_request_id: string }).client_request_id;
     expect(idEnviado3).toBeTruthy();
     expect(idEnviado3).not.toBe(idEnviado1);
-    tercerReq.flush({ id: 'o2', channel: 'POS', order_type: 'TAKEAWAY', status: 'pendiente', created_at: '2026-08-29' });
+    tercerReq.flush({
+      id: 'o2',
+      channel: 'POS',
+      order_type: 'TAKEAWAY',
+      status: 'pendiente',
+      created_at: '2026-08-29',
+    });
     expect(await tercera).toBe(true);
   });
 
@@ -1780,7 +2083,13 @@ describe('PosTerminalStore.createManualOrderFromDraft', () => {
     const segunda = store.createManualOrderFromDraft();
     expect(await segunda).toBe(false);
 
-    http.expectOne(`${API}/orders`).flush({ id: 'o1', channel: 'POS', order_type: 'TAKEAWAY', status: 'pendiente', created_at: '2026-08-29' });
+    http.expectOne(`${API}/orders`).flush({
+      id: 'o1',
+      channel: 'POS',
+      order_type: 'TAKEAWAY',
+      status: 'pendiente',
+      created_at: '2026-08-29',
+    });
     expect(await primera).toBe(true);
   });
 });
@@ -1797,7 +2106,15 @@ describe('PosTerminalStore — openConfigForEdit / editingSelection / addDraftFr
         provideHttpClient(),
         provideHttpClientTesting(),
         provideTanStackQuery(new QueryClient()),
-        { provide: PromotionService, useValue: { loadActive: () => {}, activePromotions: () => [], ready: () => false, now: () => new Date() } },
+        {
+          provide: PromotionService,
+          useValue: {
+            loadActive: () => {},
+            activePromotions: () => [],
+            ready: () => false,
+            now: () => new Date(),
+          },
+        },
       ],
     });
     store = TestBed.inject(PosTerminalStore);
@@ -1897,7 +2214,15 @@ describe('PosTerminalStore.createManualOrderFromDraft — carrito mixto, agnóst
         provideHttpClient(),
         provideHttpClientTesting(),
         provideTanStackQuery(new QueryClient()),
-        { provide: PromotionService, useValue: { loadActive: () => {}, activePromotions: () => [], ready: () => false, now: () => new Date() } },
+        {
+          provide: PromotionService,
+          useValue: {
+            loadActive: () => {},
+            activePromotions: () => [],
+            ready: () => false,
+            now: () => new Date(),
+          },
+        },
       ],
     });
     store = TestBed.inject(PosTerminalStore);
@@ -1908,12 +2233,17 @@ describe('PosTerminalStore.createManualOrderFromDraft — carrito mixto, agnóst
     store.addDraftFromSelection({
       product: { id: 'p1', name: 'Malteada Promo' } as never,
       variant: { id: 'v1', price: 17000, option_groups: [] } as never,
-      options: [], quantity: 2, notes: null, stepQuantity: 2,
+      options: [],
+      quantity: 2,
+      notes: null,
+      stepQuantity: 2,
     });
     store.addDraftFromSelection({
       product: { id: 'p2', name: 'Jugo Normal' } as never,
       variant: { id: 'v2', price: 5000, option_groups: [] } as never,
-      options: [], quantity: 1, notes: null,
+      options: [],
+      quantity: 1,
+      notes: null,
     });
   });
 
@@ -1923,26 +2253,35 @@ describe('PosTerminalStore.createManualOrderFromDraft — carrito mixto, agnóst
     ['mesas' as const, 'DINE_IN'],
     ['para-llevar' as const, 'TAKEAWAY'],
     ['domicilios' as const, 'DELIVERY'],
-  ])('%s: envía ambas líneas (promoción cantidad 2 + normal cantidad 1) al backend, que es quien resuelve el total con descuento', async (tab, orderType) => {
-    if (tab === 'mesas') store.selectedTableId.set('t1');
-    if (tab === 'domicilios') {
-      store.customerName.set('Ana Torres');
-      store.deliveryAddress.set('Cra 45 #12-30');
-      store.deliveryFee.set(6000);
-    }
-    store.setOrderTypeTab(tab);
+  ])(
+    '%s: envía ambas líneas (promoción cantidad 2 + normal cantidad 1) al backend, que es quien resuelve el total con descuento',
+    async (tab, orderType) => {
+      if (tab === 'mesas') store.selectedTableId.set('t1');
+      if (tab === 'domicilios') {
+        store.customerName.set('Ana Torres');
+        store.deliveryAddress.set('Cra 45 #12-30');
+        store.deliveryFee.set(6000);
+      }
+      store.setOrderTypeTab(tab);
 
-    const promise = store.createManualOrderFromDraft();
-    const req = http.expectOne(`${API}/orders`);
-    expect(req.request.body.order_type).toBe(orderType);
-    expect(req.request.body.items).toEqual([
-      expect.objectContaining({ product_variant_id: 'v1', quantity: 2 }),
-      expect.objectContaining({ product_variant_id: 'v2', quantity: 1 }),
-    ]);
-    req.flush({ id: 'o1', channel: 'POS', order_type: orderType, status: 'pendiente', created_at: '2026-10-12' });
+      const promise = store.createManualOrderFromDraft();
+      const req = http.expectOne(`${API}/orders`);
+      expect(req.request.body.order_type).toBe(orderType);
+      expect(req.request.body.items).toEqual([
+        expect.objectContaining({ product_variant_id: 'v1', quantity: 2 }),
+        expect.objectContaining({ product_variant_id: 'v2', quantity: 1 }),
+      ]);
+      req.flush({
+        id: 'o1',
+        channel: 'POS',
+        order_type: orderType,
+        status: 'pendiente',
+        created_at: '2026-10-12',
+      });
 
-    expect(await promise).toBe(true);
-  });
+      expect(await promise).toBe(true);
+    },
+  );
 });
 
 describe('PosTerminalStore — openConfig(fromPromotions) (spec 115); incDraft/decDraft siempre de 1 en 1 (A-126)', () => {
@@ -1956,7 +2295,15 @@ describe('PosTerminalStore — openConfig(fromPromotions) (spec 115); incDraft/d
         provideHttpClient(),
         provideHttpClientTesting(),
         provideTanStackQuery(new QueryClient()),
-        { provide: PromotionService, useValue: { loadActive: () => {}, activePromotions: () => [], ready: () => false, now: () => new Date() } },
+        {
+          provide: PromotionService,
+          useValue: {
+            loadActive: () => {},
+            activePromotions: () => [],
+            ready: () => false,
+            now: () => new Date(),
+          },
+        },
       ],
     });
     store = TestBed.inject(PosTerminalStore);
@@ -1981,16 +2328,24 @@ describe('PosTerminalStore — openConfig(fromPromotions) (spec 115); incDraft/d
   it('T021: addDraftFromSelection() resetea configuringProductFromPromotions a false', () => {
     store.openConfig(producto, true);
     store.addDraftFromSelection({
-      product: producto, variant: { id: 'v1', price: 17000, option_groups: [] } as never,
-      options: [], quantity: 2, notes: null, stepQuantity: 2,
+      product: producto,
+      variant: { id: 'v1', price: 17000, option_groups: [] } as never,
+      options: [],
+      quantity: 2,
+      notes: null,
+      stepQuantity: 2,
     });
     expect(store.configuringProductFromPromotions()).toBe(false);
   });
 
   it('A-126: addDraftFromSelection con stepQuantity NO queda guardado en la línea — ya no existe ningún campo "step"', () => {
     store.addDraftFromSelection({
-      product: producto, variant: { id: 'v1', price: 17000, option_groups: [] } as never,
-      options: [], quantity: 2, notes: null, stepQuantity: 2,
+      product: producto,
+      variant: { id: 'v1', price: 17000, option_groups: [] } as never,
+      options: [],
+      quantity: 2,
+      notes: null,
+      stepQuantity: 2,
     });
 
     const linea = store.draftLines()[0];
@@ -2000,8 +2355,12 @@ describe('PosTerminalStore — openConfig(fromPromotions) (spec 115); incDraft/d
 
   it('A-126: incDraft/decDraft SIEMPRE avanzan de 1 en 1, incluso en una línea agregada desde "Promociones" con cantidad mínima > 1', () => {
     store.addDraftFromSelection({
-      product: producto, variant: { id: 'v1', price: 17000, option_groups: [] } as never,
-      options: [], quantity: 2, notes: null, stepQuantity: 2,
+      product: producto,
+      variant: { id: 'v1', price: 17000, option_groups: [] } as never,
+      options: [],
+      quantity: 2,
+      notes: null,
+      stepQuantity: 2,
     });
     const key = store.draftLines()[0].key;
 
@@ -2020,7 +2379,9 @@ describe('PosTerminalStore — openConfig(fromPromotions) (spec 115); incDraft/d
     store.addDraftFromSelection({
       product: { id: 'p2', name: 'Jugo' } as never,
       variant: { id: 'v2', price: 5000, option_groups: [] } as never,
-      options: [], quantity: 1, notes: null,
+      options: [],
+      quantity: 1,
+      notes: null,
     });
     const key = store.draftLines()[0].key;
 
@@ -2045,7 +2406,15 @@ describe('PosTerminalStore.cartView — promo por línea', () => {
         provideHttpClient(),
         provideHttpClientTesting(),
         provideTanStackQuery(new QueryClient()),
-        { provide: PromotionService, useValue: { loadActive: () => {}, activePromotions: () => [], ready: () => false, now: () => new Date() } },
+        {
+          provide: PromotionService,
+          useValue: {
+            loadActive: () => {},
+            activePromotions: () => [],
+            ready: () => false,
+            now: () => new Date(),
+          },
+        },
       ],
     });
     store = TestBed.inject(PosTerminalStore);
@@ -2119,7 +2488,11 @@ describe('PosTerminalStore.cartView — promo por línea', () => {
         id: 'v1',
         price: 8000,
         promotion: {
-          min_qty: 2, short_condition: '2 x $15.000', type: 'package_price', value: 15000, unit_equivalent: 7500,
+          min_qty: 2,
+          short_condition: '2 x $15.000',
+          type: 'package_price',
+          value: 15000,
+          unit_equivalent: 7500,
         },
       } as never,
       options: [],
@@ -2142,7 +2515,11 @@ describe('PosTerminalStore.cartView — promo por línea', () => {
         id: 'v1',
         price: 8000,
         promotion: {
-          min_qty: 2, short_condition: '2 x -10%', type: 'percent', value: 10, unit_equivalent: 7200,
+          min_qty: 2,
+          short_condition: '2 x -10%',
+          type: 'percent',
+          value: 10,
+          unit_equivalent: 7200,
         },
       } as never,
       options: [],
@@ -2172,7 +2549,15 @@ describe('PosTerminalStore — no mezclar paquete con suelto en la misma línea 
         provideHttpClient(),
         provideHttpClientTesting(),
         provideTanStackQuery(new QueryClient()),
-        { provide: PromotionService, useValue: { loadActive: () => {}, activePromotions: () => [], ready: () => false, now: () => new Date() } },
+        {
+          provide: PromotionService,
+          useValue: {
+            loadActive: () => {},
+            activePromotions: () => [],
+            ready: () => false,
+            now: () => new Date(),
+          },
+        },
       ],
     });
     store = TestBed.inject(PosTerminalStore);
@@ -2180,12 +2565,26 @@ describe('PosTerminalStore — no mezclar paquete con suelto en la misma línea 
 
   const producto = { id: 'p1', name: 'Ojo de Diablo' } as never;
   const variantePromo = {
-    id: 'v1', price: 8000, option_groups: [],
-    promotion: { min_qty: 2, short_condition: '2 x $15.000', type: 'package_price', value: 15000, unit_equivalent: 7500 },
+    id: 'v1',
+    price: 8000,
+    option_groups: [],
+    promotion: {
+      min_qty: 2,
+      short_condition: '2 x $15.000',
+      type: 'package_price',
+      value: 15000,
+      unit_equivalent: 7500,
+    },
   } as never;
 
   it('incDraft sobre una línea YA completa (qty 2) crea una línea hermana nueva (qty 1), sin tocar la original', () => {
-    store.addDraftFromSelection({ product: producto, variant: variantePromo, options: [], quantity: 2, notes: null });
+    store.addDraftFromSelection({
+      product: producto,
+      variant: variantePromo,
+      options: [],
+      quantity: 2,
+      notes: null,
+    });
     const key = store.draftLines()[0].key;
 
     store.incDraft(key);
@@ -2199,7 +2598,13 @@ describe('PosTerminalStore — no mezclar paquete con suelto en la misma línea 
   });
 
   it('incDraft sobre una línea incompleta (qty 1) sigue siendo una sola línea (pasa a qty 2, ahora completa)', () => {
-    store.addDraftFromSelection({ product: producto, variant: variantePromo, options: [], quantity: 1, notes: null });
+    store.addDraftFromSelection({
+      product: producto,
+      variant: variantePromo,
+      options: [],
+      quantity: 1,
+      notes: null,
+    });
     const key = store.draftLines()[0].key;
 
     store.incDraft(key);
@@ -2209,8 +2614,20 @@ describe('PosTerminalStore — no mezclar paquete con suelto en la misma línea 
   });
 
   it('addDraftFromSelection dos veces sobre una línea ya completa crea una línea hermana, no fusiona', () => {
-    store.addDraftFromSelection({ product: producto, variant: variantePromo, options: [], quantity: 2, notes: null });
-    store.addDraftFromSelection({ product: producto, variant: variantePromo, options: [], quantity: 1, notes: null });
+    store.addDraftFromSelection({
+      product: producto,
+      variant: variantePromo,
+      options: [],
+      quantity: 2,
+      notes: null,
+    });
+    store.addDraftFromSelection({
+      product: producto,
+      variant: variantePromo,
+      options: [],
+      quantity: 1,
+      notes: null,
+    });
 
     const lines = store.draftLines();
     expect(lines.length).toBe(2);
@@ -2220,8 +2637,20 @@ describe('PosTerminalStore — no mezclar paquete con suelto en la misma línea 
   });
 
   it('addDraftFromSelection dos veces sobre una línea incompleta sigue fusionando en una sola línea (caso límite aceptado)', () => {
-    store.addDraftFromSelection({ product: producto, variant: variantePromo, options: [], quantity: 1, notes: null });
-    store.addDraftFromSelection({ product: producto, variant: variantePromo, options: [], quantity: 1, notes: null });
+    store.addDraftFromSelection({
+      product: producto,
+      variant: variantePromo,
+      options: [],
+      quantity: 1,
+      notes: null,
+    });
+    store.addDraftFromSelection({
+      product: producto,
+      variant: variantePromo,
+      options: [],
+      quantity: 1,
+      notes: null,
+    });
 
     const lines = store.draftLines();
     expect(lines.length).toBe(1);
@@ -2230,8 +2659,20 @@ describe('PosTerminalStore — no mezclar paquete con suelto en la misma línea 
 
   it('sin promoción (o min_qty<=1), addDraftFromSelection/incDraft siguen fusionando como siempre (no regresión)', () => {
     const sinPromo = { id: 'v2', price: 5000, option_groups: [] } as never;
-    store.addDraftFromSelection({ product: { id: 'p2', name: 'Jugo' } as never, variant: sinPromo, options: [], quantity: 1, notes: null });
-    store.addDraftFromSelection({ product: { id: 'p2', name: 'Jugo' } as never, variant: sinPromo, options: [], quantity: 1, notes: null });
+    store.addDraftFromSelection({
+      product: { id: 'p2', name: 'Jugo' } as never,
+      variant: sinPromo,
+      options: [],
+      quantity: 1,
+      notes: null,
+    });
+    store.addDraftFromSelection({
+      product: { id: 'p2', name: 'Jugo' } as never,
+      variant: sinPromo,
+      options: [],
+      quantity: 1,
+      notes: null,
+    });
     const key = store.draftLines()[0].key;
     store.incDraft(key);
 
@@ -2240,22 +2681,63 @@ describe('PosTerminalStore — no mezclar paquete con suelto en la misma línea 
   });
 
   it('la línea hermana se inserta inmediatamente después de su línea original, no al final del carrito', () => {
-    store.addDraftFromSelection({ product: { id: 'pA', name: 'Producto A' } as never, variant: { id: 'vA', price: 1000, option_groups: [] } as never, options: [], quantity: 1, notes: null });
-    store.addDraftFromSelection({ product: producto, variant: variantePromo, options: [], quantity: 2, notes: null });
-    store.addDraftFromSelection({ product: { id: 'pB', name: 'Producto B' } as never, variant: { id: 'vB', price: 1000, option_groups: [] } as never, options: [], quantity: 1, notes: null });
-    const keyMalteada = store.draftLines().find((l) => l.kind === 'product' && l.product.name === 'Ojo de Diablo')!.key;
+    store.addDraftFromSelection({
+      product: { id: 'pA', name: 'Producto A' } as never,
+      variant: { id: 'vA', price: 1000, option_groups: [] } as never,
+      options: [],
+      quantity: 1,
+      notes: null,
+    });
+    store.addDraftFromSelection({
+      product: producto,
+      variant: variantePromo,
+      options: [],
+      quantity: 2,
+      notes: null,
+    });
+    store.addDraftFromSelection({
+      product: { id: 'pB', name: 'Producto B' } as never,
+      variant: { id: 'vB', price: 1000, option_groups: [] } as never,
+      options: [],
+      quantity: 1,
+      notes: null,
+    });
+    const keyMalteada = store
+      .draftLines()
+      .find((l) => l.kind === 'product' && l.product.name === 'Ojo de Diablo')!.key;
 
     store.incDraft(keyMalteada);
 
     expect(store.draftLines().map((l) => (l.kind === 'product' ? l.product.name : ''))).toEqual([
-      'Producto A', 'Ojo de Diablo', 'Ojo de Diablo', 'Producto B',
+      'Producto A',
+      'Ojo de Diablo',
+      'Ojo de Diablo',
+      'Producto B',
     ]);
   });
 
   it('tres adiciones completas seguidas generan key, key#2, key#3 sin colisionar', () => {
-    store.addDraftFromSelection({ product: producto, variant: variantePromo, options: [], quantity: 2, notes: null });
-    store.addDraftFromSelection({ product: producto, variant: variantePromo, options: [], quantity: 2, notes: null });
-    store.addDraftFromSelection({ product: producto, variant: variantePromo, options: [], quantity: 2, notes: null });
+    store.addDraftFromSelection({
+      product: producto,
+      variant: variantePromo,
+      options: [],
+      quantity: 2,
+      notes: null,
+    });
+    store.addDraftFromSelection({
+      product: producto,
+      variant: variantePromo,
+      options: [],
+      quantity: 2,
+      notes: null,
+    });
+    store.addDraftFromSelection({
+      product: producto,
+      variant: variantePromo,
+      options: [],
+      quantity: 2,
+      notes: null,
+    });
 
     const keys = store.draftLines().map((l) => l.key);
     expect(new Set(keys).size).toBe(3);
@@ -2264,8 +2746,20 @@ describe('PosTerminalStore — no mezclar paquete con suelto en la misma línea 
   });
 
   it('decDraft sobre una línea hermana específica resta 1 de ESA línea sin tocar la otra (A-126, sin cambio)', () => {
-    store.addDraftFromSelection({ product: producto, variant: variantePromo, options: [], quantity: 2, notes: null });
-    store.addDraftFromSelection({ product: producto, variant: variantePromo, options: [], quantity: 1, notes: null });
+    store.addDraftFromSelection({
+      product: producto,
+      variant: variantePromo,
+      options: [],
+      quantity: 2,
+      notes: null,
+    });
+    store.addDraftFromSelection({
+      product: producto,
+      variant: variantePromo,
+      options: [],
+      quantity: 1,
+      notes: null,
+    });
     const [primera, segunda] = store.draftLines();
 
     store.decDraft(primera.key);
@@ -2283,23 +2777,59 @@ describe('PosTerminalStore — no mezclar paquete con suelto en la misma línea 
         provideHttpClient(),
         provideHttpClientTesting(),
         provideTanStackQuery(new QueryClient()),
-        { provide: PromotionService, useValue: { loadActive: () => {}, activePromotions: () => [], ready: () => false, now: () => new Date() } },
+        {
+          provide: PromotionService,
+          useValue: {
+            loadActive: () => {},
+            activePromotions: () => [],
+            ready: () => false,
+            now: () => new Date(),
+          },
+        },
       ],
     });
     store = TestBed.inject(PosTerminalStore);
     const http = TestBed.inject(HttpTestingController);
     store.selectedOrderId.set('o1');
     vi.spyOn(store, 'reload').mockResolvedValue(undefined);
-    store.addDraftFromSelection({ product: producto, variant: variantePromo, options: [], quantity: 2, notes: null });
-    store.addDraftFromSelection({ product: producto, variant: variantePromo, options: [], quantity: 1, notes: null });
+    store.addDraftFromSelection({
+      product: producto,
+      variant: variantePromo,
+      options: [],
+      quantity: 2,
+      notes: null,
+    });
+    store.addDraftFromSelection({
+      product: producto,
+      variant: variantePromo,
+      options: [],
+      quantity: 1,
+      notes: null,
+    });
 
     const promise = store.saveOrder();
     const req1 = http.expectOne(`${API}/orders/o1/items`);
-    expect(req1.request.body).toEqual(expect.objectContaining({ product_variant_id: 'v1', quantity: 2 }));
-    req1.flush({ id: 'o1', channel: 'POS', order_type: 'DINE_IN', status: 'pendiente', created_at: '2026-10-12' });
+    expect(req1.request.body).toEqual(
+      expect.objectContaining({ product_variant_id: 'v1', quantity: 2 }),
+    );
+    req1.flush({
+      id: 'o1',
+      channel: 'POS',
+      order_type: 'DINE_IN',
+      status: 'pendiente',
+      created_at: '2026-10-12',
+    });
     const req2 = http.expectOne(`${API}/orders/o1/items`);
-    expect(req2.request.body).toEqual(expect.objectContaining({ product_variant_id: 'v1', quantity: 1 }));
-    req2.flush({ id: 'o1', channel: 'POS', order_type: 'DINE_IN', status: 'pendiente', created_at: '2026-10-12' });
+    expect(req2.request.body).toEqual(
+      expect.objectContaining({ product_variant_id: 'v1', quantity: 1 }),
+    );
+    req2.flush({
+      id: 'o1',
+      channel: 'POS',
+      order_type: 'DINE_IN',
+      status: 'pendiente',
+      created_at: '2026-10-12',
+    });
 
     expect(await promise).toBe(true);
     http.verify();
@@ -2318,7 +2848,15 @@ describe('PosTerminalStore.cartView — nombre con presentación de líneas de b
         provideHttpClient(),
         provideHttpClientTesting(),
         provideTanStackQuery(new QueryClient()),
-        { provide: PromotionService, useValue: { loadActive: () => {}, activePromotions: () => [], ready: () => false, now: () => new Date() } },
+        {
+          provide: PromotionService,
+          useValue: {
+            loadActive: () => {},
+            activePromotions: () => [],
+            ready: () => false,
+            now: () => new Date(),
+          },
+        },
       ],
     });
     store = TestBed.inject(PosTerminalStore);
@@ -2344,7 +2882,11 @@ describe('PosTerminalStore.cartView — nombre con presentación de líneas de b
 
   it('con una sola presentación configurada, el nombre NO antepone ningún texto de presentación (FR-003)', () => {
     store.addDraftFromSelection({
-      product: { id: 'p2', name: 'Cono Sencillo', variants: [{ id: 'v-unica', name: 'Único', price: 3000 }] } as never,
+      product: {
+        id: 'p2',
+        name: 'Cono Sencillo',
+        variants: [{ id: 'v-unica', name: 'Único', price: 3000 }],
+      } as never,
       variant: { id: 'v-unica', name: 'Único', price: 3000 } as never,
       options: [],
       quantity: 1,
@@ -2409,7 +2951,15 @@ describe('PosTerminalStore — addonsTotal de un grupo "cantidad" nunca se multi
         provideHttpClient(),
         provideHttpClientTesting(),
         provideTanStackQuery(new QueryClient()),
-        { provide: PromotionService, useValue: { loadActive: () => {}, activePromotions: () => [], ready: () => false, now: () => new Date() } },
+        {
+          provide: PromotionService,
+          useValue: {
+            loadActive: () => {},
+            activePromotions: () => [],
+            ready: () => false,
+            now: () => new Date(),
+          },
+        },
       ],
     });
     store = TestBed.inject(PosTerminalStore);
@@ -2421,7 +2971,9 @@ describe('PosTerminalStore — addonsTotal de un grupo "cantidad" nunca se multi
     store.addDraftFromSelection({
       product: { id: 'p1', name: 'Ojo de Diablo' } as never,
       variant: { id: 'v1', price: 18000 } as never,
-      options: [{ option: gomitas, quantity: 1, groupName: 'Adicionales', selectionMode: 'cantidad' }],
+      options: [
+        { option: gomitas, quantity: 1, groupName: 'Adicionales', selectionMode: 'cantidad' },
+      ],
       quantity: 2,
       notes: null,
     });
@@ -2460,7 +3012,15 @@ describe('PosTerminalStore — FR-014: fusionar una línea con adición "cantida
         provideHttpClient(),
         provideHttpClientTesting(),
         provideTanStackQuery(new QueryClient()),
-        { provide: PromotionService, useValue: { loadActive: () => {}, activePromotions: () => [], ready: () => false, now: () => new Date() } },
+        {
+          provide: PromotionService,
+          useValue: {
+            loadActive: () => {},
+            activePromotions: () => [],
+            ready: () => false,
+            now: () => new Date(),
+          },
+        },
       ],
     });
     store = TestBed.inject(PosTerminalStore);
@@ -2470,7 +3030,14 @@ describe('PosTerminalStore — FR-014: fusionar una línea con adición "cantida
   const selection = {
     product: { id: 'p1', name: 'Ojo de Diablo' } as never,
     variant: { id: 'v1', price: 18000 } as never,
-    options: [{ option: gomitas, quantity: 1, groupName: 'Adicionales', selectionMode: 'cantidad' as const }],
+    options: [
+      {
+        option: gomitas,
+        quantity: 1,
+        groupName: 'Adicionales',
+        selectionMode: 'cantidad' as const,
+      },
+    ],
     quantity: 1,
     notes: null,
   };
@@ -2522,7 +3089,15 @@ describe('PosTerminalStore.decDraft — ajuste automático D4 de adiciones "cant
         provideHttpClient(),
         provideHttpClientTesting(),
         provideTanStackQuery(new QueryClient()),
-        { provide: PromotionService, useValue: { loadActive: () => {}, activePromotions: () => [], ready: () => false, now: () => new Date() } },
+        {
+          provide: PromotionService,
+          useValue: {
+            loadActive: () => {},
+            activePromotions: () => [],
+            ready: () => false,
+            now: () => new Date(),
+          },
+        },
       ],
     });
     store = TestBed.inject(PosTerminalStore);
@@ -2531,14 +3106,22 @@ describe('PosTerminalStore.decDraft — ajuste automático D4 de adiciones "cant
   it('al reducir la cantidad de producto, una adición que excede su nuevo tope individual se reduce automáticamente', () => {
     const gomitas = { id: 'gom', name: 'Gomitas', extra_price: 1000, available: true };
     const group = {
-      id: 'ad', name: 'Adicionales', min_select: 0, max_select: 1, consume: false,
-      selection_mode: 'cantidad' as const, max_quantity_per_option: 1, max_total_quantity: null,
+      id: 'ad',
+      name: 'Adicionales',
+      min_select: 0,
+      max_select: 1,
+      consume: false,
+      selection_mode: 'cantidad' as const,
+      max_quantity_per_option: 1,
+      max_total_quantity: null,
       options: [gomitas],
     };
     store.addDraftFromSelection({
       product: { id: 'p1', name: 'Ojo de Diablo' } as never,
       variant: { id: 'v1', price: 18000, option_groups: [group] } as never,
-      options: [{ option: gomitas, quantity: 2, groupName: 'Adicionales', selectionMode: 'cantidad' }],
+      options: [
+        { option: gomitas, quantity: 2, groupName: 'Adicionales', selectionMode: 'cantidad' },
+      ],
       quantity: 2, // tope vigente al crear: 1×2=2
       notes: null,
     });
@@ -2559,8 +3142,14 @@ describe('PosTerminalStore.decDraft — ajuste automático D4 de adiciones "cant
     const gomitas = { id: 'gom', name: 'Gomitas', extra_price: 1000, available: true };
     const chocolate = { id: 'cho', name: 'Chocolate', extra_price: 1500, available: true };
     const group = {
-      id: 'ad', name: 'Adicionales', min_select: 0, max_select: 2, consume: false,
-      selection_mode: 'cantidad' as const, max_quantity_per_option: null, max_total_quantity: 2,
+      id: 'ad',
+      name: 'Adicionales',
+      min_select: 0,
+      max_select: 2,
+      consume: false,
+      selection_mode: 'cantidad' as const,
+      max_quantity_per_option: null,
+      max_total_quantity: 2,
       options: [gomitas, chocolate],
     };
     store.addDraftFromSelection({
@@ -2588,14 +3177,22 @@ describe('PosTerminalStore.decDraft — ajuste automático D4 de adiciones "cant
   it('el cajero sube de nuevo la cantidad y la adición reducida NO revive sola', () => {
     const gomitas = { id: 'gom', name: 'Gomitas', extra_price: 1000, available: true };
     const group = {
-      id: 'ad', name: 'Adicionales', min_select: 0, max_select: 1, consume: false,
-      selection_mode: 'cantidad' as const, max_quantity_per_option: 1, max_total_quantity: null,
+      id: 'ad',
+      name: 'Adicionales',
+      min_select: 0,
+      max_select: 1,
+      consume: false,
+      selection_mode: 'cantidad' as const,
+      max_quantity_per_option: 1,
+      max_total_quantity: null,
       options: [gomitas],
     };
     store.addDraftFromSelection({
       product: { id: 'p1', name: 'Ojo de Diablo' } as never,
       variant: { id: 'v1', price: 18000, option_groups: [group] } as never,
-      options: [{ option: gomitas, quantity: 2, groupName: 'Adicionales', selectionMode: 'cantidad' }],
+      options: [
+        { option: gomitas, quantity: 2, groupName: 'Adicionales', selectionMode: 'cantidad' },
+      ],
       quantity: 2,
       notes: null,
     });
@@ -2623,7 +3220,15 @@ describe('PosTerminalStore.totals — deliveryFee (spec 056, FR-009/FR-012)', ()
         provideHttpClient(),
         provideHttpClientTesting(),
         provideTanStackQuery(new QueryClient()),
-        { provide: PromotionService, useValue: { loadActive: () => {}, activePromotions: () => [], ready: () => false, now: () => new Date() } },
+        {
+          provide: PromotionService,
+          useValue: {
+            loadActive: () => {},
+            activePromotions: () => [],
+            ready: () => false,
+            now: () => new Date(),
+          },
+        },
       ],
     });
     store = TestBed.inject(PosTerminalStore);
@@ -2646,9 +3251,7 @@ describe('PosTerminalStore.totals — deliveryFee (spec 056, FR-009/FR-012)', ()
 
   it('con "domicilios" y ningún valor escrito (null), no suma nada', () => {
     store.setOrderTypeTab('domicilios');
-    expect(store.totals()).toEqual(
-      expect.objectContaining({ deliveryFee: 0, total: 5000 }),
-    );
+    expect(store.totals()).toEqual(expect.objectContaining({ deliveryFee: 0, total: 5000 }));
   });
 
   it('con "mesas" o "para-llevar", ignora deliveryFee aunque tenga un valor residual (FR-012, no afecta otros tipos de orden)', () => {
@@ -2685,7 +3288,15 @@ describe('PosTerminalStore.catalogSearchText / setCatalogSearchText / catalogPro
         provideHttpClient(),
         provideHttpClientTesting(),
         provideTanStackQuery(new QueryClient()),
-        { provide: PromotionService, useValue: { loadActive: () => {}, activePromotions: () => [], ready: () => false, now: () => new Date() } },
+        {
+          provide: PromotionService,
+          useValue: {
+            loadActive: () => {},
+            activePromotions: () => [],
+            ready: () => false,
+            now: () => new Date(),
+          },
+        },
       ],
     });
     store = TestBed.inject(PosTerminalStore);
@@ -2774,7 +3385,15 @@ describe('PosTerminalStore.catalogProductsPromotionsFiltered (spec 115, FR-002)'
         provideHttpClient(),
         provideHttpClientTesting(),
         provideTanStackQuery(new QueryClient()),
-        { provide: PromotionService, useValue: { loadActive: () => {}, activePromotions: () => [], ready: () => false, now: () => new Date() } },
+        {
+          provide: PromotionService,
+          useValue: {
+            loadActive: () => {},
+            activePromotions: () => [],
+            ready: () => false,
+            now: () => new Date(),
+          },
+        },
       ],
     });
     store = TestBed.inject(PosTerminalStore);
@@ -2783,7 +3402,11 @@ describe('PosTerminalStore.catalogProductsPromotionsFiltered (spec 115, FR-002)'
 
   it('solo incluye productos con al menos una variante en promoción, sin importar su categoría', () => {
     menuService.categories.set([
-      { id: 'c1', name: 'Bebidas', products: [product('p1', 'Malteada', true), product('p2', 'Jugo')] },
+      {
+        id: 'c1',
+        name: 'Bebidas',
+        products: [product('p1', 'Malteada', true), product('p2', 'Jugo')],
+      },
       { id: 'c2', name: 'Postres', products: [product('p3', 'Torta', true)] },
     ]);
 
@@ -2800,7 +3423,11 @@ describe('PosTerminalStore.catalogProductsPromotionsFiltered (spec 115, FR-002)'
 
   it('respeta el filtro de catalogSearchText igual que catalogProductsAllFiltered', () => {
     menuService.categories.set([
-      { id: 'c1', name: 'Bebidas', products: [product('p1', 'Malteada de fresa', true), product('p2', 'Jugo de fresa', true)] },
+      {
+        id: 'c1',
+        name: 'Bebidas',
+        products: [product('p1', 'Malteada de fresa', true), product('p2', 'Jugo de fresa', true)],
+      },
     ]);
 
     store.setCatalogSearchText('malteada');
@@ -2847,7 +3474,15 @@ describe('PosTerminalStore — cabecera y pestañas del panel de pedido (spec 04
         provideHttpClient(),
         provideHttpClientTesting(),
         provideTanStackQuery(new QueryClient()),
-        { provide: PromotionService, useValue: { loadActive: () => {}, activePromotions: () => [], ready: () => false, now: () => new Date() } },
+        {
+          provide: PromotionService,
+          useValue: {
+            loadActive: () => {},
+            activePromotions: () => [],
+            ready: () => false,
+            now: () => new Date(),
+          },
+        },
       ],
     });
     store = TestBed.inject(PosTerminalStore);
@@ -2855,8 +3490,20 @@ describe('PosTerminalStore — cabecera y pestañas del panel de pedido (spec 04
 
   it('orderTabs() rotula "Pedido N" con el table_order_number del backend, no por posición ni por nombre de cliente (spec 087, FR-006/FR-009 -- reemplaza el rotulado por posición, causa del bug de reordenamiento que documentaba este test antes de A-86)', () => {
     store.orders.set([
-      { ...order('o1', 'pendiente', ['pendiente']), channel: 'POS', dining_table_id: 't1', customer_name: 'Ana', table_order_number: 1 },
-      { ...order('o2', 'pendiente', ['pendiente']), channel: 'POS', dining_table_id: 't1', customer_name: 'Luis', table_order_number: 2 },
+      {
+        ...order('o1', 'pendiente', ['pendiente']),
+        channel: 'POS',
+        dining_table_id: 't1',
+        customer_name: 'Ana',
+        table_order_number: 1,
+      },
+      {
+        ...order('o2', 'pendiente', ['pendiente']),
+        channel: 'POS',
+        dining_table_id: 't1',
+        customer_name: 'Luis',
+        table_order_number: 2,
+      },
     ]);
     store.selectedTableId.set('t1');
 
@@ -2868,8 +3515,18 @@ describe('PosTerminalStore — cabecera y pestañas del panel de pedido (spec 04
 
   it('orderTabs() ordena ascendente por table_order_number, sin importar el orden de llegada (spec 087, FR-006)', () => {
     store.orders.set([
-      { ...order('o2', 'pendiente', ['pendiente']), channel: 'POS', dining_table_id: 't1', table_order_number: 2 },
-      { ...order('o1', 'pendiente', ['pendiente']), channel: 'POS', dining_table_id: 't1', table_order_number: 1 },
+      {
+        ...order('o2', 'pendiente', ['pendiente']),
+        channel: 'POS',
+        dining_table_id: 't1',
+        table_order_number: 2,
+      },
+      {
+        ...order('o1', 'pendiente', ['pendiente']),
+        channel: 'POS',
+        dining_table_id: 't1',
+        table_order_number: 1,
+      },
     ]);
     store.selectedTableId.set('t1');
 
@@ -2881,8 +3538,18 @@ describe('PosTerminalStore — cabecera y pestañas del panel de pedido (spec 04
 
   it('orderTabs() rotula sin número ("Pedido" a secas) un pedido histórico sin table_order_number (spec 087)', () => {
     store.orders.set([
-      { ...order('o1', 'pendiente', ['pendiente']), channel: 'POS', dining_table_id: 't1', table_order_number: null },
-      { ...order('o2', 'pendiente', ['pendiente']), channel: 'POS', dining_table_id: 't1', table_order_number: 1 },
+      {
+        ...order('o1', 'pendiente', ['pendiente']),
+        channel: 'POS',
+        dining_table_id: 't1',
+        table_order_number: null,
+      },
+      {
+        ...order('o2', 'pendiente', ['pendiente']),
+        channel: 'POS',
+        dining_table_id: 't1',
+        table_order_number: 1,
+      },
     ]);
     store.selectedTableId.set('t1');
 
@@ -2894,8 +3561,18 @@ describe('PosTerminalStore — cabecera y pestañas del panel de pedido (spec 04
 
   it('orderTabs() marca `pending: true` un pago QR por confirmar, incluido entre las pestañas (a pedido del usuario)', () => {
     store.orders.set([
-      { ...order('o1', 'pendiente', ['pendiente']), channel: 'POS', dining_table_id: 't1', table_order_number: 1 },
-      { ...order('o2', 'pendiente', ['pendiente']), channel: 'QR_MENU', dining_table_id: 't1', table_order_number: 2 },
+      {
+        ...order('o1', 'pendiente', ['pendiente']),
+        channel: 'POS',
+        dining_table_id: 't1',
+        table_order_number: 1,
+      },
+      {
+        ...order('o2', 'pendiente', ['pendiente']),
+        channel: 'QR_MENU',
+        dining_table_id: 't1',
+        table_order_number: 2,
+      },
     ]);
     store.selectedTableId.set('t1');
 
@@ -2906,7 +3583,9 @@ describe('PosTerminalStore — cabecera y pestañas del panel de pedido (spec 04
   });
 
   it('selectedOrderTotal() es null con un único pedido en la mesa (sin pestañas que navegar)', () => {
-    store.orders.set([{ ...order('o1', 'pendiente', ['pendiente']), channel: 'POS', dining_table_id: 't1' }]);
+    store.orders.set([
+      { ...order('o1', 'pendiente', ['pendiente']), channel: 'POS', dining_table_id: 't1' },
+    ]);
     store.selectedTableId.set('t1');
     store.selectedOrderId.set('o1');
 
@@ -2916,7 +3595,11 @@ describe('PosTerminalStore — cabecera y pestañas del panel de pedido (spec 04
   it('selectedOrderTotal() acompaña al pedido enfocado por su pestaña, no al total de toda la mesa', () => {
     store.orders.set([
       { ...order('o1', 'pendiente', ['pendiente']), channel: 'POS', dining_table_id: 't1' },
-      { ...order('o2', 'pendiente', ['pendiente', 'pendiente']), channel: 'POS', dining_table_id: 't1' },
+      {
+        ...order('o2', 'pendiente', ['pendiente', 'pendiente']),
+        channel: 'POS',
+        dining_table_id: 't1',
+      },
     ]);
     store.selectedTableId.set('t1');
 
@@ -2947,7 +3630,12 @@ describe('PosTerminalStore — cabecera y pestañas del panel de pedido (spec 04
     const tenantInfo = TestBed.inject(TenantInfoService);
     const horaDelPedido = (timezone: string): string => {
       tenantInfo.hydrate({
-        id: 1, name: 'Heladería', host: 'h.skeilopos.com', logo_url: null, receipt_message: null, timezone,
+        id: 1,
+        name: 'Heladería',
+        host: 'h.skeilopos.com',
+        logo_url: null,
+        receipt_message: null,
+        timezone,
       });
       store.orders.set([
         {
@@ -2988,7 +3676,9 @@ describe('PosTerminalStore — cabecera y pestañas del panel de pedido (spec 04
     // test) — lo único que interesa aquí es a qué pedido apuntó la
     // petición (`POST /orders/{id}/deliver`, no la del seleccionado).
     const promise = store.deliverOrder('o2');
-    http.expectOne(`${API}/orders/o2/deliver`).flush({ detail: 'boom' }, { status: 500, statusText: 'Error' });
+    http
+      .expectOne(`${API}/orders/o2/deliver`)
+      .flush({ detail: 'boom' }, { status: 500, statusText: 'Error' });
     await promise;
 
     http.verify();
@@ -3002,7 +3692,14 @@ describe('PosTerminalStore — cabecera y pestañas del panel de pedido (spec 04
       channel: 'POS',
       dining_table_id: 't1',
       items: [
-        { id: 'i1', product_variant_id: 'v1', quantity: 1, unit_price: '4000', estado_cocina: 'pendiente', combo_id: 'c1' },
+        {
+          id: 'i1',
+          product_variant_id: 'v1',
+          quantity: 1,
+          unit_price: '4000',
+          estado_cocina: 'pendiente',
+          combo_id: 'c1',
+        },
       ] as DiningOrderItem[],
     };
     store.orders.set([
@@ -3015,7 +3712,9 @@ describe('PosTerminalStore — cabecera y pestañas del panel de pedido (spec 04
     const promise = store.voidPersistedCombo('c1');
     confirm.respond(true);
     await Promise.resolve();
-    http.expectOne(`${API}/orders/items/i1/void`).flush({ detail: 'boom' }, { status: 500, statusText: 'Error' });
+    http
+      .expectOne(`${API}/orders/items/i1/void`)
+      .flush({ detail: 'boom' }, { status: 500, statusText: 'Error' });
     await promise;
 
     http.verify();
@@ -3027,9 +3726,9 @@ describe('PosTerminalStore — cabecera y pestañas del panel de pedido (spec 04
  * Total en $0, sin fila de Descuento, cuando el único pedido de la mesa ya
  * estaba pagado (`bill.split` del backend excluye a propósito lo ya
  * cobrado — evita facturarlo dos veces al cerrar la sesión). Este bloque
- * cubre el resumen aparte de "Ya pagado" que se agrega para ese caso.
+ * cubre el resumen aparte de "Pagado" que se agrega para ese caso.
  */
-describe('PosTerminalStore.selectedTablePaidSummary — "Ya pagado" (bugfix spec 049)', () => {
+describe('PosTerminalStore.selectedTablePaidSummary — "Pagado" (bugfix spec 049)', () => {
   let store: PosTerminalStore;
   let http: HttpTestingController;
 
@@ -3043,7 +3742,15 @@ describe('PosTerminalStore.selectedTablePaidSummary — "Ya pagado" (bugfix spec
         provideHttpClient(),
         provideHttpClientTesting(),
         provideTanStackQuery(new QueryClient()),
-        { provide: PromotionService, useValue: { loadActive: () => {}, activePromotions: () => [], ready: () => false, now: () => new Date() } },
+        {
+          provide: PromotionService,
+          useValue: {
+            loadActive: () => {},
+            activePromotions: () => [],
+            ready: () => false,
+            now: () => new Date(),
+          },
+        },
         ...checkoutDataAlreadyLoadedProviders(),
       ],
     });
@@ -3065,7 +3772,7 @@ describe('PosTerminalStore.selectedTablePaidSummary — "Ya pagado" (bugfix spec
 
   it('selectTable() de una mesa con un pedido pagado precarga su venta real y la refleja en el resumen', async () => {
     store.orders.set([
-      { ...order('o1', 'entregada', ['pendiente'], true), channel: 'POS', dining_table_id: 't1' },
+      { ...order('o1', 'entregado', ['pendiente'], true), channel: 'POS', dining_table_id: 't1' },
     ]);
 
     store.selectTable('t1');
@@ -3075,23 +3782,35 @@ describe('PosTerminalStore.selectedTablePaidSummary — "Ya pagado" (bugfix spec
       .expectOne((r) => r.url === `${API}/sales`)
       .flush({
         items: [{ id: 's1', subtotal: '8000', discount: '1000', total: '7000' }],
-        total: 1, page: 1, size: 1, pages: 1,
+        total: 1,
+        page: 1,
+        size: 1,
+        pages: 1,
       });
     await tick();
 
-    expect(store.selectedTablePaidSummary()).toEqual({ subtotal: 8000, discount: 1000, total: 7000 });
+    expect(store.selectedTablePaidSummary()).toEqual({
+      subtotal: 8000,
+      discount: 1000,
+      total: 7000,
+    });
   });
 
   it('no reintenta ni repite la búsqueda al volver a seleccionar la misma mesa', async () => {
     store.orders.set([
-      { ...order('o1', 'entregada', ['pendiente'], true), channel: 'POS', dining_table_id: 't1' },
+      { ...order('o1', 'entregado', ['pendiente'], true), channel: 'POS', dining_table_id: 't1' },
     ]);
 
     store.selectTable('t1');
-    http.expectOne((r) => r.url === `${API}/sales`).flush({
-      items: [{ id: 's1', subtotal: '8000', discount: '0', total: '8000' }],
-      total: 1, page: 1, size: 1, pages: 1,
-    });
+    http
+      .expectOne((r) => r.url === `${API}/sales`)
+      .flush({
+        items: [{ id: 's1', subtotal: '8000', discount: '0', total: '8000' }],
+        total: 1,
+        page: 1,
+        size: 1,
+        pages: 1,
+      });
     await tick();
 
     store.selectTable('t1');
@@ -3124,12 +3843,34 @@ describe('PosTerminalStore — carga diferida de datos de cobro (spec 059, Histo
         provideHttpClient(),
         provideHttpClientTesting(),
         provideTanStackQuery(new QueryClient()),
-        { provide: PromotionService, useValue: { loadActive: () => Promise.resolve(), activePromotions: () => [], ready: () => false, now: () => new Date() } },
-        { provide: TableService, useValue: { loadTables: () => Promise.resolve(), tables: () => [] } },
-        { provide: MenuService, useValue: { loadMenu: () => Promise.resolve(), categories: () => [] } },
+        {
+          provide: PromotionService,
+          useValue: {
+            loadActive: () => Promise.resolve(),
+            activePromotions: () => [],
+            ready: () => false,
+            now: () => new Date(),
+          },
+        },
+        {
+          provide: TableService,
+          useValue: { loadTables: () => Promise.resolve(), tables: () => [] },
+        },
+        {
+          provide: MenuService,
+          useValue: { loadMenu: () => Promise.resolve(), categories: () => [] },
+        },
         // Sin esto, init()/selectTable() abrirían de verdad el stream SSE
         // (POST /realtime/ticket) — ruido ajeno a lo que prueba este bloque.
-        { provide: RealtimeService, useValue: { status: () => 'closed', on: () => () => {}, connectStaff: () => {}, disconnect: () => {} } },
+        {
+          provide: RealtimeService,
+          useValue: {
+            status: () => 'closed',
+            on: () => () => {},
+            connectStaff: () => {},
+            disconnect: () => {},
+          },
+        },
       ],
     });
     store = TestBed.inject(PosTerminalStore);
@@ -3178,10 +3919,15 @@ describe('PosTerminalStore — carga diferida de datos de cobro (spec 059, Histo
     // satisface y el segundo `selectTable()` volvería a pedirlos — justo lo
     // que esta prueba necesita descartar.
     http
-      .expectOne((r) => r.url === `${API}/sales/payment-methods` && r.params.get('available') === 'true')
+      .expectOne(
+        (r) => r.url === `${API}/sales/payment-methods` && r.params.get('available') === 'true',
+      )
       .flush([{ id: 'pm-cash', name: 'Efectivo', is_cash: true }]);
     http
-      .expectOne((r) => r.url === `${API}/cash/shifts/current` && r.params.get('cash_register_id') === 'reg-1')
+      .expectOne(
+        (r) =>
+          r.url === `${API}/cash/shifts/current` && r.params.get('cash_register_id') === 'reg-1',
+      )
       .flush({ id: 'shift-1' });
     await Promise.resolve();
 
@@ -3203,15 +3949,20 @@ describe('PosTerminalStore — carga diferida de datos de cobro (spec 059, Histo
     // El pedido llega por una recarga real (simula sondeo/tiempo real) — nunca
     // se vuelve a llamar `selectTable('t1')`.
     const reloadPromise = store.reload();
-    http.expectOne((r) => r.url === `${API}/orders`).flush([
-      { ...order('o1', 'pendiente', ['pendiente']), dining_table_id: 't1' },
-    ]);
+    http
+      .expectOne((r) => r.url === `${API}/orders`)
+      .flush([{ ...order('o1', 'pendiente', ['pendiente']), dining_table_id: 't1' }]);
     await new Promise((r) => setTimeout(r, 0));
     http
-      .expectOne((r) => r.url === `${API}/sales/payment-methods` && r.params.get('available') === 'true')
+      .expectOne(
+        (r) => r.url === `${API}/sales/payment-methods` && r.params.get('available') === 'true',
+      )
       .flush([{ id: 'pm-cash', name: 'Efectivo', is_cash: true }]);
     http
-      .expectOne((r) => r.url === `${API}/cash/shifts/current` && r.params.get('cash_register_id') === 'reg-1')
+      .expectOne(
+        (r) =>
+          r.url === `${API}/cash/shifts/current` && r.params.get('cash_register_id') === 'reg-1',
+      )
       .flush({ id: 'shift-1' });
     await reloadPromise;
 
@@ -3226,15 +3977,19 @@ describe('PosTerminalStore — carga diferida de datos de cobro (spec 059, Histo
     expectNoCheckoutDataRequests();
 
     const reloadPromise = store.reload();
-    http.expectOne((r) => r.url === `${API}/orders`).flush([
-      { ...order('o1', 'pendiente', ['pendiente']), dining_table_id: 't1' },
-    ]);
+    http
+      .expectOne((r) => r.url === `${API}/orders`)
+      .flush([{ ...order('o1', 'pendiente', ['pendiente']), dining_table_id: 't1' }]);
     await new Promise((r) => setTimeout(r, 0));
     http
-      .expectOne((r) => r.url === `${API}/sales/payment-methods` && r.params.get('available') === 'true')
+      .expectOne(
+        (r) => r.url === `${API}/sales/payment-methods` && r.params.get('available') === 'true',
+      )
       .flush([{ id: 'pm-cash', name: 'Efectivo', is_cash: true }]);
     // Descubrimiento: lista las cajas y ninguna tiene turno abierto (404 en cada una).
-    http.expectOne(`${API}/cash/registers`).flush([{ id: 'reg-1', name: 'Principal', active: true }]);
+    http
+      .expectOne(`${API}/cash/registers`)
+      .flush([{ id: 'reg-1', name: 'Principal', active: true }]);
     await new Promise((r) => setTimeout(r, 0));
     http
       .expectOne((r) => r.url === `${API}/cash/shifts/current`)
@@ -3251,12 +4006,14 @@ describe('PosTerminalStore — carga diferida de datos de cobro (spec 059, Histo
     expectNoCheckoutDataRequests();
 
     const reloadPromise = store.reload();
-    http.expectOne((r) => r.url === `${API}/orders`).flush([
-      { ...order('o1', 'pendiente', ['pendiente']), dining_table_id: 't1' },
-    ]);
+    http
+      .expectOne((r) => r.url === `${API}/orders`)
+      .flush([{ ...order('o1', 'pendiente', ['pendiente']), dining_table_id: 't1' }]);
     await new Promise((r) => setTimeout(r, 0));
     http
-      .expectOne((r) => r.url === `${API}/sales/payment-methods` && r.params.get('available') === 'true')
+      .expectOne(
+        (r) => r.url === `${API}/sales/payment-methods` && r.params.get('available') === 'true',
+      )
       .flush([{ id: 'pm-cash', name: 'Efectivo', is_cash: true }]);
     http.expectOne(`${API}/cash/registers`).flush([
       { id: 'reg-1', name: 'Principal', active: true },
@@ -3266,7 +4023,10 @@ describe('PosTerminalStore — carga diferida de datos de cobro (spec 059, Histo
     const shiftReqs = http.match((r) => r.url === `${API}/cash/shifts/current`);
     expect(shiftReqs.length).toBe(2);
     for (const r of shiftReqs) {
-      r.flush({ id: `shift-${r.request.params.get('cash_register_id')}`, cash_register_id: r.request.params.get('cash_register_id') });
+      r.flush({
+        id: `shift-${r.request.params.get('cash_register_id')}`,
+        cash_register_id: r.request.params.get('cash_register_id'),
+      });
     }
     await reloadPromise;
 
@@ -3289,7 +4049,15 @@ describe('PosTerminalStore.ordersByType (spec 059, Historia 2)', () => {
         provideHttpClient(),
         provideHttpClientTesting(),
         provideTanStackQuery(new QueryClient()),
-        { provide: PromotionService, useValue: { loadActive: () => {}, activePromotions: () => [], ready: () => false, now: () => new Date() } },
+        {
+          provide: PromotionService,
+          useValue: {
+            loadActive: () => {},
+            activePromotions: () => [],
+            ready: () => false,
+            now: () => new Date(),
+          },
+        },
         ...checkoutDataAlreadyLoadedProviders(),
       ],
     });
@@ -3301,7 +4069,12 @@ describe('PosTerminalStore.ordersByType (spec 059, Historia 2)', () => {
     orderType: 'TAKEAWAY' | 'DELIVERY' | 'DINE_IN',
     extra: Partial<DiningOrder> = {},
   ): DiningOrder {
-    return { ...order(id, 'pendiente', ['pendiente']), channel: 'POS', order_type: orderType, ...extra };
+    return {
+      ...order(id, 'pendiente', ['pendiente']),
+      channel: 'POS',
+      order_type: orderType,
+      ...extra,
+    };
   }
 
   it('"para-llevar" solo trae pedidos TAKEAWAY pendientes de cobro', () => {
@@ -3333,7 +4106,7 @@ describe('PosTerminalStore.ordersByType (spec 059, Historia 2)', () => {
     expect(store.ordersByType('para-llevar')[0].secondaryLabel).toBe('Consumidor final');
   });
 
-  it('un pedido ya pagado desaparece de su pestaña (FR-008, spec 036) -- sin módulo de Cocina activo', () => {
+  it('un pedido Pagado desaparece de su pestaña (FR-008, spec 036) -- sin módulo de Cocina activo', () => {
     store.orders.set([withType('o1', 'TAKEAWAY', { paid: true })]);
 
     expect(store.ordersByType('para-llevar')).toEqual([]);
@@ -3355,7 +4128,7 @@ describe('PosTerminalStore.ordersByType (spec 059, Historia 2)', () => {
   /**
    * Spec 157 (A-160, ajuste 2026-11-12 pedido por el usuario): con el módulo
    * de Cocina activo, un TAKEAWAY/DELIVERY sigue su propio ciclo de cocina
-   * igual que una mesa -- ya pagado no es motivo suficiente para
+   * igual que una mesa -- Pagado no es motivo suficiente para
    * desaparecer de la pestaña, debe seguir visible hasta que también esté
    * `'LISTO'` en cocina.
    */
@@ -3398,10 +4171,16 @@ describe('PosTerminalStore.ordersByType (spec 059, Historia 2)', () => {
       expect(store.ordersByType('para-llevar').map((c) => c.id)).toEqual(['o1']);
     });
 
-    it('pagado y ya entregado (status "entregada"), desaparece sin importar kitchen_status', () => {
+    it('pagado y ya entregado (status "entregado"), desaparece sin importar kitchen_status', () => {
       store.orders.set([
-        { ...withType('o1', 'TAKEAWAY', { paid: true, kitchen_status: 'LISTO' }), status: 'entregada' },
-        { ...withType('o2', 'TAKEAWAY', { paid: true, kitchen_status: 'SIN_PREPARAR' }), status: 'entregada' },
+        {
+          ...withType('o1', 'TAKEAWAY', { paid: true, kitchen_status: 'LISTO' }),
+          status: 'entregado',
+        },
+        {
+          ...withType('o2', 'TAKEAWAY', { paid: true, kitchen_status: 'SIN_PREPARAR' }),
+          status: 'entregado',
+        },
       ]);
 
       expect(store.ordersByType('para-llevar')).toEqual([]);
@@ -3434,7 +4213,15 @@ describe('PosTerminalStore.ordersByType — total de la tarjeta de Domicilio (sp
         provideHttpClient(),
         provideHttpClientTesting(),
         provideTanStackQuery(new QueryClient()),
-        { provide: PromotionService, useValue: { loadActive: () => {}, activePromotions: () => [], ready: () => false, now: () => new Date() } },
+        {
+          provide: PromotionService,
+          useValue: {
+            loadActive: () => {},
+            activePromotions: () => [],
+            ready: () => false,
+            now: () => new Date(),
+          },
+        },
         ...checkoutDataAlreadyLoadedProviders(),
       ],
     });
@@ -3444,7 +4231,11 @@ describe('PosTerminalStore.ordersByType — total de la tarjeta de Domicilio (sp
 
   afterEach(() => http.verify());
 
-  function delivery(id: string, items: Partial<DiningOrderItem>[], extra: Partial<DiningOrder> = {}): DiningOrder {
+  function delivery(
+    id: string,
+    items: Partial<DiningOrderItem>[],
+    extra: Partial<DiningOrder> = {},
+  ): DiningOrder {
     return {
       ...order(id, 'pendiente', []),
       channel: 'POS',
@@ -3492,9 +4283,16 @@ describe('PosTerminalStore.ordersByType — total de la tarjeta de Domicilio (sp
     // en el resto del store) -- `as unknown as number` reproduce ese shape
     // real para que el test no oculte el bug detrás del tipo optimista.
     store.orders.set([
-      delivery('o1', [{ unit_price: '15000', quantity: 3 }, { unit_price: '0', quantity: 4 }], {
-        delivery_fee: '5000' as unknown as number,
-      }),
+      delivery(
+        'o1',
+        [
+          { unit_price: '15000', quantity: 3 },
+          { unit_price: '0', quantity: 4 },
+        ],
+        {
+          delivery_fee: '5000' as unknown as number,
+        },
+      ),
     ]);
 
     const card = store.ordersByType('domicilios')[0];
@@ -3506,7 +4304,9 @@ describe('PosTerminalStore.ordersByType — total de la tarjeta de Domicilio (sp
   it('DELIVERY con promoción aplicada (descuento congelado en discounted_unit_price) → fmt(subtotal_post_descuento + delivery_fee) (FR-002, FR-003)', () => {
     // 1 línea: precio $10.000, descuento por promo → $8.000 la unidad.
     store.orders.set([
-      delivery('o1', [{ unit_price: '10000', discounted_unit_price: '8000' }], { delivery_fee: 6000 }),
+      delivery('o1', [{ unit_price: '10000', discounted_unit_price: '8000' }], {
+        delivery_fee: 6000,
+      }),
     ]);
 
     const card = store.ordersByType('domicilios')[0];
@@ -3528,7 +4328,14 @@ describe('PosTerminalStore.ordersByType — total de la tarjeta de Domicilio (sp
     store.orders.set([
       delivery(
         'o1',
-        [{ unit_price: '1000', discounted_unit_price: '333.33', discounted_line_total: '1000.00', quantity: 3 }],
+        [
+          {
+            unit_price: '1000',
+            discounted_unit_price: '333.33',
+            discounted_line_total: '1000.00',
+            quantity: 3,
+          },
+        ],
         { delivery_fee: 0 },
       ),
     ]);
@@ -3539,7 +4346,20 @@ describe('PosTerminalStore.ordersByType — total de la tarjeta de Domicilio (sp
 
   it('TAKEAWAY / pedido de mesa: totalLabel idéntico al de hoy — delivery_fee nulo, no se suma nada (FR-005)', () => {
     store.orders.set([
-      { ...order('t1', 'pendiente', []), channel: 'POS', order_type: 'TAKEAWAY', items: [{ id: 't1-i0', product_variant_id: 'v1', quantity: 1, unit_price: '25000', estado_cocina: 'pendiente' }] as DiningOrderItem[] } as DiningOrder,
+      {
+        ...order('t1', 'pendiente', []),
+        channel: 'POS',
+        order_type: 'TAKEAWAY',
+        items: [
+          {
+            id: 't1-i0',
+            product_variant_id: 'v1',
+            quantity: 1,
+            unit_price: '25000',
+            estado_cocina: 'pendiente',
+          },
+        ] as DiningOrderItem[],
+      } as DiningOrder,
     ]);
 
     expect(store.ordersByType('para-llevar')[0].totalLabel).toBe(store.fmt(25000));
@@ -3549,9 +4369,13 @@ describe('PosTerminalStore.ordersByType — total de la tarjeta de Domicilio (sp
 
   it('spec 089: una línea del Menú QR (2 × 15.000 + adicional 3.000) suma 33.000 en la tarjeta', () => {
     store.orders.set([
-      delivery('o1', [{ unit_price: '15000', quantity: 2, addons_total: '3000', line_total: '33000' }], {
-        delivery_fee: 0,
-      }),
+      delivery(
+        'o1',
+        [{ unit_price: '15000', quantity: 2, addons_total: '3000', line_total: '33000' }],
+        {
+          delivery_fee: 0,
+        },
+      ),
     ]);
 
     expect(store.ordersByType('domicilios')[0].totalLabel).toBe(store.fmt(33000));
@@ -3578,8 +4402,12 @@ describe('PosTerminalStore.ordersByType — total de la tarjeta de Domicilio (sp
         'o1',
         [
           {
-            unit_price: '15000', quantity: 2, addons_total: '3000', line_total: '33000',
-            discounted_unit_price: '12000.00', discounted_line_total: '27000.00',
+            unit_price: '15000',
+            quantity: 2,
+            addons_total: '3000',
+            line_total: '33000',
+            discounted_unit_price: '12000.00',
+            discounted_line_total: '27000.00',
           },
         ],
         { delivery_fee: 0 },
@@ -3593,7 +4421,14 @@ describe('PosTerminalStore.ordersByType — total de la tarjeta de Domicilio (sp
     store.orders.set([
       delivery(
         'o1',
-        [{ unit_price: '15000', quantity: 2, addons_total: '3000', discounted_unit_price: '12000' }],
+        [
+          {
+            unit_price: '15000',
+            quantity: 2,
+            addons_total: '3000',
+            discounted_unit_price: '12000',
+          },
+        ],
         { delivery_fee: 0 },
       ),
     ]);
@@ -3639,8 +4474,24 @@ describe('PosTerminalStore.loadCheckoutPreview — spec 073', () => {
         provideHttpClient(),
         provideHttpClientTesting(),
         provideTanStackQuery(new QueryClient()),
-        { provide: PromotionService, useValue: { loadActive: () => Promise.resolve(), activePromotions: () => [], ready: () => false, now: () => new Date() } },
-        { provide: RealtimeService, useValue: { status: () => 'closed', on: () => () => {}, connectStaff: () => {}, disconnect: () => {} } },
+        {
+          provide: PromotionService,
+          useValue: {
+            loadActive: () => Promise.resolve(),
+            activePromotions: () => [],
+            ready: () => false,
+            now: () => new Date(),
+          },
+        },
+        {
+          provide: RealtimeService,
+          useValue: {
+            status: () => 'closed',
+            on: () => () => {},
+            connectStaff: () => {},
+            disconnect: () => {},
+          },
+        },
       ],
     });
     store = TestBed.inject(PosTerminalStore);
@@ -3669,10 +4520,12 @@ describe('PosTerminalStore.loadCheckoutPreview — spec 073', () => {
 
   it('error HTTP → checkoutPreview() queda en null y el error queda expuesto', async () => {
     const promise = store.loadCheckoutPreview('o1');
-    http.expectOne(`${API}/orders/o1/checkout-preview`).flush(
-      { detail: 'El pedido no está en un estado cobrable (status=pagada)' },
-      { status: 409, statusText: 'Conflict' },
-    );
+    http
+      .expectOne(`${API}/orders/o1/checkout-preview`)
+      .flush(
+        { detail: 'El pedido no está en un estado cobrable (status=pagada)' },
+        { status: 409, statusText: 'Conflict' },
+      );
     await promise;
 
     expect(store.checkoutPreview()).toBeNull();
@@ -3690,8 +4543,11 @@ describe('PosTerminalStore.loadCheckoutPreview — spec 073', () => {
     // Preview ya cargado + pedido seleccionado.
     const p = store.loadCheckoutPreview('o1');
     http.expectOne(`${API}/orders/o1/checkout-preview`).flush({
-      subtotal: '8000.00', discount: '0.00', delivery_fee: '0.00',
-      total: '8000.00', promotion_evaluated_at: '2026-09-02T19:59:03Z',
+      subtotal: '8000.00',
+      discount: '0.00',
+      delivery_fee: '0.00',
+      total: '8000.00',
+      promotion_evaluated_at: '2026-09-02T19:59:03Z',
     });
     await p;
     store.selectedOrderId.set('o1');
@@ -3731,9 +4587,23 @@ describe('PosTerminalStore — eco de "session.bill_changed" durante un estimado
         provideHttpClient(),
         provideHttpClientTesting(),
         provideTanStackQuery(new QueryClient()),
-        { provide: PromotionService, useValue: { loadActive: () => Promise.resolve(), activePromotions: () => [], ready: () => false, now: () => new Date() } },
-        { provide: TableService, useValue: { loadTables: () => Promise.resolve(), tables: () => [] } },
-        { provide: MenuService, useValue: { loadMenu: () => Promise.resolve(), categories: () => [] } },
+        {
+          provide: PromotionService,
+          useValue: {
+            loadActive: () => Promise.resolve(),
+            activePromotions: () => [],
+            ready: () => false,
+            now: () => new Date(),
+          },
+        },
+        {
+          provide: TableService,
+          useValue: { loadTables: () => Promise.resolve(), tables: () => [] },
+        },
+        {
+          provide: MenuService,
+          useValue: { loadMenu: () => Promise.resolve(), categories: () => [] },
+        },
         {
           provide: RealtimeService,
           useValue: {
@@ -3760,7 +4630,10 @@ describe('PosTerminalStore — eco de "session.bill_changed" durante un estimado
     await initPromise;
     store.selectedOrderId.set('o1');
     store.checkoutPreview.set({
-      subtotal: '20000', discount: '0', delivery_fee: '0', total: '20000',
+      subtotal: '20000',
+      discount: '0',
+      delivery_fee: '0',
+      total: '20000',
       promotion_evaluated_at: '2026-09-30T10:00:00Z',
     } as CheckoutPreview);
   };
@@ -3797,7 +4670,15 @@ describe('PosTerminalStore — adicionales del panel del pedido (spec 087, FR-01
         provideHttpClient(),
         provideHttpClientTesting(),
         provideTanStackQuery(new QueryClient()),
-        { provide: PromotionService, useValue: { loadActive: () => {}, activePromotions: () => [], ready: () => false, now: () => new Date() } },
+        {
+          provide: PromotionService,
+          useValue: {
+            loadActive: () => {},
+            activePromotions: () => [],
+            ready: () => false,
+            now: () => new Date(),
+          },
+        },
       ],
     });
     store = TestBed.inject(PosTerminalStore);
@@ -3816,7 +4697,13 @@ describe('PosTerminalStore — adicionales del panel del pedido (spec 087, FR-01
   it('un adicional guardado que ya no está en el menú se pinta "Nombre x1" con el name/group_name del backend (no " x1", no omitido)', () => {
     store.orders.set([
       pedidoConOpciones([
-        { id: 'oi1', option_id: 'opt-fuera-del-menu', quantity: 1, name: 'Queso extra', group_name: 'Toppings' },
+        {
+          id: 'oi1',
+          option_id: 'opt-fuera-del-menu',
+          quantity: 1,
+          name: 'Queso extra',
+          group_name: 'Toppings',
+        },
       ]),
     ]);
     store.selectedTableId.set('t1');
@@ -3840,8 +4727,18 @@ describe('PosTerminalStore — adicionales del panel del pedido (spec 087, FR-01
       product: { id: 'p1', name: 'Cono' } as never,
       variant: { id: 'v1', price: 8000 } as never,
       options: [
-        { option: { id: 'o-queso', name: 'Queso extra' } as never, quantity: 1, groupName: 'Toppings', selectionMode: 'conteo' },
-        { option: { id: 'o-choco', name: 'Choco-chips' } as never, quantity: 2, groupName: 'Toppings', selectionMode: 'conteo' },
+        {
+          option: { id: 'o-queso', name: 'Queso extra' } as never,
+          quantity: 1,
+          groupName: 'Toppings',
+          selectionMode: 'conteo',
+        },
+        {
+          option: { id: 'o-choco', name: 'Choco-chips' } as never,
+          quantity: 2,
+          groupName: 'Toppings',
+          selectionMode: 'conteo',
+        },
       ],
       quantity: 1,
       notes: null,
@@ -3880,7 +4777,15 @@ describe('PosTerminalStore.persistedItemsView — agrupamiento de adiciones suce
         provideHttpClient(),
         provideHttpClientTesting(),
         provideTanStackQuery(new QueryClient()),
-        { provide: PromotionService, useValue: { loadActive: () => {}, activePromotions: () => [], ready: () => false, now: () => new Date() } },
+        {
+          provide: PromotionService,
+          useValue: {
+            loadActive: () => {},
+            activePromotions: () => [],
+            ready: () => false,
+            now: () => new Date(),
+          },
+        },
       ],
     });
     store = TestBed.inject(PosTerminalStore);
@@ -3937,7 +4842,11 @@ describe('PosTerminalStore.persistedItemsView — agrupamiento de adiciones suce
     store.orders.set([
       pedidoConItems([
         { discounted_unit_price: null, discounted_line_total: null },
-        { discounted_unit_price: '6000', discounted_line_total: '6000', estado_cocina: 'cancelado' },
+        {
+          discounted_unit_price: '6000',
+          discounted_line_total: '6000',
+          estado_cocina: 'cancelado',
+        },
       ]),
     ]);
     store.selectedTableId.set('t1');
@@ -3964,10 +4873,7 @@ describe('PosTerminalStore.persistedItemsView — agrupamiento de adiciones suce
 
   it('dos filas de presentaciones distintas NO se agrupan (la clave incluye product_variant_id)', () => {
     store.orders.set([
-      pedidoConItems([
-        { product_variant_id: 'v1' },
-        { product_variant_id: 'v2' },
-      ]),
+      pedidoConItems([{ product_variant_id: 'v1' }, { product_variant_id: 'v2' }]),
     ]);
     store.selectedTableId.set('t1');
 
@@ -3975,12 +4881,7 @@ describe('PosTerminalStore.persistedItemsView — agrupamiento de adiciones suce
   });
 
   it('dos filas con notas distintas NO se agrupan (la clave incluye notes)', () => {
-    store.orders.set([
-      pedidoConItems([
-        { notes: 'sin azúcar' },
-        { notes: null },
-      ]),
-    ]);
+    store.orders.set([pedidoConItems([{ notes: 'sin azúcar' }, { notes: null }])]);
     store.selectedTableId.set('t1');
 
     expect(store.ordersView()[0].items.length).toBe(2);
@@ -4008,7 +4909,10 @@ describe('PosTerminalStore.loadDraftPreview — conjunto vigente completo (spec 
   const URL = `${API}/orders/draft-preview`;
 
   const preview = (total: string) => ({
-    subtotal: total, discount: '0.00', delivery_fee: '0.00', total,
+    subtotal: total,
+    discount: '0.00',
+    delivery_fee: '0.00',
+    total,
     promotion_evaluated_at: '2026-09-29T10:00:00Z',
   });
 
@@ -4020,7 +4924,15 @@ describe('PosTerminalStore.loadDraftPreview — conjunto vigente completo (spec 
         provideHttpClient(),
         provideHttpClientTesting(),
         provideTanStackQuery(new QueryClient()),
-        { provide: PromotionService, useValue: { loadActive: () => {}, activePromotions: () => [], ready: () => false, now: () => new Date() } },
+        {
+          provide: PromotionService,
+          useValue: {
+            loadActive: () => {},
+            activePromotions: () => [],
+            ready: () => false,
+            now: () => new Date(),
+          },
+        },
       ],
     });
     store = TestBed.inject(PosTerminalStore);
@@ -4035,8 +4947,12 @@ describe('PosTerminalStore.loadDraftPreview — conjunto vigente completo (spec 
         channel: 'POS',
         dining_table_id: 't1',
         items: [
-          { ...base.items![0], product_variant_id: 'v-guardado', quantity: 2,
-            options: [{ id: 'oi1', option_id: 'opt-1', quantity: 3 }] },
+          {
+            ...base.items![0],
+            product_variant_id: 'v-guardado',
+            quantity: 2,
+            options: [{ id: 'oi1', option_id: 'opt-1', quantity: 3 }],
+          },
           { ...base.items![1], product_variant_id: 'v-anulado', quantity: 1 },
           { ...base.items![2], product_variant_id: 'v-combo', quantity: 1, combo_id: 'combo-1' },
         ],
@@ -4066,7 +4982,11 @@ describe('PosTerminalStore.loadDraftPreview — conjunto vigente completo (spec 
     await p;
 
     expect(req.request.body.items).toEqual([
-      { product_variant_id: 'v-guardado', quantity: 2, options: [{ option_id: 'opt-1', quantity: 3 }] },
+      {
+        product_variant_id: 'v-guardado',
+        quantity: 2,
+        options: [{ option_id: 'opt-1', quantity: 3 }],
+      },
       { product_variant_id: 'v-nuevo', quantity: 1, options: [] },
     ]);
     expect(store.draftPreview()?.total).toBe('24000.00');
@@ -4081,7 +5001,11 @@ describe('PosTerminalStore.loadDraftPreview — conjunto vigente completo (spec 
     await p;
 
     expect(req.request.body.items).toEqual([
-      { product_variant_id: 'v-guardado', quantity: 2, options: [{ option_id: 'opt-1', quantity: 3 }] },
+      {
+        product_variant_id: 'v-guardado',
+        quantity: 2,
+        options: [{ option_id: 'opt-1', quantity: 3 }],
+      },
     ]);
     expect(store.draftPreview()?.total).toBe('16000.00');
   });
@@ -4140,7 +5064,6 @@ describe('PosTerminalStore.loadDraftPreview — conjunto vigente completo (spec 
   });
 });
 
-
 /**
  * spec 089 (A-96, contracts/pos-total-immediate.md §2/§2b): al agregar o quitar un producto de una
  * orden abierta, el total del panel de cobro se actualiza AL INSTANTE con un estimado local
@@ -4155,13 +5078,28 @@ describe('PosTerminalStore — total inmediato al guardar y quitar (spec 089, A-
   let confirm: ConfirmService;
 
   const preview = (total: string, subtotal = total): CheckoutPreview =>
-    ({ subtotal, discount: '0', delivery_fee: '0', total, promotion_evaluated_at: '2026-09-30T10:00:00Z' }) as CheckoutPreview;
+    ({
+      subtotal,
+      discount: '0',
+      delivery_fee: '0',
+      total,
+      promotion_evaluated_at: '2026-09-30T10:00:00Z',
+    }) as CheckoutPreview;
 
   const pos = (items: Partial<DiningOrderItem>[] = []): DiningOrder =>
     ({
-      id: 'o1', channel: 'POS', status: 'pendiente', version: 1, created_at: '2026-09-30T10:00:00',
+      id: 'o1',
+      channel: 'POS',
+      status: 'pendiente',
+      version: 1,
+      created_at: '2026-09-30T10:00:00',
       items: items.map((it, i) => ({
-        id: `i${i}`, product_variant_id: 'v1', quantity: 1, unit_price: '20000', estado_cocina: 'pendiente', ...it,
+        id: `i${i}`,
+        product_variant_id: 'v1',
+        quantity: 1,
+        unit_price: '20000',
+        estado_cocina: 'pendiente',
+        ...it,
       })),
     }) as DiningOrder;
 
@@ -4193,7 +5131,15 @@ describe('PosTerminalStore — total inmediato al guardar y quitar (spec 089, A-
         provideHttpClient(),
         provideHttpClientTesting(),
         provideTanStackQuery(new QueryClient()),
-        { provide: PromotionService, useValue: { loadActive: () => {}, activePromotions: () => [], ready: () => false, now: () => new Date() } },
+        {
+          provide: PromotionService,
+          useValue: {
+            loadActive: () => {},
+            activePromotions: () => [],
+            ready: () => false,
+            now: () => new Date(),
+          },
+        },
       ],
     });
     store = TestBed.inject(PosTerminalStore);
@@ -4243,7 +5189,13 @@ describe('PosTerminalStore — total inmediato al guardar y quitar (spec 089, A-
     vi.spyOn(api, 'addOrderItems').mockRejectedValue(
       new HttpErrorResponse({
         status: 400,
-        error: { detail: { error: '«Gaseosa · Única» está agotado: falta Botella', producto: 'Gaseosa · Única', insumo: 'Botella' } },
+        error: {
+          detail: {
+            error: '«Gaseosa · Única» está agotado: falta Botella',
+            producto: 'Gaseosa · Única',
+            insumo: 'Botella',
+          },
+        },
       }),
     );
     const previewSpy = vi.spyOn(api, 'checkoutPreview').mockResolvedValue(preview('20000'));
@@ -4255,17 +5207,27 @@ describe('PosTerminalStore — total inmediato al guardar y quitar (spec 089, A-
     expect(store.checkoutPreviewEstimate()).toBeNull();
     expect(previewSpy).toHaveBeenCalledTimes(1); // se re-pide el confirmado real
     expect(store.checkoutPreview()?.total).toBe('20000');
-    expect(toast.toasts().some((t) => t.kind === 'error' && t.text.includes('«Gaseosa · Única» está agotado'))).toBe(true);
+    expect(
+      toast
+        .toasts()
+        .some((t) => t.kind === 'error' && t.text.includes('«Gaseosa · Única» está agotado')),
+    ).toBe(true);
   });
 
   it('un fallo a mitad de varias líneas no duplica las ya guardadas al reintentar', async () => {
     const { HttpErrorResponse } = await import('@angular/common/http');
-    const add = vi.spyOn(api, 'addOrderItems')
+    const add = vi
+      .spyOn(api, 'addOrderItems')
       .mockResolvedValueOnce(pos([{}, {}]))
-      .mockRejectedValueOnce(new HttpErrorResponse({ status: 400, error: { detail: 'sin stock' } }));
+      .mockRejectedValueOnce(
+        new HttpErrorResponse({ status: 400, error: { detail: 'sin stock' } }),
+      );
     vi.spyOn(api, 'checkoutPreview').mockResolvedValue(preview('25000'));
     store.addDraftFromSelection(gaseosa());
-    store.addDraftFromSelection({ ...gaseosa(3000), variant: { id: 'v3', price: 3000, option_groups: [] } as never });
+    store.addDraftFromSelection({
+      ...gaseosa(3000),
+      variant: { id: 'v3', price: 3000, option_groups: [] } as never,
+    });
     expect(store.draftLines().length).toBe(2);
 
     await store.saveOrder();
@@ -4336,7 +5298,12 @@ describe('PosTerminalStore — total inmediato al guardar y quitar (spec 089, A-
   // ── §2b: quitar una línea ──────────────────────────────────────────────────
 
   it('anular una línea baja el total al instante y luego queda el confirmado (la confirmación "¿Anular este ítem?" se conserva)', async () => {
-    store.orders.set([pos([{ id: 'i0', unit_price: '15000' }, { id: 'i1', unit_price: '5000' }])]);
+    store.orders.set([
+      pos([
+        { id: 'i0', unit_price: '15000' },
+        { id: 'i1', unit_price: '5000' },
+      ]),
+    ]);
     store.checkoutPreview.set(preview('20000'));
     const del = deferred<DiningOrder>();
     vi.spyOn(api, 'voidItem').mockReturnValue(del.promise);
@@ -4358,9 +5325,16 @@ describe('PosTerminalStore — total inmediato al guardar y quitar (spec 089, A-
 
   it('si anular falla, el total revierte al confirmado', async () => {
     const { HttpErrorResponse } = await import('@angular/common/http');
-    store.orders.set([pos([{ id: 'i0', unit_price: '15000' }, { id: 'i1', unit_price: '5000' }])]);
+    store.orders.set([
+      pos([
+        { id: 'i0', unit_price: '15000' },
+        { id: 'i1', unit_price: '5000' },
+      ]),
+    ]);
     store.checkoutPreview.set(preview('20000'));
-    vi.spyOn(api, 'voidItem').mockRejectedValue(new HttpErrorResponse({ status: 409, error: { detail: 'ya pagado' } }));
+    vi.spyOn(api, 'voidItem').mockRejectedValue(
+      new HttpErrorResponse({ status: 409, error: { detail: 'Pagado' } }),
+    );
     vi.spyOn(api, 'checkoutPreview').mockResolvedValue(preview('20000'));
 
     const voiding = store.voidPersistedItem('i1');
@@ -4394,20 +5368,43 @@ describe('PosTerminalStore — total inmediato al guardar y quitar (spec 089, A-
   //    para agregar/quitar un producto. ──
 
   const sembrarCatalogoConAdicion = () => {
-    TestBed.inject(MenuService).categories.set([{
-      id: 'c1', name: 'Helados', products: [{
-        id: 'p1', name: 'Ojo de Diablo', description: null, image_url: null, available: true,
-        option_groups: [],
-        variants: [{
-          id: 'v1', name: '8 onz', price: 8000, available: true,
-          option_groups: [{
-            id: 'g1', name: 'Toppings', min_select: 0, max_select: 99, consume: false,
-            selection_mode: 'cantidad', max_quantity_per_option: null, max_total_quantity: null,
-            options: [{ id: 'opt1', name: 'Gomita', extra_price: 1000, available: true }],
-          }],
-        }],
-      }],
-    }] as never);
+    TestBed.inject(MenuService).categories.set([
+      {
+        id: 'c1',
+        name: 'Helados',
+        products: [
+          {
+            id: 'p1',
+            name: 'Ojo de Diablo',
+            description: null,
+            image_url: null,
+            available: true,
+            option_groups: [],
+            variants: [
+              {
+                id: 'v1',
+                name: '8 onz',
+                price: 8000,
+                available: true,
+                option_groups: [
+                  {
+                    id: 'g1',
+                    name: 'Toppings',
+                    min_select: 0,
+                    max_select: 99,
+                    consume: false,
+                    selection_mode: 'cantidad',
+                    max_quantity_per_option: null,
+                    max_total_quantity: null,
+                    options: [{ id: 'opt1', name: 'Gomita', extra_price: 1000, available: true }],
+                  },
+                ],
+              },
+            ],
+          },
+        ],
+      },
+    ] as never);
   };
 
   it('confirmAddition publica el estimado (extra_price × cantidad) ANTES de que el servidor responda', async () => {
@@ -4433,10 +5430,16 @@ describe('PosTerminalStore — total inmediato al guardar y quitar (spec 089, A-
 
   it('updateAdditionQuantity publica el delta (nueva − actual) × extra_price al instante', async () => {
     sembrarCatalogoConAdicion();
-    store.orders.set([pos([{
-      id: 'i1', product_variant_id: 'v1', unit_price: '8000',
-      options: [{ id: 'oio1', option_id: 'opt1', quantity: 2 }],
-    }])]);
+    store.orders.set([
+      pos([
+        {
+          id: 'i1',
+          product_variant_id: 'v1',
+          unit_price: '8000',
+          options: [{ id: 'oio1', option_id: 'opt1', quantity: 2 }],
+        },
+      ]),
+    ]);
     store.checkoutPreview.set(preview('22000')); // 20.000 base + 2 × 1.000
     store.openAdditionPicker('i1', 'v1');
     const patch = deferred<DiningOrder>();
@@ -4457,10 +5460,16 @@ describe('PosTerminalStore — total inmediato al guardar y quitar (spec 089, A-
 
   it('removeAddition publica -(cantidad existente × extra_price) al instante', async () => {
     sembrarCatalogoConAdicion();
-    store.orders.set([pos([{
-      id: 'i1', product_variant_id: 'v1', unit_price: '8000',
-      options: [{ id: 'oio1', option_id: 'opt1', quantity: 3 }],
-    }])]);
+    store.orders.set([
+      pos([
+        {
+          id: 'i1',
+          product_variant_id: 'v1',
+          unit_price: '8000',
+          options: [{ id: 'oio1', option_id: 'opt1', quantity: 3 }],
+        },
+      ]),
+    ]);
     store.checkoutPreview.set(preview('23000')); // 20.000 base + 3 × 1.000
     store.openAdditionPicker('i1', 'v1');
     const del = deferred<DiningOrder>();
@@ -4500,7 +5509,9 @@ describe('PosTerminalStore — total inmediato al guardar y quitar (spec 089, A-
     store.checkoutPreview.set(null);
     store.orders.set([pos([{ id: 'i1', product_variant_id: 'v1', unit_price: '8000' }])]);
     store.openAdditionPicker('i1', 'v1');
-    vi.spyOn(api, 'addAddition').mockResolvedValue(pos([{ id: 'i1', product_variant_id: 'v1', unit_price: '8000' }]));
+    vi.spyOn(api, 'addAddition').mockResolvedValue(
+      pos([{ id: 'i1', product_variant_id: 'v1', unit_price: '8000' }]),
+    );
     const previewSpy = vi.spyOn(api, 'checkoutPreview');
 
     await store.confirmAddition('opt1', 2);
@@ -4508,7 +5519,6 @@ describe('PosTerminalStore — total inmediato al guardar y quitar (spec 089, A-
     expect(previewSpy).not.toHaveBeenCalled();
     expect(store.checkoutPreviewEstimate()).toBeNull();
   });
-
 });
 
 /**
@@ -4528,7 +5538,15 @@ describe('PosTerminalStore — bloqueador del momento seguro (spec 134, M6)', ()
         provideHttpClient(),
         provideHttpClientTesting(),
         provideTanStackQuery(new QueryClient()),
-        { provide: PromotionService, useValue: { loadActive: () => {}, activePromotions: () => [], ready: () => false, now: () => new Date() } },
+        {
+          provide: PromotionService,
+          useValue: {
+            loadActive: () => {},
+            activePromotions: () => [],
+            ready: () => false,
+            now: () => new Date(),
+          },
+        },
       ],
     });
     gate = TestBed.inject(UpdateGateService);
@@ -4555,7 +5573,10 @@ describe('PosTerminalStore — bloqueador del momento seguro (spec 134, M6)', ()
   it('retira el bloqueador al destruirse el store (aunque quedara un borrador)', () => {
     crearStore();
     // Como en la app: el store vive en el inyector de la pantalla, no en el de la raíz.
-    const pantalla = createEnvironmentInjector([PosTerminalStore], TestBed.inject(EnvironmentInjector));
+    const pantalla = createEnvironmentInjector(
+      [PosTerminalStore],
+      TestBed.inject(EnvironmentInjector),
+    );
     const store = pantalla.get(PosTerminalStore);
     store.draftLines.set([{ key: 'k1' } as never]);
     expect(gate.isSafeMoment()).toBe(false);
@@ -4607,7 +5628,15 @@ describe('PosTerminalStore — disponibilidad en vivo (spec 148)', () => {
         provideHttpClient(),
         provideHttpClientTesting(),
         provideTanStackQuery(new QueryClient()),
-        { provide: PromotionService, useValue: { loadActive: () => {}, activePromotions: () => [], ready: () => false, now: () => new Date() } },
+        {
+          provide: PromotionService,
+          useValue: {
+            loadActive: () => {},
+            activePromotions: () => [],
+            ready: () => false,
+            now: () => new Date(),
+          },
+        },
       ],
     });
     store = TestBed.inject(PosTerminalStore);
@@ -4655,33 +5684,66 @@ describe('PosTerminalStore — línea afectada del carrito (spec 148, US2)', () 
   const moraOption = { id: 'o-mora', name: 'Mora', extra_price: 0, available: true };
   const limonOption = { id: 'o-limon', name: 'Limón', extra_price: 0, available: true };
   const saboresGroup = {
-    id: 'g-sabores', name: 'Sabores', min_select: 1, max_select: 1, consume: true,
-    selection_mode: 'conteo' as const, max_quantity_per_option: null, max_total_quantity: null,
+    id: 'g-sabores',
+    name: 'Sabores',
+    min_select: 1,
+    max_select: 1,
+    consume: true,
+    selection_mode: 'conteo' as const,
+    max_quantity_per_option: null,
+    max_total_quantity: null,
     options: [moraOption, limonOption],
   };
   const granizadoVariant16 = {
-    id: 'v-16oz', name: '16 oz', price: 8000, available: true,
+    id: 'v-16oz',
+    name: '16 oz',
+    price: 8000,
+    available: true,
     option_groups: [saboresGroup],
   } as never;
   const granizado = {
-    id: 'granizado', name: 'Granizado de mora', description: null, image_url: null,
-    available: true, sold_out: false,
+    id: 'granizado',
+    name: 'Granizado de mora',
+    description: null,
+    image_url: null,
+    available: true,
+    sold_out: false,
     variants: [granizadoVariant16],
     option_groups: [saboresGroup],
   } as never;
-  const paletaVariant = { id: 'v-paleta', name: 'Única', price: 4000, available: true, option_groups: [] } as never;
+  const paletaVariant = {
+    id: 'v-paleta',
+    name: 'Única',
+    price: 4000,
+    available: true,
+    option_groups: [],
+  } as never;
   const paleta = {
-    id: 'paleta', name: 'Paleta de coco', description: null, image_url: null,
-    available: true, sold_out: false,
+    id: 'paleta',
+    name: 'Paleta de coco',
+    description: null,
+    image_url: null,
+    available: true,
+    sold_out: false,
     variants: [paletaVariant],
     option_groups: [],
   } as never;
 
   function moraChoice() {
-    return { option: moraOption, quantity: 1, groupName: 'Sabores', selectionMode: 'conteo' as const };
+    return {
+      option: moraOption,
+      quantity: 1,
+      groupName: 'Sabores',
+      selectionMode: 'conteo' as const,
+    };
   }
   function limonChoice() {
-    return { option: limonOption, quantity: 1, groupName: 'Sabores', selectionMode: 'conteo' as const };
+    return {
+      option: limonOption,
+      quantity: 1,
+      groupName: 'Sabores',
+      selectionMode: 'conteo' as const,
+    };
   }
 
   beforeEach(() => {
@@ -4692,7 +5754,15 @@ describe('PosTerminalStore — línea afectada del carrito (spec 148, US2)', () 
         provideHttpClient(),
         provideHttpClientTesting(),
         provideTanStackQuery(new QueryClient()),
-        { provide: PromotionService, useValue: { loadActive: () => {}, activePromotions: () => [], ready: () => false, now: () => new Date() } },
+        {
+          provide: PromotionService,
+          useValue: {
+            loadActive: () => {},
+            activePromotions: () => [],
+            ready: () => false,
+            now: () => new Date(),
+          },
+        },
       ],
     });
     store = TestBed.inject(PosTerminalStore);
@@ -4701,11 +5771,25 @@ describe('PosTerminalStore — línea afectada del carrito (spec 148, US2)', () 
   });
 
   it('agotar el producto marca solo su línea; la otra línea queda intacta y el envío se bloquea', () => {
-    store.addDraftFromSelection({ product: granizado, variant: granizadoVariant16, options: [moraChoice()], quantity: 2, notes: 'sin azúcar' } as never);
-    store.addDraftFromSelection({ product: paleta, variant: paletaVariant, options: [], quantity: 1, notes: null } as never);
+    store.addDraftFromSelection({
+      product: granizado,
+      variant: granizadoVariant16,
+      options: [moraChoice()],
+      quantity: 2,
+      notes: 'sin azúcar',
+    } as never);
+    store.addDraftFromSelection({
+      product: paleta,
+      variant: paletaVariant,
+      options: [],
+      quantity: 1,
+      notes: null,
+    } as never);
     expect(store.hasAffectedLines()).toBe(false);
 
-    menuService.applyAvailability([{ kind: 'product', id: 'granizado', sold_out: true, available: true }]);
+    menuService.applyAvailability([
+      { kind: 'product', id: 'granizado', sold_out: true, available: true },
+    ]);
 
     const view = store.cartView();
     const granizadoRow = view.find((r) => r.name.includes('Granizado'))!;
@@ -4713,23 +5797,47 @@ describe('PosTerminalStore — línea afectada del carrito (spec 148, US2)', () 
     expect((granizadoRow as { soldOut: string | null }).soldOut).toBe('Granizado de mora');
     expect((paletaRow as { soldOut: string | null }).soldOut).toBeNull();
     expect(store.hasAffectedLines()).toBe(true);
-    expect(store.affectedDraftMessage()).toBe('Se agotó: Granizado de mora. Quítalo para continuar');
+    expect(store.affectedDraftMessage()).toBe(
+      'Se agotó: Granizado de mora. Quítalo para continuar',
+    );
   });
 
   it('volver a disponible quita la marca y el bloqueo solos', () => {
-    store.addDraftFromSelection({ product: granizado, variant: granizadoVariant16, options: [moraChoice()], quantity: 1, notes: null } as never);
-    menuService.applyAvailability([{ kind: 'product', id: 'granizado', sold_out: true, available: true }]);
+    store.addDraftFromSelection({
+      product: granizado,
+      variant: granizadoVariant16,
+      options: [moraChoice()],
+      quantity: 1,
+      notes: null,
+    } as never);
+    menuService.applyAvailability([
+      { kind: 'product', id: 'granizado', sold_out: true, available: true },
+    ]);
     expect(store.hasAffectedLines()).toBe(true);
 
-    menuService.applyAvailability([{ kind: 'product', id: 'granizado', sold_out: false, available: true }]);
+    menuService.applyAvailability([
+      { kind: 'product', id: 'granizado', sold_out: false, available: true },
+    ]);
 
     expect(store.hasAffectedLines()).toBe(false);
     expect((store.cartView()[0] as { soldOut: string | null }).soldOut).toBeNull();
   });
 
   it('dos productos agotados a la vez producen dos marcas', () => {
-    store.addDraftFromSelection({ product: granizado, variant: granizadoVariant16, options: [moraChoice()], quantity: 1, notes: null } as never);
-    store.addDraftFromSelection({ product: paleta, variant: paletaVariant, options: [], quantity: 1, notes: null } as never);
+    store.addDraftFromSelection({
+      product: granizado,
+      variant: granizadoVariant16,
+      options: [moraChoice()],
+      quantity: 1,
+      notes: null,
+    } as never);
+    store.addDraftFromSelection({
+      product: paleta,
+      variant: paletaVariant,
+      options: [],
+      quantity: 1,
+      notes: null,
+    } as never);
 
     menuService.applyAvailability([
       { kind: 'product', id: 'granizado', sold_out: true, available: true },
@@ -4743,10 +5851,26 @@ describe('PosTerminalStore — línea afectada del carrito (spec 148, US2)', () 
   });
 
   it('quitar una línea agotada conserva el resto con su cantidad, opciones y notas', () => {
-    store.addDraftFromSelection({ product: granizado, variant: granizadoVariant16, options: [moraChoice()], quantity: 2, notes: 'nota granizado' } as never);
-    store.addDraftFromSelection({ product: paleta, variant: paletaVariant, options: [], quantity: 3, notes: 'nota paleta' } as never);
-    menuService.applyAvailability([{ kind: 'product', id: 'granizado', sold_out: true, available: true }]);
-    const granizadoKey = store.draftLines().find((l) => l.kind === 'product' && l.product.id === 'granizado')!.key;
+    store.addDraftFromSelection({
+      product: granizado,
+      variant: granizadoVariant16,
+      options: [moraChoice()],
+      quantity: 2,
+      notes: 'nota granizado',
+    } as never);
+    store.addDraftFromSelection({
+      product: paleta,
+      variant: paletaVariant,
+      options: [],
+      quantity: 3,
+      notes: 'nota paleta',
+    } as never);
+    menuService.applyAvailability([
+      { kind: 'product', id: 'granizado', sold_out: true, available: true },
+    ]);
+    const granizadoKey = store
+      .draftLines()
+      .find((l) => l.kind === 'product' && l.product.id === 'granizado')!.key;
 
     store.removeDraft(granizadoKey);
 
@@ -4759,8 +5883,20 @@ describe('PosTerminalStore — línea afectada del carrito (spec 148, US2)', () 
   });
 
   it('agotar solo el sabor "mora" marca la línea que lo eligió con su nombre; otra línea con otro sabor no se marca', () => {
-    store.addDraftFromSelection({ product: granizado, variant: granizadoVariant16, options: [moraChoice()], quantity: 1, notes: null } as never);
-    store.addDraftFromSelection({ product: granizado, variant: granizadoVariant16, options: [limonChoice()], quantity: 1, notes: null } as never);
+    store.addDraftFromSelection({
+      product: granizado,
+      variant: granizadoVariant16,
+      options: [moraChoice()],
+      quantity: 1,
+      notes: null,
+    } as never);
+    store.addDraftFromSelection({
+      product: granizado,
+      variant: granizadoVariant16,
+      options: [limonChoice()],
+      quantity: 1,
+      notes: null,
+    } as never);
 
     menuService.applyAvailability([{ kind: 'option', id: 'o-mora', available: false }]);
 
@@ -4772,17 +5908,31 @@ describe('PosTerminalStore — línea afectada del carrito (spec 148, US2)', () 
   });
 
   it('ningún evento de disponibilidad muta draftLines (sigue siendo la misma referencia)', () => {
-    store.addDraftFromSelection({ product: granizado, variant: granizadoVariant16, options: [moraChoice()], quantity: 1, notes: null } as never);
+    store.addDraftFromSelection({
+      product: granizado,
+      variant: granizadoVariant16,
+      options: [moraChoice()],
+      quantity: 1,
+      notes: null,
+    } as never);
     const before = store.draftLines();
 
-    menuService.applyAvailability([{ kind: 'product', id: 'granizado', sold_out: true, available: true }]);
+    menuService.applyAvailability([
+      { kind: 'product', id: 'granizado', sold_out: true, available: true },
+    ]);
 
     expect(store.draftLines()).toBe(before);
   });
 
   // T094 (US5.3): un snapshot de reconciliación marca la línea igual que un evento en vivo.
   it('un snapshot que agota el producto marca la línea y bloquea el envío, igual que un evento en vivo', () => {
-    store.addDraftFromSelection({ product: granizado, variant: granizadoVariant16, options: [moraChoice()], quantity: 1, notes: null } as never);
+    store.addDraftFromSelection({
+      product: granizado,
+      variant: granizadoVariant16,
+      options: [moraChoice()],
+      quantity: 1,
+      notes: null,
+    } as never);
     expect(store.hasAffectedLines()).toBe(false);
 
     menuService.applyAvailabilitySnapshot({
@@ -4801,11 +5951,19 @@ describe('PosTerminalStore — línea afectada del carrito (spec 148, US2)', () 
   // `realtimeStatus()`. El único bloqueo real por disponibilidad es `hasAffectedLines()`.
   it('operar sin conexión no deshabilita nada por sí solo: hasAffectedLines no depende de realtimeStatus (FR-029)', () => {
     expect(store.realtimeStatus()).not.toBe('open'); // RealtimeService real, sin conectar en este test
-    store.addDraftFromSelection({ product: paleta, variant: paletaVariant, options: [], quantity: 1, notes: null } as never);
+    store.addDraftFromSelection({
+      product: paleta,
+      variant: paletaVariant,
+      options: [],
+      quantity: 1,
+      notes: null,
+    } as never);
 
     expect(store.hasAffectedLines()).toBe(false);
 
-    menuService.applyAvailability([{ kind: 'product', id: 'granizado', sold_out: true, available: true }]);
+    menuService.applyAvailability([
+      { kind: 'product', id: 'granizado', sold_out: true, available: true },
+    ]);
 
     // Agregar la línea de paleta (disponible) sigue sin bloquear, sin importar el estado de conexión.
     expect(store.hasAffectedLines()).toBe(false);
@@ -4818,10 +5976,22 @@ describe('PosTerminalStore — manejo del 409 unificado por agotado (spec 148, U
   let http: HttpTestingController;
   let menuService: MenuService;
 
-  const granizadoVariant = { id: 'v-16oz', name: '16 oz', price: 8000, available: true, option_groups: [] } as never;
+  const granizadoVariant = {
+    id: 'v-16oz',
+    name: '16 oz',
+    price: 8000,
+    available: true,
+    option_groups: [],
+  } as never;
   const granizado = {
-    id: 'granizado', name: 'Granizado de mora', description: null, image_url: null,
-    available: true, sold_out: false, variants: [granizadoVariant], option_groups: [],
+    id: 'granizado',
+    name: 'Granizado de mora',
+    description: null,
+    image_url: null,
+    available: true,
+    sold_out: false,
+    variants: [granizadoVariant],
+    option_groups: [],
   } as never;
 
   beforeEach(() => {
@@ -4832,7 +6002,15 @@ describe('PosTerminalStore — manejo del 409 unificado por agotado (spec 148, U
         provideHttpClient(),
         provideHttpClientTesting(),
         provideTanStackQuery(new QueryClient()),
-        { provide: PromotionService, useValue: { loadActive: () => {}, activePromotions: () => [], ready: () => false, now: () => new Date() } },
+        {
+          provide: PromotionService,
+          useValue: {
+            loadActive: () => {},
+            activePromotions: () => [],
+            ready: () => false,
+            now: () => new Date(),
+          },
+        },
       ],
     });
     store = TestBed.inject(PosTerminalStore);
@@ -4850,7 +6028,13 @@ describe('PosTerminalStore — manejo del 409 unificado por agotado (spec 148, U
 
   it('motivo manual: el carrito se conserva, se marca la línea y el error es el texto de FR-024', async () => {
     store.selectedTableId.set('t1');
-    store.addDraftFromSelection({ product: granizado, variant: granizadoVariant, options: [], quantity: 1, notes: null } as never);
+    store.addDraftFromSelection({
+      product: granizado,
+      variant: granizadoVariant,
+      options: [],
+      quantity: 1,
+      notes: null,
+    } as never);
     const promise = store.createManualOrderFromDraft();
 
     const req = http.expectOne(`${API}/orders`);
@@ -4859,7 +6043,15 @@ describe('PosTerminalStore — manejo del 409 unificado por agotado (spec 148, U
         detail: {
           error: 'Se agotó: Granizado de mora. Quítalo para continuar',
           productos_agotados: ['Granizado de mora'],
-          agotados: [{ id: 'granizado', tipo: 'producto', nombre: 'Granizado de mora', producto_id: 'granizado', motivo: 'manual' }],
+          agotados: [
+            {
+              id: 'granizado',
+              tipo: 'producto',
+              nombre: 'Granizado de mora',
+              producto_id: 'granizado',
+              motivo: 'manual',
+            },
+          ],
         },
       },
       { status: 409, statusText: 'Conflict' },
@@ -4873,7 +6065,13 @@ describe('PosTerminalStore — manejo del 409 unificado por agotado (spec 148, U
 
   it('motivo inventario: marca el producto como no pedible sin tocar la marca manual', async () => {
     store.selectedTableId.set('t1');
-    store.addDraftFromSelection({ product: granizado, variant: granizadoVariant, options: [], quantity: 1, notes: null } as never);
+    store.addDraftFromSelection({
+      product: granizado,
+      variant: granizadoVariant,
+      options: [],
+      quantity: 1,
+      notes: null,
+    } as never);
     const promise = store.createManualOrderFromDraft();
 
     const req = http.expectOne(`${API}/orders`);
@@ -4882,7 +6080,15 @@ describe('PosTerminalStore — manejo del 409 unificado por agotado (spec 148, U
         detail: {
           error: 'Se agotó: Granizado de mora. Quítalo para continuar',
           productos_agotados: ['Granizado de mora'],
-          agotados: [{ id: 'granizado', tipo: 'producto', nombre: 'Granizado de mora', producto_id: 'granizado', motivo: 'inventario' }],
+          agotados: [
+            {
+              id: 'granizado',
+              tipo: 'producto',
+              nombre: 'Granizado de mora',
+              producto_id: 'granizado',
+              motivo: 'inventario',
+            },
+          ],
         },
       },
       { status: 409, statusText: 'Conflict' },
@@ -4895,7 +6101,13 @@ describe('PosTerminalStore — manejo del 409 unificado por agotado (spec 148, U
 
   it('motivo cantidad: no marca el catálogo, solo la línea (quantityConflicts) y el envío sigue bloqueado', async () => {
     store.selectedTableId.set('t1');
-    store.addDraftFromSelection({ product: granizado, variant: granizadoVariant, options: [], quantity: 5, notes: null } as never);
+    store.addDraftFromSelection({
+      product: granizado,
+      variant: granizadoVariant,
+      options: [],
+      quantity: 5,
+      notes: null,
+    } as never);
     const key = store.draftLines()[0].key;
     const promise = store.createManualOrderFromDraft();
 
@@ -4905,7 +6117,15 @@ describe('PosTerminalStore — manejo del 409 unificado por agotado (spec 148, U
         detail: {
           error: 'Se agotó: Granizado de mora · 16 oz. Quítalo para continuar',
           productos_agotados: ['Granizado de mora · 16 oz'],
-          agotados: [{ id: 'v-16oz', tipo: 'presentacion', nombre: 'Granizado de mora · 16 oz', producto_id: 'granizado', motivo: 'cantidad' }],
+          agotados: [
+            {
+              id: 'v-16oz',
+              tipo: 'presentacion',
+              nombre: 'Granizado de mora · 16 oz',
+              producto_id: 'granizado',
+              motivo: 'cantidad',
+            },
+          ],
         },
       },
       { status: 409, statusText: 'Conflict' },
@@ -4920,7 +6140,13 @@ describe('PosTerminalStore — manejo del 409 unificado por agotado (spec 148, U
 
   it('saveOrder(): un 409 unificado marca lo afectado sin vaciar el carrito', async () => {
     store.selectedOrderId.set('o1');
-    store.addDraftFromSelection({ product: granizado, variant: granizadoVariant, options: [], quantity: 1, notes: null } as never);
+    store.addDraftFromSelection({
+      product: granizado,
+      variant: granizadoVariant,
+      options: [],
+      quantity: 1,
+      notes: null,
+    } as never);
     const promise = store.saveOrder();
 
     const req = http.expectOne(`${API}/orders/o1/items`);
@@ -4929,7 +6155,15 @@ describe('PosTerminalStore — manejo del 409 unificado por agotado (spec 148, U
         detail: {
           error: 'Se agotó: Granizado de mora. Quítalo para continuar',
           productos_agotados: ['Granizado de mora'],
-          agotados: [{ id: 'granizado', tipo: 'producto', nombre: 'Granizado de mora', producto_id: 'granizado', motivo: 'manual' }],
+          agotados: [
+            {
+              id: 'granizado',
+              tipo: 'producto',
+              nombre: 'Granizado de mora',
+              producto_id: 'granizado',
+              motivo: 'manual',
+            },
+          ],
         },
       },
       { status: 409, statusText: 'Conflict' },

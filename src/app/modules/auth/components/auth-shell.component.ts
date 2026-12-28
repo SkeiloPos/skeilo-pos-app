@@ -58,9 +58,7 @@ import { environment } from '../../../../environments/environment';
                   administración de la plataforma.
                 </p>
               </div>
-              <a [href]="publicSiteUrl" class="auth-link-button">
-                Ir al sitio de SkeiloPOS
-              </a>
+              <a [href]="publicSiteUrl" class="auth-link-button"> Ir al sitio de SkeiloPOS </a>
             </div>
           } @else {
             <!-- Sin separación propia: los 14 px entre la insignia y el título
@@ -92,7 +90,7 @@ import { environment } from '../../../../environments/environment';
 
         <footer
           data-testid="auth-footer"
-          class="flex justify-between gap-3 flex-wrap text-[13px]"
+          class="flex justify-between gap-3 flex-wrap text-sm"
           style="color: var(--auth-text-muted)"
         >
           <!-- Calculado, no escrito a mano: un año fijo en el pie envejece solo. -->

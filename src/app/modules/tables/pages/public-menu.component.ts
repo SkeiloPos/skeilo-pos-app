@@ -805,9 +805,9 @@ const REFRESH_DEBOUNCE_MS = 250;
                   }
                   @if (transferMethods().length > 0) {
                     <p class="text-sm text-gray-500">
-                      Estas son las cuentas habilitadas por el negocio para recibir
-                      transferencias. Transfiere el valor exacto de tu pedido y muestra el
-                      comprobante desde la app de tu banco al personal cuando te lo entreguen.
+                      Estas son las cuentas habilitadas por el negocio para recibir transferencias.
+                      Transfiere el valor exacto de tu pedido y muestra el comprobante desde la app
+                      de tu banco al personal cuando te lo entreguen.
                     </p>
                   }
                   <app-payment-methods-info [methods]="transferMethods()" />
@@ -959,7 +959,7 @@ const REFRESH_DEBOUNCE_MS = 250;
               "
             >
               <span class="w-[22px] h-[22px] block"><app-icon name="home" /></span>
-              <span class="text-[11px] font-semibold">Inicio</span>
+              <span class="text-sm font-semibold">Inicio</span>
             </button>
 
             <!-- Siempre presente, con globito solo si hay pedidos: un destino de
@@ -981,7 +981,7 @@ const REFRESH_DEBOUNCE_MS = 250;
                   </span>
                 }
               </span>
-              <span class="text-[11px] font-semibold">Mis pedidos</span>
+              <span class="text-sm font-semibold">Mis pedidos</span>
             </button>
 
             <!-- HU-010: datos de pago consultables en cualquier momento, no solo en el
@@ -994,7 +994,7 @@ const REFRESH_DEBOUNCE_MS = 250;
               "
             >
               <span class="w-[22px] h-[22px] block"><app-icon name="wallet" /></span>
-              <span class="text-[11px] font-semibold">Pago</span>
+              <span class="text-sm font-semibold">Pago</span>
             </button>
 
             <!-- En md+ el carrito ya está fijo en la columna lateral. -->
@@ -1012,7 +1012,7 @@ const REFRESH_DEBOUNCE_MS = 250;
                   </span>
                 }
               </span>
-              <span class="text-[11px] font-semibold">Carrito</span>
+              <span class="text-sm font-semibold">Carrito</span>
             </button>
 
             <button
@@ -1020,7 +1020,7 @@ const REFRESH_DEBOUNCE_MS = 250;
               class="flex flex-col items-center gap-1 h-16 justify-center text-gray-500 hover:text-violet-700 transition-colors"
             >
               <span class="w-[22px] h-[22px] block"><app-icon name="exit" /></span>
-              <span class="text-[11px] font-semibold">Salir</span>
+              <span class="text-sm font-semibold">Salir</span>
             </button>
           </div>
         </nav>
@@ -1647,9 +1647,7 @@ export class PublicMenuComponent implements OnInit, OnDestroy, AvailabilityTarge
     // recarga estando en "Mis pedidos" vuelve ahí.
     this.route.queryParamMap.subscribe((params) => {
       const rawSection = params.get(SECTION_PARAM);
-      this.section.set(
-        rawSection === 'pedidos' || rawSection === 'pago' ? rawSection : 'carta',
-      );
+      this.section.set(rawSection === 'pedidos' || rawSection === 'pago' ? rawSection : 'carta');
       if (params.get(CART_PARAM) === 'abierto') {
         this.cartDrawerOpen.set(true);
         this.router.navigate([], {
@@ -1920,7 +1918,9 @@ export class PublicMenuComponent implements OnInit, OnDestroy, AvailabilityTarge
     }
     const orders = this.myOrders();
     if (orders.some((order) => hasPendingKitchenWork(order))) {
-      if (confirm('Vas a salir de la mesa. Tus pedidos ya enviados siguen en cocina. ¿Continuar?')) {
+      if (
+        confirm('Vas a salir de la mesa. Tus pedidos ya enviados siguen en cocina. ¿Continuar?')
+      ) {
         this.exit();
       }
       return;
@@ -2035,7 +2035,7 @@ export class PublicMenuComponent implements OnInit, OnDestroy, AvailabilityTarge
   // Spec 147: ya no existe el paso intermedio "aceptado para cocina sin
   // cobrar" del modelo viejo. A pedido del usuario se reintrodujo
   // `'confirmado'` como paso de recepción explícito, sin tocar cocina ni
-  // pago -- `status` ('pendiente'/'confirmado'/'entregada') sigue siendo la
+  // pago -- `status` ('pendiente'/'confirmado'/'entregado') sigue siendo la
   // única señal mostrada aquí.
 
   statusLabel(order: DiningOrder): string {
@@ -2057,6 +2057,7 @@ export class PublicMenuComponent implements OnInit, OnDestroy, AvailabilityTarge
   private static readonly QR_STATUS_CLASSES: Record<DiningOrder['status'], string> = {
     pendiente: 'bg-amber-100 text-amber-700 uppercase',
     confirmado: 'bg-sky-100 text-sky-700 uppercase',
+    entregado: 'bg-green-100 text-green-700 uppercase',
     entregada: 'bg-green-100 text-green-700 uppercase',
     cancelada: 'bg-red-100 text-red-600 uppercase',
   };
@@ -2074,7 +2075,7 @@ export class PublicMenuComponent implements OnInit, OnDestroy, AvailabilityTarge
         return 'Esperando al personal';
       case 'confirmado':
         return 'El personal ya recibió tu pedido';
-      case 'entregada':
+      case 'entregado':
         return 'Tu pedido fue entregado';
       case 'cancelada':
         return 'Este pedido fue cancelado';

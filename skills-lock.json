@@ -1,24 +1,25 @@
 {
-  "version": 2,
   "skills": {
     "angular-developer": {
-      "source": "angular/skills",
-      "sourceType": "github",
+      "commit": "d7fa647197e2f4dc35cb66db4d1b0c2d86be13a5",
+      "computedHash": "9b35012ac0bdd4c4c311016b29fecb6cb88a86c344dad3372993dbcaf96b9640",
       "skillPath": "angular-developer/SKILL.md",
-      "computedHash": "c80e348e64396595d2153d044974538f00c6eeb936e303509b411ca65aaf892e"
+      "source": "angular/skills",
+      "sourceType": "github"
     },
     "angular-new-app": {
-      "source": "angular/skills",
-      "sourceType": "github",
+      "computedHash": "0be79572cc707eaf995feb4f3d767594765656edc5deda33b9afa5c7bb177d00",
       "skillPath": "angular-new-app/SKILL.md",
-      "computedHash": "0be79572cc707eaf995feb4f3d767594765656edc5deda33b9afa5c7bb177d00"
+      "source": "angular/skills",
+      "sourceType": "github"
     },
     "ux-heuristics": {
-      "source": "wondelai/skills",
       "commit": "c37678106e63ef1c5472d848fb3d8b8c5b33fafe",
-      "sourceType": "github",
+      "computedHash": "42bf5673212445b63ec0db611cfef58429946b9038b8ba9a6d4397d6161ff93c",
       "skillPath": "ux-heuristics/SKILL.md",
-      "computedHash": "42bf5673212445b63ec0db611cfef58429946b9038b8ba9a6d4397d6161ff93c"
+      "source": "wondelai/skills",
+      "sourceType": "github"
     }
-  }
+  },
+  "version": 2
 }

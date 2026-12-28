@@ -29,9 +29,7 @@ export interface NavItem {
       | 'Inicio'
       | 'Operación'
       | 'Catálogo'
-      | 'Inventario'
       | 'Control'
-      | 'Administración'
       | 'Plataforma';
   };
 }
@@ -55,8 +53,6 @@ export const TENANT_FRAME_GROUP_ORDER = [
   'Inicio',
   'Operación',
   'Catálogo',
-  'Inventario',
   'Control',
-  'Administración',
   'Plataforma',
 ] as const;
