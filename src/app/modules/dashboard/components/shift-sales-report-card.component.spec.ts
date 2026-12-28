@@ -80,9 +80,13 @@ describe('ShiftSalesReportCardComponent — turno sin ventas (spec 119, US5)', (
     // 2026-10-25T23:30Z = 18:30 Bogotá · 17:30 Ciudad de México · 08:30 del 26/10 Tokio
     const ABIERTO: ShiftSummary = { ...TURNO, opened_at: '2026-10-25T23:30:00+00:00' };
 
-    async function opcion(timezone: string): Promise<string> {
-      const el = await crear(timezone, ABIERTO);
-      return (el.querySelector('option')?.textContent ?? '').replace(/\s+/g, ' ').trim();
+    function opcion(timezone: string): string {
+      TestBed.configureTestingModule({
+        imports: [ShiftSalesReportCardComponent],
+        providers: [{ provide: TenantInfoService, useValue: { timezone: () => timezone } }],
+      });
+      const fixture = TestBed.createComponent(ShiftSalesReportCardComponent);
+      return fixture.componentInstance.shiftLabel(ABIERTO).replace(/\s+/g, ' ').trim();
     }
 
     it('Ciudad de México: 25/10/2026 05:30 p. m.', async () => {

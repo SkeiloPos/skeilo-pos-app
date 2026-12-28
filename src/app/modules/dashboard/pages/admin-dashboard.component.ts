@@ -1,11 +1,8 @@
-import { Component, OnInit, computed, effect, inject, signal, untracked } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { FormsModule } from '@angular/forms';
 import { DiningSessionService } from '../../tables/services/dining-session.service';
 import { TenantDatePipe } from '../../../shared/pipes/tenant-date.pipe';
-import { IconMiComponent } from '../../../shared/atoms/icon-mi/icon-mi.component';
 import { CashService } from '../../cash-register/services/cash.service';
-import { InventoryService } from '../../inventory/services/inventory.service';
-import { PlanSummaryService } from '../../plan/services/plan-summary.service';
 import { ShiftReportsService } from '../services/shift-reports.service';
 import { PeriodSalesReport } from '../interfaces/shift-reports.interface';
 import { ShiftSalesReportCardComponent } from '../components/shift-sales-report-card.component';
@@ -23,6 +20,9 @@ import { DailySalesPoint, PaymentMethodsReport } from '../interfaces/shift-repor
 import { PaymentMethodsReportParams } from '../services/shift-reports.service';
 import { PaymentMethodsChartComponent, PaymentMethodSeries } from '../components/payment-methods-chart.component';
 import { KpiCardComponent } from '../../../shared/molecules/kpi-card/kpi-card.component';
+import { SelectComponent, SelectOption } from '../../../shared/atoms/select/select.component';
+import { SelectButton } from 'primeng/selectbutton';
+import { DatePicker } from 'primeng/datepicker';
 
 interface DashboardKpi {
   label: string;
@@ -45,8 +45,7 @@ const TREND_WINDOW_DAYS = 10;
   selector: 'app-admin-dashboard',
   standalone: true,
   imports: [
-    RouterLink,
-    IconMiComponent,
+    FormsModule,
     ShiftSalesReportCardComponent,
     ChartCardComponent,
     RankedBarsChartComponent,
@@ -54,6 +53,9 @@ const TREND_WINDOW_DAYS = 10;
     PieChartComponent,
     PaymentMethodsChartComponent,
     KpiCardComponent,
+    SelectComponent,
+    SelectButton,
+    DatePicker,
   ],
   providers: [TenantDatePipe],
   template: `
@@ -70,69 +72,75 @@ const TREND_WINDOW_DAYS = 10;
         }
       </div>
 
-      <!-- Reporte operativo por turno (spec 119) -->
-      <div class="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
-        <div class="flex items-start justify-between gap-4 flex-wrap p-5 pb-4">
+      <!-- Estadísticas de ventas: tendencia reciente, independiente del período de abajo (spec 122, FR-004) -->
+      <app-chart-card
+        title="Estadísticas de ventas"
+        [loading]="loadingTrend()"
+        [empty]="trendDays().length === 0"
+        emptyText="Sin ventas en los días más recientes"
+        [height]="280"
+      >
+        <p-selectbutton
+          card-actions
+          [options]="trendModeOptions"
+          optionLabel="label"
+          optionValue="value"
+          [ngModel]="trendMode()"
+          (ngModelChange)="trendMode.set($event)"
+        />
+        <p class="text-3xl font-bold text-gray-900 tabular-nums">{{ trendBigNumber() }}</p>
+        <p class="text-xs text-gray-400 mb-4">{{ trendBigLabel() }}</p>
+        <app-line-chart [labels]="trendLabels()" [values]="trendValues()" [kind]="trendMode() === 'orders' ? 'units' : 'money'" [height]="200" />
+      </app-chart-card>
+
+      <!-- Reporte operativo por turno (spec 119): sin card contenedora -- las gráficas
+           de abajo ya son cards por sí mismas, y no se anida una card dentro de otra. -->
+      <div>
+        <div class="flex items-start justify-between gap-4 flex-wrap mb-4">
           <div>
-            <h2 class="text-sm font-semibold text-gray-800">Reporte operativo</h2>
+            <h2 class="text-base font-bold text-gray-900">Reporte operativo</h2>
             <p class="text-xs text-gray-400 mt-0.5">Ventas por turno de caja</p>
           </div>
           <div class="flex items-center gap-2 flex-wrap">
-            <select
-              [value]="period()"
-              (change)="onPeriodChange($event)"
-              class="px-3 py-2 rounded-lg border border-gray-200 text-sm text-gray-700 bg-white shadow-sm focus:outline-none focus:ring-2 focus:ring-indigo-400"
-            >
-              <option value="current_shift">Turno actual</option>
-              <option value="shift">Turno específico</option>
-              <option value="day">Día</option>
-              <option value="week">Semana</option>
-              <option value="month">Mes</option>
-              <option value="range">Rango personalizado</option>
-            </select>
+            <app-select
+              class="min-w-[180px]"
+              [options]="periodOptions"
+              [ngModel]="period()"
+              (ngModelChange)="onPeriodSelect($event)"
+            />
             @if (period() !== 'shift') {
-              <select
-                [value]="cashRegisterId()"
-                (change)="onRegisterChange($event)"
-                class="px-3 py-2 rounded-lg border border-gray-200 text-sm text-gray-700 bg-white shadow-sm focus:outline-none focus:ring-2 focus:ring-indigo-400"
-              >
-                <option value="">Todas las cajas</option>
-                @for (r of cashService.registers(); track r.id) {
-                  <option [value]="r.id">{{ r.name }}</option>
-                }
-              </select>
+              <app-select
+                class="min-w-[160px]"
+                [options]="registerOptions()"
+                placeholder="Todas las cajas"
+                [ngModel]="cashRegisterId()"
+                (ngModelChange)="onRegisterSelect($event)"
+              />
             }
           </div>
         </div>
 
         @if (period() === 'range') {
-          <div class="flex items-center gap-2 flex-wrap px-5 pb-4">
-            <input
-              type="date"
-              [value]="dateFrom()"
-              (change)="onDateFromChange($event)"
-              class="px-3 py-2 rounded-lg border border-gray-200 text-sm text-gray-700 bg-white shadow-sm focus:outline-none focus:ring-2 focus:ring-indigo-400"
-            />
-            <span class="text-xs text-gray-400">a</span>
-            <input
-              type="date"
-              [value]="dateTo()"
-              (change)="onDateToChange($event)"
-              class="px-3 py-2 rounded-lg border border-gray-200 text-sm text-gray-700 bg-white shadow-sm focus:outline-none focus:ring-2 focus:ring-indigo-400"
+          <div class="mb-4">
+            <p-datepicker
+              selectionMode="range"
+              dateFormat="yy-mm-dd"
+              [readonlyInput]="true"
+              placeholder="Elige un rango de fechas"
+              [ngModel]="dateRangeValue()"
+              (ngModelChange)="onDateRangeChange($event)"
             />
           </div>
         }
 
         @if (period() === 'shift') {
-          <div class="px-5 pb-5">
-            <app-shift-sales-report-card (shiftIdChange)="onShiftIdChange($event)" />
-          </div>
+          <app-shift-sales-report-card (shiftIdChange)="onShiftIdChange($event)" />
         } @else {
           @if (periodError()) {
-            <p class="text-sm text-red-600 px-5 pb-5">{{ periodError() }}</p>
+            <p class="text-sm text-red-600">{{ periodError() }}</p>
           } @else {
             @if (period() === 'current_shift' && periodReport()?.is_live) {
-              <div class="px-5 pb-4">
+              <div class="mb-4">
                 <span
                   class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 text-xs font-bold"
                 >
@@ -145,7 +153,7 @@ const TREND_WINDOW_DAYS = 10;
               </div>
             }
 
-            <div class="p-5 grid grid-cols-1 lg:grid-cols-2 gap-4">
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
               <app-chart-card
                 title="Productos más vendidos"
                 [loading]="loadingPeriod()"
@@ -153,19 +161,14 @@ const TREND_WINDOW_DAYS = 10;
                 emptyText="Sin ventas en este período"
                 [height]="200"
               >
-                <div card-actions role="group" aria-label="Ver por" class="flex p-0.5 border border-gray-200 rounded-lg bg-gray-50">
-                  @for (m of topModeOptions; track m.value) {
-                    <button
-                      type="button"
-                      [attr.aria-pressed]="topMode() === m.value"
-                      (click)="topMode.set(m.value)"
-                      class="h-8 px-3 rounded-md text-xs font-semibold transition-colors"
-                      [class.bg-indigo-600]="topMode() === m.value"
-                      [class.text-white]="topMode() === m.value"
-                      [class.text-gray-600]="topMode() !== m.value"
-                    >{{ m.label }}</button>
-                  }
-                </div>
+                <p-selectbutton
+                  card-actions
+                  [options]="topModeOptions"
+                  optionLabel="label"
+                  optionValue="value"
+                  [ngModel]="topMode()"
+                  (ngModelChange)="topMode.set($event)"
+                />
                 <app-ranked-bars-chart [labels]="topProductLabels()" [values]="topProductValues()" [kind]="topMode() === 'revenue' ? 'money' : 'units'" />
               </app-chart-card>
               <app-chart-card
@@ -182,32 +185,6 @@ const TREND_WINDOW_DAYS = 10;
         }
       </div>
 
-      <!-- Estadísticas de ventas: tendencia reciente, independiente del período de arriba (spec 122, FR-004) -->
-      <app-chart-card
-        title="Estadísticas de ventas"
-        [loading]="loadingTrend()"
-        [empty]="trendDays().length === 0"
-        emptyText="Sin ventas en los días más recientes"
-        [height]="280"
-      >
-        <div card-actions role="group" aria-label="Indicador de la tendencia" class="flex border border-gray-200 rounded-lg bg-gray-50 p-0.5 gap-0.5">
-          @for (t of trendModeOptions; track t.value) {
-            <button
-              type="button"
-              [attr.aria-pressed]="trendMode() === t.value"
-              (click)="trendMode.set(t.value)"
-              class="h-9 px-3.5 rounded-md text-sm font-semibold transition-colors"
-              [class.bg-indigo-600]="trendMode() === t.value"
-              [class.text-white]="trendMode() === t.value"
-              [class.text-gray-600]="trendMode() !== t.value"
-            >{{ t.label }}</button>
-          }
-        </div>
-        <p class="text-3xl font-bold text-gray-900 tabular-nums">{{ trendBigNumber() }}</p>
-        <p class="text-xs text-gray-400 mb-4">{{ trendBigLabel() }}</p>
-        <app-line-chart [labels]="trendLabels()" [values]="trendValues()" [kind]="trendMode() === 'orders' ? 'units' : 'money'" [height]="200" />
-      </app-chart-card>
-
       <!-- Ingresos por método de pago: sigue el período de arriba, granularidad adaptativa (spec 122, FR-007) -->
       <app-chart-card
         title="Ingresos por método de pago"
@@ -218,29 +195,27 @@ const TREND_WINDOW_DAYS = 10;
         emptyText="Sin ingresos en este período"
         [height]="280"
       >
-        <div card-actions role="group" aria-label="Filtrar métodos de pago" class="flex gap-2 flex-wrap">
-          @for (m of pmMethods(); track m.id) {
-            <button
-              type="button"
-              [attr.aria-pressed]="!pmDisabledMethods().has(m.id)"
-              (click)="togglePmMethod(m.id)"
-              class="h-9 px-3 rounded-full text-sm font-semibold border transition-colors flex items-center gap-2"
-              [class.border-indigo-300]="!pmDisabledMethods().has(m.id)"
-              [class.bg-indigo-50]="!pmDisabledMethods().has(m.id)"
-              [class.text-indigo-700]="!pmDisabledMethods().has(m.id)"
-              [class.border-gray-200]="pmDisabledMethods().has(m.id)"
-              [class.text-gray-400]="pmDisabledMethods().has(m.id)"
-            >
-              <span class="w-2.5 h-2.5 rounded-full" [style.background]="m.color"></span>
-              {{ m.name }}
-            </button>
-          }
-        </div>
+        <p-selectbutton
+          card-actions
+          [options]="pmMethods()"
+          optionLabel="name"
+          optionValue="id"
+          [multiple]="true"
+          [ngModel]="pmEnabledIds()"
+          (ngModelChange)="onPmEnabledChange($event)"
+        >
+          <ng-template #item let-item>
+            <span class="inline-flex items-center gap-2">
+              <span class="w-2.5 h-2.5 rounded-full" [style.background]="item.color"></span>
+              {{ item.name }}
+            </span>
+          </ng-template>
+        </p-selectbutton>
 
         @if (pmVisibleTotals().length > 0) {
-          <div class="grid gap-4 mt-4 mb-6" style="grid-template-columns:repeat(auto-fit,minmax(180px,1fr))">
+          <div class="flex flex-wrap gap-x-6 gap-y-4 mt-4 mb-6 divide-x divide-gray-100">
             @for (t of pmVisibleTotals(); track t.name) {
-              <div class="border border-gray-100 rounded-xl p-5 flex flex-col gap-2 bg-gray-50">
+              <div class="flex flex-col gap-1 pl-6 first:pl-0">
                 <span class="text-xs font-semibold text-gray-600 flex items-center gap-2">
                   <span class="w-2.5 h-2.5 rounded-full" [style.background]="t.color"></span>
                   {{ t.name }}
@@ -254,25 +229,6 @@ const TREND_WINDOW_DAYS = 10;
 
         <app-payment-methods-chart [labels]="pmBucketLabels()" [series]="pmVisibleSeries()" [height]="220" />
       </app-chart-card>
-
-      <!-- Stock bajo (spec 122, FR-008): reutiliza InventoryService.loadLowStock(), ya existente. -->
-      @if (inventarioIncluido() && inventoryService.lowStockItems().length > 0) {
-        <div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-5">
-          <div class="flex items-center justify-between mb-3">
-            <h2 class="text-sm font-semibold text-gray-800">Stock bajo</h2>
-            <a routerLink="/dashboard/inventario" class="text-xs text-indigo-600 font-medium hover:underline">Ver inventario</a>
-          </div>
-          <div class="space-y-2">
-            @for (item of inventoryService.lowStockItems(); track item.id) {
-              <div class="flex items-center gap-3 px-3 py-2.5 bg-amber-50 border border-amber-100 rounded-lg">
-                <app-mi-icon name="warning" [size]="16" class="text-amber-600 shrink-0" />
-                <span class="flex-1 text-sm text-gray-700">{{ item.name }}</span>
-                <span class="text-sm font-semibold text-amber-700">{{ item.current_stock }} restante(s)</span>
-              </div>
-            }
-          </div>
-        </div>
-      }
     </div>
   `,
 })
@@ -283,20 +239,6 @@ export class AdminDashboardComponent implements OnInit {
   private readonly shiftReportsService = inject(ShiftReportsService);
   private readonly tenantDate = inject(TenantDatePipe);
   private readonly tenantInfo = inject(TenantInfoService);
-  readonly inventoryService = inject(InventoryService);
-  private readonly planSummaryService = inject(PlanSummaryService);
-
-  /** Spec 141 (FR-014): «Stock bajo» pertenece al módulo Inventario. Sin él no se pide ni se pinta la tarjeta. */
-  readonly inventarioIncluido = computed(() => this.planSummaryService.includes('inventario'));
-
-  constructor() {
-    // Carga de fondo condicionada al plan, no a `ngOnInit`: en una recarga directa el resumen del plan
-    // puede llegar después de la primera vista. Fail-closed mientras es desconocido (`includes`) y
-    // reactivo: la petición sale una sola vez en cuanto el resumen dice que el módulo está incluido.
-    effect(() => {
-      if (this.inventarioIncluido()) untracked(() => void this.inventoryService.loadLowStock());
-    });
-  }
 
   /** El 4º KPI -- antes se derivaba de `listOrders()` completo (todas las
    *  órdenes del negocio con items/options/toppings) filtrado en el cliente;
@@ -320,10 +262,26 @@ export class AdminDashboardComponent implements OnInit {
 
   // ── Reporte operativo por turno (spec 119) ──────────────────────────────
 
+  readonly periodOptions: SelectOption[] = [
+    { value: 'current_shift', label: 'Turno actual' },
+    { value: 'shift', label: 'Turno específico' },
+    { value: 'day', label: 'Día' },
+    { value: 'week', label: 'Semana' },
+    { value: 'month', label: 'Mes' },
+    { value: 'range', label: 'Rango personalizado' },
+  ];
+
+  readonly registerOptions = computed<SelectOption[]>(() =>
+    this.cashService.registers().map((r) => ({ value: r.id, label: r.name })),
+  );
+
   readonly period = signal<ReportPeriodOption>('day');
   readonly cashRegisterId = signal('');
   readonly dateFrom = signal('');
   readonly dateTo = signal('');
+  /** Valor crudo del `p-datepicker` en modo rango -- `dateFrom`/`dateTo` (strings
+   *  `yyyy-MM-dd`) siguen siendo la fuente para `ShiftReportsService`. */
+  readonly dateRangeValue = signal<Date[] | null>(null);
 
   readonly periodReport = signal<PeriodSalesReport | null>(null);
   readonly loadingPeriod = signal(false);
@@ -438,6 +396,13 @@ export class AdminDashboardComponent implements OnInit {
     return [...seen.entries()].map(([id, name], i) => ({ id, name, color: seriesColor(i) }));
   });
 
+  /** Complemento de `pmDisabledMethods()`, para el `p-selectbutton[multiple]` de los chips. */
+  readonly pmEnabledIds = computed(() =>
+    this.pmMethods()
+      .filter((m) => !this.pmDisabledMethods().has(m.id))
+      .map((m) => m.id),
+  );
+
   private readonly pmBucketKeys = computed(() => {
     const keys = new Set((this.paymentMethodsReport()?.rows ?? []).map((r) => r.bucket_start));
     return [...keys].sort();
@@ -500,10 +465,11 @@ export class AdminDashboardComponent implements OnInit {
     });
   });
 
-  togglePmMethod(id: string): void {
-    const next = new Set(this.pmDisabledMethods());
-    if (next.has(id)) next.delete(id); else next.add(id);
-    this.pmDisabledMethods.set(next);
+  /** El `p-selectbutton[multiple]` manda la lista de IDs ENCENDIDOS; se traduce
+   *  al complemento (`pmDisabledMethods`) para no tocar el resto de los computed. */
+  onPmEnabledChange(enabledIds: string[]): void {
+    const disabled = new Set(this.pmMethods().map((m) => m.id).filter((id) => !enabledIds.includes(id)));
+    this.pmDisabledMethods.set(disabled);
   }
 
   /** Etiqueta del eje X en la zona del NEGOCIO, no en la del navegador (spec 138, FR-008). */
@@ -555,8 +521,7 @@ export class AdminDashboardComponent implements OnInit {
     }
   }
 
-  onPeriodChange(event: Event): void {
-    const period = (event.target as HTMLSelectElement).value as ReportPeriodOption;
+  onPeriodSelect(period: ReportPeriodOption): void {
     this.period.set(period);
     // "Turno específico" delega el reporte en <app-shift-sales-report-card> y no
     // llama a loadPeriodReport(): sin este reseteo, las cards de KPI (siempre
@@ -567,22 +532,31 @@ export class AdminDashboardComponent implements OnInit {
     this.loadPaymentMethods();
   }
 
-  onRegisterChange(event: Event): void {
-    this.cashRegisterId.set((event.target as HTMLSelectElement).value);
+  onRegisterSelect(cashRegisterId: string): void {
+    this.cashRegisterId.set(cashRegisterId);
     this.loadPeriodReport();
     this.loadPaymentMethods();
   }
 
-  onDateFromChange(event: Event): void {
-    this.dateFrom.set((event.target as HTMLInputElement).value);
-    this.loadPeriodReport();
-    this.loadPaymentMethods();
+  onDateRangeChange(range: Date[] | null): void {
+    this.dateRangeValue.set(range);
+    const [from, to] = range ?? [];
+    this.dateFrom.set(this.toDateString(from));
+    this.dateTo.set(this.toDateString(to));
+    if (this.dateFrom() && this.dateTo()) {
+      this.loadPeriodReport();
+      this.loadPaymentMethods();
+    }
   }
 
-  onDateToChange(event: Event): void {
-    this.dateTo.set((event.target as HTMLInputElement).value);
-    this.loadPeriodReport();
-    this.loadPaymentMethods();
+  /** `yyyy-MM-dd` en hora LOCAL (no UTC) -- mismo formato que ya esperaba
+   *  `ShiftReportsService` de los `<input type="date">` nativos. */
+  private toDateString(d: Date | null | undefined): string {
+    if (!d) return '';
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
+    return `${y}-${m}-${day}`;
   }
 
   /** `<app-shift-sales-report-card>` avisa el turno elegido (FR-007). */

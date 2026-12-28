@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, EventEmitter, OnInit, Output, computed, inject, signal } from '@angular/core';
+import { FormsModule } from '@angular/forms';
 import { CashService } from '../../cash-register/services/cash.service';
 import { ShiftSummary } from '../../cash-register/interfaces/cash.interface';
 import { ShiftReportsService } from '../services/shift-reports.service';
@@ -10,6 +11,7 @@ import { ChartCardComponent } from '../../../shared/molecules/chart-card/chart-c
 import { RankedBarsChartComponent } from '../../../shared/organisms/charts/ranked-bars-chart.component';
 import { ShareBarChartComponent, ShareItem } from '../../../shared/organisms/charts/share-bar-chart.component';
 import { StatTileComponent } from '../../../shared/molecules/stat-tile/stat-tile.component';
+import { SelectComponent, SelectOption } from '../../../shared/atoms/select/select.component';
 
 /**
  * Reporte operativo de UN turno elegido (spec 119, US1): selector de turnos
@@ -22,22 +24,16 @@ import { StatTileComponent } from '../../../shared/molecules/stat-tile/stat-tile
   selector: 'app-shift-sales-report-card',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ChartCardComponent, StatTileComponent, RankedBarsChartComponent, ShareBarChartComponent],
+  imports: [ChartCardComponent, StatTileComponent, RankedBarsChartComponent, ShareBarChartComponent, SelectComponent, FormsModule],
   template: `
     <div class="space-y-4">
-      <select
-        [value]="selectedShiftId()"
-        (change)="onSelectShift($event)"
-        [disabled]="shifts().length === 0"
-        class="px-3 py-2 rounded-lg border border-gray-200 text-sm text-gray-700 bg-white shadow-sm focus:outline-none focus:ring-2 focus:ring-indigo-400 max-w-full"
-      >
-        @if (shifts().length === 0) {
-          <option value="">Sin turnos cerrados todavía</option>
-        }
-        @for (s of shifts(); track s.id) {
-          <option [value]="s.id">{{ shiftLabel(s) }}</option>
-        }
-      </select>
+      <app-select
+        class="max-w-full"
+        [options]="shiftOptions()"
+        placeholder="Sin turnos cerrados todavía"
+        [ngModel]="selectedShiftId()"
+        (ngModelChange)="onSelectShift($event)"
+      />
 
       @if (loadError()) {
         <p class="text-sm text-red-600">{{ loadError() }}</p>
@@ -93,6 +89,9 @@ export class ShiftSalesReportCardComponent implements OnInit {
   @Output() readonly shiftIdChange = new EventEmitter<string>();
 
   readonly shifts = signal<ShiftSummary[]>([]);
+  readonly shiftOptions = computed<SelectOption[]>(() =>
+    this.shifts().map((s) => ({ value: s.id, label: this.shiftLabel(s) })),
+  );
   readonly selectedShiftId = signal('');
   readonly report = signal<ShiftSalesReport | null>(null);
   readonly loading = signal(false);
@@ -124,8 +123,7 @@ export class ShiftSalesReportCardComponent implements OnInit {
     }
   }
 
-  async onSelectShift(event: Event): Promise<void> {
-    const id = (event.target as HTMLSelectElement).value;
+  async onSelectShift(id: string): Promise<void> {
     this.selectedShiftId.set(id);
     this.shiftIdChange.emit(id);
     if (id) await this.load(id);

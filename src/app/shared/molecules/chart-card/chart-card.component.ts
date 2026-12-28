@@ -1,9 +1,11 @@
 import { ChangeDetectionStrategy, Component, Input } from '@angular/core';
+import { Card } from 'primeng/card';
 
 /**
  * La tarjeta que envuelve a cada gráfica: título, icono, ranura de acciones y
  * los tres estados —cargando, error, vacío— que antes cada sección de Informes
- * repetía a mano con su propio marcado.
+ * repetía a mano con su propio marcado. Construida sobre `p-card` de PrimeNG
+ * (mismo criterio que `KpiCardComponent`).
  *
  * El contenido se proyecta, así que sirve igual para una gráfica que para una
  * tabla o una lista.
@@ -18,8 +20,9 @@ import { ChangeDetectionStrategy, Component, Input } from '@angular/core';
   // de ventas" + "Ingresos por método de pago") no tiene ningún efecto: los
   // márgenes verticales se ignoran en elementos inline.
   host: { class: 'block' },
+  imports: [Card],
   template: `
-    <section class="bg-white rounded-2xl border border-gray-100 shadow-sm p-5 sm:p-6">
+    <p-card styleClass="!border !border-gray-200 !shadow-none h-full flex flex-col">
       <div class="flex items-start justify-between gap-4 flex-wrap mb-4">
         <div class="min-w-0">
           <h2 class="text-base font-bold text-gray-900 flex items-center gap-2">
@@ -58,7 +61,7 @@ import { ChangeDetectionStrategy, Component, Input } from '@angular/core';
       } @else {
         <ng-content />
       }
-    </section>
+    </p-card>
   `,
 })
 export class ChartCardComponent {
