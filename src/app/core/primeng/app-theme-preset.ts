@@ -49,6 +49,20 @@ export const AppLaraPreset = definePreset(Lara, {
         surface: palette('{slate}'),
       },
       dark: {
+        // bugfix: Lara pinta el botón primario en modo oscuro con
+        // {primary.400} (versión pálida/desaturada) + texto oscuro
+        // ({surface.900}) -- convención propia de Lara para "aclarar" el
+        // color en fondos oscuros, pero con la marca (violeta) se ve como un
+        // botón deshabilitado en vez de la acción principal. Se usa el mismo
+        // violeta vivo que en claro (contraste ya probado con texto blanco),
+        // un escalón más claro que el reposo de luz (500 en vez de 600) para
+        // no perder legibilidad sobre el fondo oscuro del tema.
+        primary: {
+          color: '{primary.500}',
+          contrastColor: '#ffffff',
+          hoverColor: '{primary.400}',
+          activeColor: '{primary.300}',
+        },
         surface: palette('{slate}'),
       },
     },
