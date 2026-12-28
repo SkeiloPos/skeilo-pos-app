@@ -1,4 +1,5 @@
 import { Routes } from '@angular/router';
+import { provideCharts, withDefaultRegisterables } from 'ng2-charts';
 import { DashboardLayoutComponent } from './layout/dashboard-layout.component';
 import { roleGuard } from '../../core/guards/role.guard';
 import { planModuleGuard } from '../../core/guards/plan-module.guard';
@@ -8,6 +9,9 @@ export const dashboardRoutes: Routes = [
   {
     path: '',
     component: DashboardLayoutComponent,
+    // Chart.js solo lo usan las vistas de este módulo (admin, reports); registrarlo
+    // aquí en vez de en app.config.ts lo saca del bundle inicial hacia este chunk lazy.
+    providers: [provideCharts(withDefaultRegisterables())],
     children: [
       {
         path: '',
