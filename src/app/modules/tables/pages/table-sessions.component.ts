@@ -5,11 +5,18 @@ import {
   HostListener,
   OnDestroy,
   OnInit,
+  computed,
   inject,
   signal,
   viewChild,
 } from '@angular/core';
+import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
+import { IconField } from 'primeng/iconfield';
+import { InputIcon } from 'primeng/inputicon';
+import { InputText } from 'primeng/inputtext';
+import { Select } from 'primeng/select';
+import { SelectButton } from 'primeng/selectbutton';
 import { PosTerminalStore } from '../services/pos-terminal.store';
 import { PosTablesPanelComponent } from '../components/pos-tables-panel.component';
 import { IconLucideComponent } from '../../../shared/atoms/icon-lucide/icon-lucide.component';
@@ -36,9 +43,15 @@ import { ButtonComponent } from '../../../shared/atoms/button/button.component';
   changeDetection: ChangeDetectionStrategy.OnPush,
   providers: [PosTerminalStore],
   imports: [
+    FormsModule,
     PosTablesPanelComponent,
     IconLucideComponent,
     ButtonComponent,
+    IconField,
+    InputIcon,
+    InputText,
+    Select,
+    SelectButton,
   ],
   template: `
     <div class="terminal-theme flex flex-col -m-4 md:-m-6 bg-[var(--terminal-color-canvas)] ">
@@ -80,20 +93,18 @@ import { ButtonComponent } from '../../../shared/atoms/button/button.component';
                        el mockup no lo ofrece en esta franja (se llega a él con
                        el atajo F2); el ancho estrecho lo prioriza para las
                        pestañas. -->
-                    <div class="relative shrink-0 hidden sm:block">
-                      <span
-                        class="absolute left-3 top-1/2 -translate-y-1/2 flex items-center pointer-events-none"
-                        style="color:var(--terminal-color-text-muted)"
-                      >
+                    <p-iconfield class="shrink-0 hidden sm:block" iconPosition="left">
+                      <p-inputicon style="color:var(--terminal-color-text-muted)">
                         <app-lucide-icon name="search" [size]="16" />
-                      </span>
+                      </p-inputicon>
                       <input
                         #searchInput
+                        pInputText
                         type="text"
                         [value]="store.search()"
                         (input)="store.search.set($any($event.target).value)"
                         placeholder="Buscar mesa…"
-                        class="w-44 sm:w-52 h-9 pl-9 pr-12 rounded-[8px] text-[14px] border focus:outline-none"
+                        class="w-44 sm:w-52 h-9 pr-12 text-[14px]"
                         style="background:var(--terminal-color-surface);border-color:var(--terminal-color-border-strong);color:var(--terminal-color-text-primary)"
                       />
                       <span
@@ -102,29 +113,19 @@ import { ButtonComponent } from '../../../shared/atoms/button/button.component';
                       >
                         F2
                       </span>
-                    </div>
+                    </p-iconfield>
                   }
                   <!-- Pestañas: ocupan todo el ancho de su propia fila en móvil
                      (mismo patrón que el mockup de referencia en pantallas
                      angostas), auto-ancho desde sm. -->
-                  <nav
-                    class="flex items-center gap-1 p-1 rounded-[10px] overflow-x-auto sm:overflow-visible shrink-0 w-full sm:w-auto"
-                    style="background:var(--terminal-color-surface-soft)"
-                  >
-                    @for (t of orderTypeTabs; track t.key) {
-                      <button
-                        (click)="selectTab(t.key)"
-                        class="flex-1 sm:flex-none h-9 px-3.5 rounded-[8px] text-[13px] font-semibold flex items-center justify-center gap-2 transition-colors whitespace-nowrap"
-                        [style]="
-                          store.orderTypeTab() === t.key
-                            ? 'background:var(--terminal-color-surface);color:var(--terminal-color-text-primary);box-shadow:0 1px 2px rgba(15,23,42,.08)'
-                            : 'background:transparent;color:var(--terminal-color-text-secondary)'
-                        "
-                      >
-                        {{ t.label }}
-                      </button>
-                    }
-                  </nav>
+                  <p-selectbutton
+                    class="shrink-0 w-full sm:w-auto overflow-x-auto sm:overflow-visible"
+                    [options]="orderTypeTabs"
+                    optionLabel="label"
+                    optionValue="key"
+                    [ngModel]="store.orderTypeTab()"
+                    (ngModelChange)="selectTab($event)"
+                  />
                   @if (store.orderTypeTab() === 'mesas') {
                     <!-- Filtro de ocupación (FR-003): un único selector en vez de
                        un botón por opción (mockup: tPills como <select>), misma
@@ -132,25 +133,16 @@ import { ButtonComponent } from '../../../shared/atoms/button/button.component';
                        móvil -- su versión compacta (solo ícono) vive junto al
                        CTA "Crear pedido nuevo", como en el mockup de referencia
                        a ese ancho. -->
-                    <label class="relative shrink-0 hidden sm:block">
-                      <select
-                        aria-label="Filtrar por estado"
-                        [value]="store.filter()"
-                        (change)="store.filter.set($any($event.target).value)"
-                        class="h-9 pl-3 pr-9 rounded-[8px] text-[13px] font-semibold border appearance-none cursor-pointer focus:outline-none"
-                        style="background:var(--terminal-color-surface);border-color:var(--terminal-color-border-strong);color:var(--terminal-color-text-primary)"
-                      >
-                        @for (f of filters; track f.key) {
-                          <option [value]="f.key">{{ f.label }} · {{ countFor(f.key) }}</option>
-                        }
-                      </select>
-                      <span
-                        class="absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none"
-                        style="color:var(--terminal-color-text-secondary)"
-                      >
-                        <app-lucide-icon name="chevron-down" [size]="16" />
-                      </span>
-                    </label>
+                    <p-select
+                      class="shrink-0 hidden sm:block"
+                      aria-label="Filtrar por estado"
+                      appendTo="self"
+                      [options]="filterOptions()"
+                      optionLabel="label"
+                      optionValue="key"
+                      [ngModel]="store.filter()"
+                      (ngModelChange)="store.filter.set($event)"
+                    />
                   }
               </div>
 
@@ -205,41 +197,31 @@ import { ButtonComponent } from '../../../shared/atoms/button/button.component';
               class="sm:hidden flex flex-col gap-3 px-4 py-3 border-b shrink-0"
               style="border-color:var(--terminal-color-border);background:var(--terminal-color-surface)"
             >
-              <div class="relative w-full">
-                <span
-                  class="absolute left-3 top-1/2 -translate-y-1/2 flex items-center pointer-events-none"
-                  style="color:var(--terminal-color-text-muted)"
-                >
+              <p-iconfield class="w-full" iconPosition="left">
+                <p-inputicon style="color:var(--terminal-color-text-muted)">
                   <app-lucide-icon name="search" [size]="16" />
-                </span>
+                </p-inputicon>
                 <input
+                  pInputText
                   type="text"
                   [value]="store.search()"
                   (input)="store.search.set($any($event.target).value)"
                   placeholder="Buscar mesa…"
-                  class="w-full h-11 pl-9 pr-3 rounded-[8px] text-[14px] border focus:outline-none"
+                  class="w-full h-11 text-[14px]"
                   style="background:var(--terminal-color-surface);border-color:var(--terminal-color-border-strong);color:var(--terminal-color-text-primary)"
                 />
-              </div>
-              <label class="relative w-full">
-                <select
-                  aria-label="Filtrar por estado"
-                  [value]="store.filter()"
-                  (change)="store.filter.set($any($event.target).value)"
-                  class="w-full h-11 pl-3 pr-9 rounded-[8px] text-[13px] font-semibold border appearance-none cursor-pointer focus:outline-none"
-                  style="background:var(--terminal-color-surface);border-color:var(--terminal-color-border-strong);color:var(--terminal-color-text-primary)"
-                >
-                  @for (f of filters; track f.key) {
-                    <option [value]="f.key">{{ f.label }} · {{ countFor(f.key) }}</option>
-                  }
-                </select>
-                <span
-                  class="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none"
-                  style="color:var(--terminal-color-text-secondary)"
-                >
-                  <app-lucide-icon name="chevron-down" [size]="16" />
-                </span>
-              </label>
+              </p-iconfield>
+              <p-select
+                class="w-full"
+                styleClass="w-full"
+                aria-label="Filtrar por estado"
+                appendTo="self"
+                [options]="filterOptions()"
+                optionLabel="label"
+                optionValue="key"
+                [ngModel]="store.filter()"
+                (ngModelChange)="store.filter.set($event)"
+              />
             </div>
           }
 
@@ -294,6 +276,13 @@ export class TableSessionsComponent implements OnInit, OnDestroy {
    *  tFiltOpen): despliega/oculta el buscador + filtro de ocupación debajo
    *  de la sub-barra en anchos angostos, donde no caben en la misma fila. */
   readonly mobileFiltersOpen = signal(false);
+
+  /** Opciones del filtro de ocupación (`p-select`) con su conteo ya incluido
+   *  en la etiqueta ("Todas · 3") -- `p-select` no soporta una segunda
+   *  interpolación por opción como el `<option>` nativo de antes. */
+  readonly filterOptions = computed(() =>
+    this.filters.map((f) => ({ key: f.key, label: `${f.label} · ${this.countFor(f.key)}` })),
+  );
 
   focusSearch(): void {
     this.searchInput()?.nativeElement.focus();

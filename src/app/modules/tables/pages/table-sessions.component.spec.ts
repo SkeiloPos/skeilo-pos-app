@@ -7,6 +7,7 @@ import { QueryClient, provideTanStackQuery } from '@tanstack/angular-query-exper
 import { TableSessionsComponent } from './table-sessions.component';
 import { PosTerminalStore } from '../services/pos-terminal.store';
 import { PromotionService } from '../../promotions/services/promotion.service';
+import { polyfillMatchMedia } from '../../../shared/testing/match-media-polyfill';
 
 /** spec 077 introdujo `AuthService → PushRegistrationService → SwPush` en el
  *  árbol de inyección de esta página; los TestBeds de este archivo no proveían
@@ -342,6 +343,8 @@ describe('TableSessionsComponent — buscador y filtro de ocupación en la sub-b
   let fixture: ComponentFixture<TableSessionsComponent>;
   let store: PosTerminalStore;
 
+  beforeAll(() => polyfillMatchMedia());
+
   beforeEach(() => {
     TestBed.resetTestingModule();
     TestBed.configureTestingModule({
@@ -360,6 +363,17 @@ describe('TableSessionsComponent — buscador y filtro de ocupación en la sub-b
     vi.spyOn(store, 'init').mockResolvedValue(undefined);
   });
 
+  // Rediseño visual (PrimeNG): el filtro de ocupación pasó de un `<select>`
+  // nativo a `p-select` -- se consulta por `role="combobox"`/`role="option"`,
+  // mismo patrón que `select.component.spec.ts`.
+  function filterCombobox(root: HTMLElement = fixture.nativeElement): HTMLElement {
+    return root.querySelector('[aria-label="Filtrar por estado"]') as HTMLElement;
+  }
+
+  function filterOptionEls(root: HTMLElement = fixture.nativeElement): HTMLLIElement[] {
+    return Array.from(root.querySelectorAll('li[role="option"]'));
+  }
+
   it('en la pestaña "Mesas", sin selección, muestra el buscador con ícono lucide y el filtro de ocupación', () => {
     fixture.detectChanges();
 
@@ -367,8 +381,7 @@ describe('TableSessionsComponent — buscador y filtro de ocupación en la sub-b
     const input = el.querySelector('input[placeholder="Buscar mesa…"]') as HTMLInputElement;
     expect(input).toBeTruthy();
     expect(el.querySelector('app-lucide-icon svg')).toBeTruthy();
-    const select = el.querySelector('select[aria-label="Filtrar por estado"]') as HTMLSelectElement;
-    expect(select).toBeTruthy();
+    expect(filterCombobox()).toBeTruthy();
   });
 
   it('escribir en el buscador actualiza store.search()', () => {
@@ -402,14 +415,12 @@ describe('TableSessionsComponent — buscador y filtro de ocupación en la sub-b
     ]);
     fixture.detectChanges();
 
-    const select = fixture.nativeElement.querySelector(
-      'select[aria-label="Filtrar por estado"]',
-    ) as HTMLSelectElement;
-    const labels = Array.from(select.options).map((o) => o.textContent?.trim());
+    filterCombobox().click();
+    fixture.detectChanges();
+    const labels = filterOptionEls().map((o) => o.textContent?.trim());
     expect(labels).toEqual(['Todas · 2', 'Libres · 1', 'Ocupadas · 1', 'Pendientes · 0']);
 
-    select.value = 'ocupadas';
-    select.dispatchEvent(new Event('change'));
+    filterOptionEls().find((o) => o.textContent?.includes('Ocupadas'))!.click();
     fixture.detectChanges();
 
     expect(store.filter()).toBe('ocupadas');
@@ -431,9 +442,9 @@ describe('TableSessionsComponent — buscador y filtro de ocupación en la sub-b
 
     expect(filtrosToggle()).toBeTruthy();
     expect(filtrosToggle().getAttribute('aria-expanded')).toBe('false');
-    // El <select> de escritorio existe (oculto por CSS en este ancho, no
+    // El `p-select` de escritorio existe (oculto por CSS en este ancho, no
     // removido del DOM) -- el panel desplegable de móvil no debe existir aún.
-    expect(fixture.nativeElement.querySelectorAll('select[aria-label="Filtrar por estado"]').length).toBe(1);
+    expect(fixture.nativeElement.querySelectorAll('[aria-label="Filtrar por estado"]').length).toBe(1);
     expect(fixture.nativeElement.querySelector('input[placeholder="Buscar mesa…"]')).not.toBeNull();
   });
 
@@ -447,17 +458,19 @@ describe('TableSessionsComponent — buscador y filtro de ocupación en la sub-b
     fixture.detectChanges();
 
     expect(filtrosToggle().getAttribute('aria-expanded')).toBe('true');
-    // Ahora hay dos buscadores y dos selects en el DOM: el de escritorio
+    // Ahora hay dos buscadores y dos `p-select` en el DOM: el de escritorio
     // (oculto por CSS bajo "sm") y el del panel desplegable de móvil.
     const inputs = fixture.nativeElement.querySelectorAll('input[placeholder="Buscar mesa…"]');
-    const selects = fixture.nativeElement.querySelectorAll('select[aria-label="Filtrar por estado"]');
+    const combos = fixture.nativeElement.querySelectorAll('[aria-label="Filtrar por estado"]');
     expect(inputs.length).toBe(2);
-    expect(selects.length).toBe(2);
+    expect(combos.length).toBe(2);
 
-    const mobileSelect = selects[selects.length - 1] as HTMLSelectElement;
-    expect(mobileSelect.className).toContain('w-full');
-    mobileSelect.value = 'libres';
-    mobileSelect.dispatchEvent(new Event('change'));
+    const mobileCombo = combos[combos.length - 1] as HTMLElement;
+    mobileCombo.click();
+    fixture.detectChanges();
+    filterOptionEls(mobileCombo)
+      .find((o) => o.textContent?.includes('Libres'))!
+      .click();
     fixture.detectChanges();
 
     expect(store.filter()).toBe('libres');
@@ -468,11 +481,11 @@ describe('TableSessionsComponent — buscador y filtro de ocupación en la sub-b
 
     filtrosToggle().click();
     fixture.detectChanges();
-    expect(fixture.nativeElement.querySelectorAll('select[aria-label="Filtrar por estado"]').length).toBe(2);
+    expect(fixture.nativeElement.querySelectorAll('[aria-label="Filtrar por estado"]').length).toBe(2);
 
     filtrosToggle().click();
     fixture.detectChanges();
-    expect(fixture.nativeElement.querySelectorAll('select[aria-label="Filtrar por estado"]').length).toBe(1);
+    expect(fixture.nativeElement.querySelectorAll('[aria-label="Filtrar por estado"]').length).toBe(1);
   });
 
   it('en "Domicilios"/"Para llevar" no muestra el buscador ni el filtro de ocupación (solo aplican a mesas)', () => {
@@ -482,7 +495,7 @@ describe('TableSessionsComponent — buscador y filtro de ocupación en la sub-b
 
     const el = fixture.nativeElement as HTMLElement;
     expect(el.querySelector('input[placeholder="Buscar mesa…"]')).toBeNull();
-    expect(el.querySelector('select[aria-label="Filtrar por estado"]')).toBeNull();
+    expect(el.querySelector('[aria-label="Filtrar por estado"]')).toBeNull();
   });
 
 });
