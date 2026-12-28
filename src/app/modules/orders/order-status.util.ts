@@ -5,6 +5,7 @@ import {
   KitchenStatus,
   OrderPaymentStatus,
 } from '../tables/interfaces/dining.interface';
+import { TagSeverity } from '../../shared/atoms/tag/tag.component';
 
 /**
  * Catálogo estático de valores conocidos del flujo de mesas (spec 146,
@@ -53,6 +54,19 @@ export function orderStatusClass(status: string): string {
   return ORDER_STATUS_CLASSES[status as DiningOrderStatus] ?? 'bg-gray-100 text-gray-500 uppercase';
 }
 
+/** Severidad semántica de `status` para `app-tag` (rediseño visual de tarjetas) --
+ *  mismo criterio de color que `ORDER_STATUS_CLASSES`, en el vocabulario de PrimeNG. */
+const ORDER_STATUS_SEVERITY: Record<DiningOrderStatus, TagSeverity> = {
+  pendiente: 'warn',
+  confirmado: 'info',
+  entregada: 'success',
+  cancelada: 'secondary',
+};
+
+export function orderStatusSeverity(status: string): TagSeverity {
+  return ORDER_STATUS_SEVERITY[status as DiningOrderStatus] ?? 'secondary';
+}
+
 // ── Estado de pago (independiente de status, spec 146 FR-002) ─────────────
 //
 // A diferencia de `status`/`estado_cocina` (FR-008/FR-009: siempre crudo, sin
@@ -89,6 +103,15 @@ const PAYMENT_STATUS_CLASSES: Record<OrderPaymentStatus, string> = {
 
 export function paymentStatusClass(paymentStatus: string): string {
   return PAYMENT_STATUS_CLASSES[paymentStatus as OrderPaymentStatus] ?? 'bg-gray-100 text-gray-500';
+}
+
+const PAYMENT_STATUS_SEVERITY: Record<OrderPaymentStatus, TagSeverity> = {
+  UNPAID: 'warn',
+  PAID: 'success',
+};
+
+export function paymentStatusSeverity(paymentStatus: string): TagSeverity {
+  return PAYMENT_STATUS_SEVERITY[paymentStatus as OrderPaymentStatus] ?? 'secondary';
 }
 
 // ── Canal de origen del pedido ─────────────────────────────────────────────
@@ -337,6 +360,16 @@ const KITCHEN_BOARD_STATUS_CLASSES: Record<string, string> = {
 
 export function kitchenBoardStatusClass(status: string): string {
   return KITCHEN_BOARD_STATUS_CLASSES[status] ?? 'bg-gray-100 text-gray-500 uppercase';
+}
+
+const KITCHEN_BOARD_STATUS_SEVERITY: Record<string, TagSeverity> = {
+  SIN_PREPARAR: 'warn',
+  EN_PROGRESO: 'info',
+  LISTO: 'success',
+};
+
+export function kitchenBoardStatusSeverity(status: string): TagSeverity {
+  return KITCHEN_BOARD_STATUS_SEVERITY[status] ?? 'secondary';
 }
 
 // ── Instrucción de pago del menú QR (spec 154) ─────────────────────────────

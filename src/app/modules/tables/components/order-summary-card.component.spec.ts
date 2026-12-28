@@ -16,6 +16,7 @@ describe('OrderSummaryCardComponent', () => {
     fixture.componentRef.setInput('title', 'Mesa 3');
     fixture.componentRef.setInput('statusLabel', 'Ocupada');
     fixture.componentRef.setInput('statusClass', 'bg-blue-100 text-blue-700');
+    fixture.componentRef.setInput('statusSeverity', 'info');
     fixture.componentRef.setInput('secondaryLabel', '2 productos');
     fixture.componentRef.setInput('elapsedLabel', '12 min');
     fixture.componentRef.setInput('totalLabel', '$25.000');
@@ -36,10 +37,14 @@ describe('OrderSummaryCardComponent', () => {
     expect(text).toContain('$25.000');
   });
 
+  // Nota (rediseño visual): sin `paymentStatusLabel`, la tarjeta muestra un
+  // mensaje de estado vacío ("Sin pedidos activos") que también contiene la
+  // palabra "pedidos" -- la aserción se restringe al patrón del badge
+  // "N pedidos" (dígito + la palabra) para no confundirlo con ese mensaje.
   it('sin ordersCount, no muestra ningún badge de "N pedidos"', () => {
     fixture.detectChanges();
 
-    expect((fixture.nativeElement.textContent as string)).not.toContain('pedidos');
+    expect((fixture.nativeElement.textContent as string)).not.toMatch(/\d+\s+pedidos/);
   });
 
   it('con ordersCount > 1, muestra el badge "N pedidos"', () => {
@@ -53,7 +58,7 @@ describe('OrderSummaryCardComponent', () => {
     fixture.componentRef.setInput('ordersCount', 1);
     fixture.detectChanges();
 
-    expect((fixture.nativeElement.textContent as string)).not.toContain('pedidos');
+    expect((fixture.nativeElement.textContent as string)).not.toMatch(/\d+\s+pedidos/);
   });
 
   // Reescrito para el rediseño visual (spec 131): el color de borde de
