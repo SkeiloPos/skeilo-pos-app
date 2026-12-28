@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, EventEmitter, Input, Output } from 
 import { ButtonDirective, ButtonSeverity } from 'primeng/button';
 import { IconMiComponent } from '../icon-mi/icon-mi.component';
 
-export type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'danger' | 'success';
+export type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'danger' | 'success' | 'neutral';
 export type ButtonSize = 'sm' | 'md' | 'lg';
 
 const SIZE_CLASS: Record<ButtonSize, string> = {
@@ -26,6 +26,7 @@ const VARIANT_SEVERITY: Record<ButtonVariant, ButtonSeverity> = {
   ghost: 'secondary',
   danger: 'danger',
   success: 'success',
+  neutral: 'contrast',
 };
 
 /**
@@ -59,6 +60,7 @@ const VARIANT_SEVERITY: Record<ButtonVariant, ButtonSeverity> = {
       [size]="primeSize()"
       [disabled]="disabled || loading"
       [attr.aria-label]="ariaLabel"
+      [attr.title]="ariaLabel"
       (click)="onClick($event)"
       [class]="hostClass()"
       [style.border-radius]="'var(--radius-md)'"
@@ -67,7 +69,7 @@ const VARIANT_SEVERITY: Record<ButtonVariant, ButtonSeverity> = {
         <span class="inline-block h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent"
               aria-hidden="true"></span>
       } @else if (icon) {
-        <app-mi-icon [name]="icon" [size]="iconSize()" />
+        <app-mi-icon [name]="icon" [size]="iconSize()" [class]="iconClass" />
       }
       <ng-content />
       @if (!loading && iconTrailing) {
@@ -81,6 +83,10 @@ export class ButtonComponent {
   @Input() size: ButtonSize = 'md';
   @Input() type: 'button' | 'submit' = 'button';
   @Input() icon?: string;
+  /** Clase Tailwind para teñir el ícono líder sin cambiar el color del botón
+   *  (p. ej. un acento ámbar sobre un botón "secondary" neutro, para marcar
+   *  un estado sin volver al semáforo rojo/verde). */
+  @Input() iconClass = '';
   @Input() iconTrailing?: string;
   @Input() loading = false;
   @Input() disabled = false;

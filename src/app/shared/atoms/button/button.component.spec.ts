@@ -89,4 +89,27 @@ describe('ButtonComponent (HU-006a)', () => {
     fixture.detectChanges();
     expect(boton(fixture).classList.contains('p-button-success')).toBe(true);
   });
+
+  it('variant="neutral" usa severity="contrast" de PrimeNG (acciones no destructivas, p. ej. "Bloquear"/"Editar")', () => {
+    const fixture = crear();
+    fixture.componentRef.setInput('variant', 'neutral');
+    fixture.detectChanges();
+    expect(boton(fixture).classList.contains('p-button-contrast')).toBe(true);
+  });
+
+  it('ariaLabel también pone title (tooltip nativo) en el <button>', () => {
+    const fixture = crear();
+    fixture.componentRef.setInput('ariaLabel', 'Bloquear');
+    fixture.detectChanges();
+    expect(boton(fixture).getAttribute('title')).toBe('Bloquear');
+  });
+
+  it('iconClass tiñe el ícono líder sin cambiar el color del botón (p. ej. acento ámbar de estado)', () => {
+    const fixture = crear();
+    fixture.componentRef.setInput('icon', 'lock_open');
+    fixture.componentRef.setInput('iconClass', 'text-amber-600');
+    fixture.detectChanges();
+    const icon = boton(fixture).querySelector('app-mi-icon')!;
+    expect(icon.classList.contains('text-amber-600')).toBe(true);
+  });
 });

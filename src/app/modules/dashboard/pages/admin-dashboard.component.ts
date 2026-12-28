@@ -22,20 +22,12 @@ import { formatInZone, zonedParts } from '../../../shared/date-format.util';
 import { DailySalesPoint, PaymentMethodsReport } from '../interfaces/shift-reports.interface';
 import { PaymentMethodsReportParams } from '../services/shift-reports.service';
 import { PaymentMethodsChartComponent, PaymentMethodSeries } from '../components/payment-methods-chart.component';
-
-interface QuickAction {
-  label: string;
-  icon: string;
-  route: string;
-  description: string;
-}
+import { KpiCardComponent } from '../../../shared/molecules/kpi-card/kpi-card.component';
 
 interface DashboardKpi {
   label: string;
   value: string;
   sub: string;
-  /** `false` en la primera celda: sin divisor a su izquierda (spec 122, research.md §2). */
-  divider: boolean;
 }
 
 /** Período del reporte operativo por turno (spec 119, FR-005/FR-006/FR-010/FR-012). */
@@ -61,6 +53,7 @@ const TREND_WINDOW_DAYS = 10;
     LineChartComponent,
     PieChartComponent,
     PaymentMethodsChartComponent,
+    KpiCardComponent,
   ],
   providers: [TenantDatePipe],
   template: `
@@ -70,29 +63,11 @@ const TREND_WINDOW_DAYS = 10;
         <p class="text-gray-500 text-sm mt-1">Esto es lo que pasa hoy en tu negocio.</p>
       </div>
 
-      <!-- Accesos rápidos (spec 122, FR-002: justo debajo del saludo) -->
-      <div>
-        <h2 class="text-sm font-semibold text-gray-500 uppercase tracking-wide mb-3">
-          Accesos rápidos
-        </h2>
-        <div class="grid grid-cols-2 md:grid-cols-3 gap-3">
-          @for (action of quickActions; track action.route) {
-            <a
-              [routerLink]="action.route"
-              class="bg-white rounded-2xl p-4 shadow-sm border border-gray-100 hover:border-indigo-200 hover:shadow-md transition-all group flex items-center gap-4"
-            >
-              <div
-                class="w-10 h-10 rounded-xl bg-indigo-50 group-hover:bg-indigo-100 flex items-center justify-center transition-colors shrink-0"
-              >
-                <app-mi-icon [name]="action.icon" [size]="20" class="text-indigo-600" />
-              </div>
-              <div class="min-w-0">
-                <p class="text-sm font-semibold text-gray-800">{{ action.label }}</p>
-                <p class="text-xs text-gray-400 truncate">{{ action.description }}</p>
-              </div>
-            </a>
-          }
-        </div>
+      <!-- Indicadores del turno: cards independientes, debajo del saludo (spec 122, FR-003) -->
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        @for (kpi of kpis(); track kpi.label) {
+          <app-kpi-card [label]="kpi.label" [value]="kpi.value" [hint]="kpi.sub" [loading]="loadingPeriod()" />
+        }
       </div>
 
       <!-- Reporte operativo por turno (spec 119) -->
@@ -169,21 +144,6 @@ const TREND_WINDOW_DAYS = 10;
                 </span>
               </div>
             }
-
-            <!-- Indicadores del turno: fila de 4, divisor fino entre celdas (spec 122, FR-003) -->
-            <div class="grid grid-cols-2 sm:grid-cols-4 border-t border-b border-gray-100">
-              @for (kpi of kpis(); track kpi.label) {
-                <div class="p-5 flex flex-col gap-1.5" [class.border-l]="kpi.divider" [class.border-gray-100]="kpi.divider">
-                  <span class="text-xs font-semibold text-gray-500">{{ kpi.label }}</span>
-                  @if (loadingPeriod()) {
-                    <div class="h-8 mt-0.5 bg-gray-100 rounded-lg animate-pulse w-20"></div>
-                  } @else {
-                    <span class="text-2xl font-bold text-gray-900">{{ kpi.value }}</span>
-                  }
-                  <span class="text-xs text-gray-400">{{ kpi.sub }}</span>
-                </div>
-              }
-            </div>
 
             <div class="p-5 grid grid-cols-1 lg:grid-cols-2 gap-4">
               <app-chart-card
@@ -383,10 +343,10 @@ export class AdminDashboardComponent implements OnInit {
 
   /** Fila de 4 indicadores del reporte operativo (spec 122, FR-003, data-model.md §5). */
   readonly kpis = computed<DashboardKpi[]>(() => [
-    { label: 'Ventas', value: this.money(this.totalSales()), sub: 'Total del período', divider: false },
-    { label: 'Órdenes', value: this.orderCount().toString(), sub: 'Total del período', divider: true },
-    { label: 'Ticket promedio', value: this.money(this.avgTicket()), sub: 'Por orden', divider: true },
-    { label: 'Órdenes activas', value: this.activeOrdersCount().toString(), sub: 'En cocina', divider: true },
+    { label: 'Ventas', value: this.money(this.totalSales()), sub: 'Total del período' },
+    { label: 'Órdenes', value: this.orderCount().toString(), sub: 'Total del período' },
+    { label: 'Ticket promedio', value: this.money(this.avgTicket()), sub: 'Por orden' },
+    { label: 'Órdenes activas', value: this.activeOrdersCount().toString(), sub: 'En cocina' },
   ]);
 
   // ── "Más vendidos": alternar cantidad/ingresos (spec 122, FR-005) ──────
@@ -559,39 +519,6 @@ export class AdminDashboardComponent implements OnInit {
     return formatInZone(iso, timezone, { weekday: 'short' }).replace('.', '');
   }
 
-  readonly quickActions: QuickAction[] = [
-    {
-      label: 'Terminal de mesas',
-      icon: 'point_of_sale',
-      route: '/dashboard/mesas-sesiones',
-      description: 'Cobrar y cerrar',
-    },
-    {
-      label: 'Ventas',
-      icon: 'receipt',
-      route: '/dashboard/ventas',
-      description: 'Historial de cobros',
-    },
-    {
-      label: 'Gestión de Caja',
-      icon: 'payments',
-      route: '/dashboard/caja',
-      description: 'Turnos y arqueo',
-    },
-    {
-      label: 'Carta del menú',
-      icon: 'shopping_bag',
-      route: '/dashboard/products',
-      description: 'Catálogo y precios',
-    },
-    {
-      label: 'Mesas',
-      icon: 'table_restaurant',
-      route: '/dashboard/mesas',
-      description: 'Estado y QR',
-    },
-  ];
-
   ngOnInit(): void {
     this.loadOrders();
     this.cashService.loadRegisters();
@@ -629,7 +556,13 @@ export class AdminDashboardComponent implements OnInit {
   }
 
   onPeriodChange(event: Event): void {
-    this.period.set((event.target as HTMLSelectElement).value as ReportPeriodOption);
+    const period = (event.target as HTMLSelectElement).value as ReportPeriodOption;
+    this.period.set(period);
+    // "Turno específico" delega el reporte en <app-shift-sales-report-card> y no
+    // llama a loadPeriodReport(): sin este reseteo, las cards de KPI (siempre
+    // visibles ahora, fuera de "Reporte operativo") mostrarían el último valor
+    // cargado en vez de "$0"/"0".
+    if (period === 'shift') this.periodReport.set(null);
     this.loadPeriodReport();
     this.loadPaymentMethods();
   }

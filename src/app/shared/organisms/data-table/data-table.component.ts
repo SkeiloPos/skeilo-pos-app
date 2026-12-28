@@ -72,6 +72,7 @@ export interface DataTablePageEvent {
             [first]="first"
             [paginator]="lazy && totalRecords > 0"
             [rowsPerPageOptions]="rowsPerPageOptions"
+            paginatorDropdownAppendTo="body"
             [currentPageReportTemplate]="currentPageReportTemplate"
             [showCurrentPageReport]="true"
             tableStyleClass="w-full"
