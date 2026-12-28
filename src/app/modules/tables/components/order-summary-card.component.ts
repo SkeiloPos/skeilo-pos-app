@@ -11,12 +11,12 @@ import { TagComponent, TagSeverity } from '../../../shared/atoms/tag/tag.compone
  * el dato, solo recibe props ya resueltos y emite `select` al hacer clic.
  *
  * Anatomía fija (rediseño visual, PrimeNG `p-card` + `app-tag`): header
- * (título + badge de ocupación, altura fija) → contenido (badges de
- * estado/pago/cocina agrupados, o mensaje vacío si la mesa no tiene
- * pedidos) → línea secundaria (productos · antigüedad) → footer anclado al
- * fondo (Total). El `<div>` de contenido es `flex-1` para que el footer
- * quede siempre en la misma posición sin importar cuánta información haya
- * arriba.
+ * (título a la izquierda, badges de estado/pago/cocina a la derecha) →
+ * contenido (metadatos de atendido-por/canal, o mensaje vacío si la mesa no
+ * tiene pedidos) → línea secundaria (productos · antigüedad) → footer
+ * anclado al fondo (Total). El `<div>` de contenido es `flex-1` para que el
+ * footer quede siempre en la misma posición sin importar cuánta información
+ * haya arriba.
  *
  * Contenedor raíz: `p-card` en vez del `<button>` original -- se neutraliza
  * su padding propio (`--p-card-body-padding`/`-gap`, ver `@primeuix/styles/
@@ -55,44 +55,39 @@ import { TagComponent, TagSeverity } from '../../../shared/atoms/tag/tag.compone
       [style.border-color]="selected ? 'var(--terminal-color-primary)' : 'var(--terminal-color-border)'"
     >
       <div class="h-full min-h-11 flex flex-col gap-1.5 sm:gap-2.5 p-2.5 sm:p-4">
-        <!-- Header: altura fija (min-h), para que nunca cambie entre estados
-             -- el badge de ocupación solo se ve sin una orden única en
-             contexto (agregado de varias, o ninguna); con una orden única, su
-             estado real ya se ve en el bloque de abajo y no hace falta
-             repetirlo aquí (ver bloque de contenido). -->
-        <div class="shrink-0 flex items-center justify-between gap-2 min-h-[22px] sm:min-h-[26px]">
+        <!-- Header: título a la izquierda, estados a la derecha (a pedido
+             del usuario: el/los badges de estado viven junto al nombre de
+             la mesa, no en el bloque de contenido) -- items-start porque
+             con varios badges (orden + pago + cocina) el grupo puede pasar a
+             una segunda línea en tarjetas angostas, sin desalinear el título. -->
+        <div class="shrink-0 flex items-start justify-between gap-2 min-h-[22px] sm:min-h-[26px]">
           <b
             class="truncate text-[14px] sm:text-[18px]"
             style="font-family:Sora,ui-sans-serif,system-ui,sans-serif;color:var(--terminal-color-text-primary)"
             >{{ title }}</b
           >
-          @if (!paymentStatusLabel) {
-            <app-tag class="shrink-0" [label]="statusLabel" [severity]="statusSeverity" />
-          }
+          <div class="flex items-center gap-1 sm:gap-1.5 flex-wrap justify-end shrink-0">
+            <app-tag [label]="statusLabel" [severity]="statusSeverity" />
+            @if (paymentStatusLabel) {
+              <!-- spec 146 (FR-002/FR-008, A-150): con exactamente una orden, se
+                   muestran sus dos ejes reales por separado y explícitos, en vez
+                   de un único badge sintético -- consistente con la cabecera de
+                   pos-order-panel.component.ts. -->
+              <app-tag [label]="paymentStatusLabel" [severity]="paymentStatusSeverity!" />
+            }
+            @if (kitchenStatusLabel) {
+              <!-- Spec 151 (ajuste post-implementación): estado del tablero
+                   de cocina, visible solo con el módulo "cocina" activo. -->
+              <app-tag [label]="kitchenStatusLabel" [severity]="kitchenStatusSeverity!" />
+            }
+          </div>
         </div>
 
         <!-- Contenido: flex-1 para que el footer quede anclado al fondo sin
              importar cuánta información haya aquí arriba. -->
         <div class="flex-1 min-h-0 flex flex-col gap-1.5 sm:gap-2">
           @if (paymentStatusLabel) {
-            <!-- spec 146 (FR-002/FR-008, A-150): con exactamente una orden, se
-                 muestran sus dos ejes reales por separado y explícitos, en vez
-                 de un único badge sintético -- consistente con la cabecera de
-                 pos-order-panel.component.ts. Agrupados en una sección propia
-                 (fondo sutil) para separarlos visualmente de los metadatos. -->
-            <div
-              class="flex flex-col gap-1 sm:gap-1.5 rounded-[8px] px-2 py-1.5 sm:px-2.5 sm:py-2"
-              style="background:var(--terminal-color-surface-elevated)"
-            >
-              <div class="flex items-center gap-1 sm:gap-1.5 flex-wrap">
-                <app-tag [label]="statusLabel" [severity]="statusSeverity" />
-                <app-tag [label]="paymentStatusLabel" [severity]="paymentStatusSeverity!" />
-                @if (kitchenStatusLabel) {
-                  <!-- Spec 151 (ajuste post-implementación): estado del tablero
-                       de cocina, visible solo con el módulo "cocina" activo. -->
-                  <app-tag [label]="kitchenStatusLabel" [severity]="kitchenStatusSeverity!" />
-                }
-              </div>
+            <div class="flex flex-col gap-1 sm:gap-1.5">
               @if (attendedByLabel && attendedByValue) {
                 <!-- A pedido del usuario: ícono de usuario en vez del texto
                      "Atendido por"/"Cliente" -- el atributo title conserva esa
