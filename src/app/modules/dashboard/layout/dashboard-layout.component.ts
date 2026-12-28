@@ -101,7 +101,7 @@ import { SoundService } from '../../../shared/molecules/feedback/sound.service';
   // oculta aquí, condicionado a `body.printing-cash-report` (fijada por
   // `cash-session.store.ts::imprimirReporte()` justo antes de `window.print()`
   // y retirada en `afterprint`), para no afectar la impresión de otras
-  // pantallas que ya usan `window.print()` (p. ej. `table-qr-sheet.component.ts`).
+  // pantallas que ya usan `window.print()`.
   //
   // spec 089 (Historia 5, FR-022/FR-024): además de ocultar el shell, hay que **liberarlo** y quitar
   // el telón del menú. Causa reproducida con Chrome real (`Page.printToPDF` con medio `print` sobre

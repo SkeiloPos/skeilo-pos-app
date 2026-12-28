@@ -17,11 +17,12 @@ import {
 import { Table, TableForm } from '../interfaces/table.interface';
 import { TableService } from '../services/table.service';
 import { ButtonComponent } from '../../../shared/atoms/button/button.component';
+import { InputComponent } from '../../../shared/atoms/input/input.component';
 
 @Component({
   selector: 'app-table-form',
   standalone: true,
-  imports: [ReactiveFormsModule, ButtonComponent],
+  imports: [ReactiveFormsModule, ButtonComponent, InputComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="fixed inset-0 bg-black/40 flex items-center justify-center z-50 p-4">
@@ -34,43 +35,26 @@ import { ButtonComponent } from '../../../shared/atoms/button/button.component';
         </div>
 
         <form [formGroup]="form" (ngSubmit)="onSubmit()" novalidate class="px-6 py-5 space-y-4">
-          <!-- Number -->
-          <div>
-            <label class="block text-sm font-medium text-gray-700 mb-1">
-              Número <span class="text-red-500">*</span>
-            </label>
-            <input
-              type="number"
-              formControlName="number"
-              placeholder="Ej: 1"
-              min="1"
-              [readOnly]="!!table"
-              class="w-full px-3 py-2 border rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-400 read-only:bg-gray-50 read-only:text-gray-500"
-              [class.border-red-400]="numberControl.invalid && numberControl.touched"
-              [class.border-gray-200]="!(numberControl.invalid && numberControl.touched)"
-            />
-            @if (numberControl.touched && numberControl.errors?.['required']) {
-              <p class="text-red-500 text-xs mt-1">El número es requerido</p>
-            }
-            @if (numberControl.touched && numberControl.errors?.['min']) {
-              <p class="text-red-500 text-xs mt-1">El número debe ser mayor a 0</p>
-            }
-            @if (table) {
-              <p class="text-xs text-gray-400 mt-1">El número de la mesa no se puede cambiar.</p>
-            }
-          </div>
+          <app-input
+            type="number"
+            formControlName="number"
+            label="Número *"
+            placeholder="Ej: 1"
+            class="mb-3 block"
+            [readonly]="!!table"
+            [invalid]="numberControl.invalid && numberControl.touched"
+            [errorMessage]="numberControl.touched ? numberErrorMessage() : undefined"
+            [helperText]="table ? 'El número de la mesa no se puede cambiar.' : undefined"
+          />
 
-          <!-- Name (optional) -->
-          <div>
-            <label class="block text-sm font-medium text-gray-700 mb-1">Nombre</label>
-            <input
-              type="text"
-              formControlName="name"
-              placeholder="Ej: Terraza, Barra…"
-              class="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-400"
-            />
-            <p class="text-xs text-gray-400 mt-1">Opcional. Etiqueta para identificar la mesa.</p>
-          </div>
+          <app-input
+            type="text"
+            formControlName="name"
+            label="Nombre"
+            placeholder="Ej: Terraza, Barra…"
+            class="mb-3 block"
+            helperText="Opcional. Etiqueta para identificar la mesa."
+          />
 
           <!-- Service error -->
           @if (tableService.error()) {
@@ -109,6 +93,13 @@ export class TableFormComponent implements OnChanges {
 
   get numberControl(): AbstractControl { return this.form.controls.number; }
 
+  /** Un único slot de `errorMessage` en `app-input` (mismo criterio que `nameErrorMessage()` en category-form.component.ts). */
+  numberErrorMessage(): string | undefined {
+    if (this.numberControl.errors?.['required']) return 'El número es requerido';
+    if (this.numberControl.errors?.['min']) return 'El número debe ser mayor a 0';
+    return undefined;
+  }
+
   ngOnChanges(): void {
     this.tableService.error.set(null);
     if (this.table) {
@@ -126,7 +117,10 @@ export class TableFormComponent implements OnChanges {
     if (this.form.invalid) return;
 
     const data: TableForm = {
-      number: this.form.controls.number.value!,
+      // `app-input` no coerciona `type="number"` (HU-006a, R4): al tipear, el
+      // control llega como string (mismo caso que `display_order` en
+      // category-form.component.ts).
+      number: Number(this.form.controls.number.value),
       name: this.form.controls.name.value.trim() || null,
     };
 
