@@ -1,4 +1,3 @@
-import { RouterLink } from '@angular/router';
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { Table, TableStatus } from '../interfaces/table.interface';
 import { TableService } from '../services/table.service';
@@ -8,20 +7,20 @@ import {
   DataTableComponent,
   DataTablePageEvent,
 } from '../../../shared/organisms/data-table/data-table.component';
-import { ToastService } from '../../../shared/molecules/feedback/toast.service';
 import { IconMiComponent } from '../../../shared/atoms/icon-mi/icon-mi.component';
 import { ButtonComponent } from '../../../shared/atoms/button/button.component';
+import { TagComponent, TagSeverity } from '../../../shared/atoms/tag/tag.component';
 
 @Component({
   selector: 'app-tables-page',
   standalone: true,
   imports: [
-    RouterLink,
     TableFormComponent,
     TableQrComponent,
     DataTableComponent,
     IconMiComponent,
     ButtonComponent,
+    TagComponent,
   ],
   template: `
     <div class="space-y-6">
@@ -29,15 +28,11 @@ import { ButtonComponent } from '../../../shared/atoms/button/button.component';
       <div class="flex items-center justify-between">
         <div>
           <h1 class="text-2xl font-bold text-gray-900">Mesas</h1>
-          <p class="text-gray-500 text-sm mt-1">Gestiona las mesas del local y sus códigos QR</p>
+          <p class="text-gray-500 hidden md:block text-sm mt-1">
+            Gestiona las mesas del local y sus códigos QR
+          </p>
         </div>
         <div class="flex items-center gap-2">
-          <a
-            routerLink="/dashboard/mesas/qr"
-            class="px-4 py-2 border border-gray-200 text-gray-700 text-sm font-medium rounded-xl hover:bg-gray-50 transition-colors"
-          >
-            Imprimir códigos QR
-          </a>
           <app-button variant="primary" icon="add" (clicked)="openCreate()">Nueva mesa</app-button>
         </div>
       </div>
@@ -62,24 +57,48 @@ import { ButtonComponent } from '../../../shared/atoms/button/button.component';
         emptyTitle="Aún no hay mesas registradas"
         emptySubtitle="Crea la primera mesa para generar su QR"
       >
-        <app-button emptyAction variant="primary" class="mt-4 block" (clicked)="openCreate()">Crear mesa</app-button>
+        <app-button emptyAction variant="primary" class="mt-4 block" (clicked)="openCreate()"
+          >Crear mesa</app-button
+        >
         <ng-template #header>
           <tr class="border-b border-gray-100 bg-gray-50">
-            <th class="text-left text-xs font-semibold text-gray-500 uppercase tracking-wide px-5 py-3">Mesa</th>
-            <th class="text-left text-xs font-semibold text-gray-500 uppercase tracking-wide px-5 py-3 hidden sm:table-cell">Nombre</th>
-            <th class="text-left text-xs font-semibold text-gray-500 uppercase tracking-wide px-5 py-3">Estado</th>
-            <th class="text-right text-xs font-semibold text-gray-500 uppercase tracking-wide px-5 py-3">Acciones</th>
+            <th
+              class="text-left text-xs font-semibold text-gray-500 uppercase tracking-wide px-5 py-3"
+            >
+              Mesa
+            </th>
+            <th
+              class="text-left text-xs font-semibold text-gray-500 uppercase tracking-wide px-5 py-3 hidden sm:table-cell"
+            >
+              Nombre
+            </th>
+            <th
+              class="text-left text-xs font-semibold text-gray-500 uppercase tracking-wide px-5 py-3"
+            >
+              Estado
+            </th>
+            <th
+              class="text-right text-xs font-semibold text-gray-500 uppercase tracking-wide px-5 py-3"
+            >
+              Acciones
+            </th>
           </tr>
         </ng-template>
         <ng-template #body let-table>
           <tr [class.opacity-50]="!table.active" class="hover:bg-gray-50 transition-colors">
             <td class="px-5 py-4">
               <div class="flex items-center gap-3">
-                <div class="w-9 h-9 rounded-lg bg-indigo-50 flex items-center justify-center shrink-0">
+                <div
+                  class="w-9 h-9 hidden rounded-lg bg-indigo-50  md:flex  items-center justify-center shrink-0"
+                >
                   <app-mi-icon name="table_restaurant" [size]="20" class="text-indigo-600" />
                 </div>
                 <div>
-                  <span class="text-sm font-medium" [class.text-gray-400]="!table.active" [class.text-gray-900]="table.active">
+                  <span
+                    class="text-sm font-medium"
+                    [class.text-gray-400]="!table.active"
+                    [class.text-gray-900]="table.active"
+                  >
                     Mesa {{ table.number }}
                   </span>
                 </div>
@@ -89,31 +108,31 @@ import { ButtonComponent } from '../../../shared/atoms/button/button.component';
               <span class="text-sm text-gray-500">{{ table.name || '—' }}</span>
             </td>
             <td class="px-5 py-4">
-              <div class="flex items-center gap-2 flex-wrap">
-                <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium" [class]="statusChip(table.status)">
-                  {{ statusLabel(table.status) }}
-                </span>
-                <select
-                  [value]="table.status"
-                  (change)="changeStatus(table, $any($event.target).value)"
-                  class="text-xs border border-gray-200 rounded-lg px-1.5 py-1 bg-white text-gray-600 focus:outline-none focus:ring-2 focus:ring-indigo-300"
-                  title="Cambiar estado"
-                >
-                  <option value="libre">Libre</option>
-                  <option value="ocupada">Ocupada</option>
-                  <option value="reservada">Reservada</option>
-                  <option value="pendiente_pago">Pendiente de pago</option>
-                </select>
-              </div>
+              <app-tag
+                [label]="statusLabel(table.status)"
+                [severity]="statusSeverity(table.status)"
+              />
             </td>
             <td class="px-5 py-4">
               <div class="flex items-center justify-end gap-1">
-                <app-button variant="ghost" size="sm" icon="photo_camera" ariaLabel="Ver QR" (clicked)="openQr(table)"></app-button>
-                <app-button variant="ghost" size="sm" icon="edit" ariaLabel="Editar" (clicked)="openEdit(table)"></app-button>
+                <app-button
+                  variant="secondary"
+                  size="sm"
+                  icon="qr_code"
+                  ariaLabel="Ver QR"
+                  (clicked)="openQr(table)"
+                ></app-button>
+                <app-button
+                  variant="secondary"
+                  size="sm"
+                  icon="edit"
+                  ariaLabel="Editar"
+                  (clicked)="openEdit(table)"
+                ></app-button>
                 <app-button
                   [variant]="table.active ? 'danger' : 'secondary'"
                   size="sm"
-                  icon="circle"
+                  icon="power_settings_new"
                   [ariaLabel]="table.active ? 'Desactivar' : 'Activar'"
                   (clicked)="onToggle(table)"
                 ></app-button>
@@ -126,25 +145,17 @@ import { ButtonComponent } from '../../../shared/atoms/button/button.component';
 
     <!-- Form modal -->
     @if (showForm()) {
-      <app-table-form
-        [table]="editingTable()"
-        (saved)="onSaved()"
-        (cancelled)="onCancelled()"
-      />
+      <app-table-form [table]="editingTable()" (saved)="onSaved()" (cancelled)="onCancelled()" />
     }
 
     <!-- QR modal -->
     @if (showQr() && qrTable()) {
-      <app-table-qr
-        [table]="qrTable()!"
-        (closed)="onQrClosed()"
-      />
+      <app-table-qr [table]="qrTable()!" (closed)="onQrClosed()" />
     }
   `,
 })
 export class TablesPageComponent implements OnInit {
   readonly tableService = inject(TableService);
-  private readonly toast = inject(ToastService);
 
   readonly showForm = signal(false);
   readonly editingTable = signal<Table | null>(null);
@@ -196,14 +207,6 @@ export class TablesPageComponent implements OnInit {
     this.qrTable.set(null);
   }
 
-  async changeStatus(table: Table, status: TableStatus): Promise<void> {
-    if (status === table.status) return;
-    const ok = await this.tableService.setStatus(table.id, status);
-    this.tableService.refreshTablesPage();
-    if (ok) this.toast.success(`Mesa ${table.number}: ${this.statusLabel(status)}`);
-    else this.toast.error(this.tableService.error() ?? 'No se pudo cambiar el estado');
-  }
-
   statusLabel(s: TableStatus): string {
     return {
       libre: 'Libre',
@@ -213,12 +216,13 @@ export class TablesPageComponent implements OnInit {
     }[s];
   }
 
-  statusChip(s: TableStatus): string {
-    return {
-      libre: 'bg-emerald-100 text-emerald-700',
-      ocupada: 'bg-amber-100 text-amber-700',
-      reservada: 'bg-indigo-100 text-indigo-700',
-      pendiente_pago: 'bg-red-100 text-red-700',
-    }[s];
+  statusSeverity(s: TableStatus): TagSeverity {
+    const severities: Record<TableStatus, TagSeverity> = {
+      libre: 'success',
+      ocupada: 'warn',
+      reservada: 'info',
+      pendiente_pago: 'danger',
+    };
+    return severities[s];
   }
 }

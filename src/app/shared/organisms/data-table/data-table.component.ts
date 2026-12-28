@@ -41,6 +41,17 @@ export interface DataTablePageEvent {
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [CommonModule, TableModule, IconMiComponent],
+  // `.p-paginator` de PrimeNG centra su contenido por defecto (ver
+  // @primeuix/styles/paginator); se fuerza a la derecha en las 28 páginas que
+  // usan este organismo, sin importar cuántos controles tenga (reporte,
+  // flechas, selector de filas por página).
+  styles: [
+    `
+    :host ::ng-deep .p-paginator {
+      justify-content: flex-end;
+    }
+    `,
+  ],
   template: `
     @if (loading && value.length === 0) {
       <div class="flex justify-center py-12">
