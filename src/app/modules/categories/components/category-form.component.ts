@@ -4,9 +4,7 @@ import {
   EventEmitter,
   Input,
   OnChanges,
-  OnInit,
   Output,
-  computed,
   inject,
 } from '@angular/core';
 import {
@@ -17,29 +15,16 @@ import {
   ValidationErrors,
   Validators,
 } from '@angular/forms';
-import { FormsModule } from '@angular/forms';
 import { Category, CategoryForm } from '../interfaces/category.interface';
 import { CategoryService } from '../services/category.service';
-import { IconMiComponent } from '../../../shared/atoms/icon-mi/icon-mi.component';
-import { Presentation } from '../../presentations/interfaces/presentation.interface';
-import { PresentationService } from '../../presentations/services/presentation.service';
 import { ButtonComponent } from '../../../shared/atoms/button/button.component';
 import { InputComponent } from '../../../shared/atoms/input/input.component';
 import { TextareaComponent } from '../../../shared/atoms/textarea/textarea.component';
-import { CheckboxComponent } from '../../../shared/atoms/checkbox/checkbox.component';
 
 @Component({
   selector: 'app-category-form',
   standalone: true,
-  imports: [
-    ReactiveFormsModule,
-    FormsModule,
-    IconMiComponent,
-    ButtonComponent,
-    InputComponent,
-    TextareaComponent,
-    CheckboxComponent,
-  ],
+  imports: [ReactiveFormsModule, ButtonComponent, InputComponent, TextareaComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="fixed inset-0 bg-black/40 flex items-center justify-center z-50 p-4">
@@ -48,13 +33,13 @@ import { CheckboxComponent } from '../../../shared/atoms/checkbox/checkbox.compo
           <h2 class="text-lg font-semibold text-gray-900">
             {{ category ? 'Editar categoría' : 'Nueva categoría' }}
           </h2>
-          <button
-            type="button"
-            (click)="onCancel()"
-            class="text-gray-400 hover:text-gray-600 transition-colors"
-          >
-            <app-mi-icon name="close" ariaLabel="Cerrar" [size]="20" />
-          </button>
+          <app-button
+            variant="ghost"
+            size="sm"
+            icon="close"
+            ariaLabel="Cerrar"
+            (clicked)="onCancel()"
+          />
         </div>
 
         <form [formGroup]="form" (ngSubmit)="onSubmit()" novalidate class="px-6 py-5 space-y-4">
@@ -66,6 +51,7 @@ import { CheckboxComponent } from '../../../shared/atoms/checkbox/checkbox.compo
             placeholder="Ej: Helados"
             [invalid]="nameControl.invalid && nameControl.touched"
             [errorMessage]="nameControl.touched ? nameErrorMessage() : undefined"
+            class="mb-3 block"
           />
 
           <!-- Description -->
@@ -74,6 +60,7 @@ import { CheckboxComponent } from '../../../shared/atoms/checkbox/checkbox.compo
             label="Descripción (opcional)"
             placeholder="Breve descripción de la categoría"
             [rows]="3"
+            class="mb-3 block"
           />
 
           <!-- Order -->
@@ -83,42 +70,8 @@ import { CheckboxComponent } from '../../../shared/atoms/checkbox/checkbox.compo
             label="Orden (opcional)"
             placeholder="Automático"
             helperText="Define la posición en el filtro del Menú QR: a mayor valor, aparece primero. Si se deja vacío, la categoría se ubicará primero en el filtro."
+            class="mb-3 block"
           />
-
-          <!-- Presentaciones asociadas (spec 083, FR-004) -->
-          <div>
-            <label class="block text-sm font-medium text-gray-700 mb-1">
-              Presentaciones <span class="text-gray-400 font-normal">(opcional)</span>
-            </label>
-            <p class="text-gray-400 text-xs mb-2">
-              Todo producto nuevo creado en esta categoría nacerá con una variante por cada
-              presentación marcada aquí.
-            </p>
-            @if (presentationOptions().length === 0) {
-              <p class="text-xs text-gray-400 border border-gray-200 rounded-lg px-3 py-2">
-                Sin presentaciones en el catálogo. Créalas primero desde "Presentaciones".
-              </p>
-            } @else {
-              <div
-                class="border border-gray-200 rounded-lg max-h-[180px] overflow-y-auto divide-y divide-gray-50"
-              >
-                @for (p of presentationOptions(); track p.id) {
-                  <div class="flex items-center gap-2 px-3 py-2 text-sm hover:bg-gray-50">
-                    <app-checkbox
-                      class="flex-1"
-                      [label]="p.name"
-                      [ngModel]="selectedPresentationIds.has(p.id)"
-                      (ngModelChange)="togglePresentation(p.id)"
-                      [ngModelOptions]="{ standalone: true }"
-                    />
-                    @if (!p.active) {
-                      <span class="text-xs text-gray-400">inactiva</span>
-                    }
-                  </div>
-                }
-              </div>
-            }
-          </div>
 
           <!-- Service error -->
           @if (categoryService.error()) {
@@ -137,13 +90,12 @@ import { CheckboxComponent } from '../../../shared/atoms/checkbox/checkbox.compo
     </div>
   `,
 })
-export class CategoryFormComponent implements OnChanges, OnInit {
+export class CategoryFormComponent implements OnChanges {
   @Input() category: Category | null = null;
   @Output() saved = new EventEmitter<void>();
   @Output() cancelled = new EventEmitter<void>();
 
   readonly categoryService = inject(CategoryService);
-  readonly presentationService = inject(PresentationService);
 
   readonly form = new FormGroup({
     name: new FormControl('', {
@@ -167,24 +119,6 @@ export class CategoryFormComponent implements OnChanges, OnInit {
     return undefined;
   }
 
-  /** spec 083 (FR-004): ids seleccionados fuera del FormGroup, mismo patrón que el
-   *  checkbox-list de variantes de `promotions-page.component.ts` (arrays planos). */
-  selectedPresentationIds = new Set<string>();
-
-  /** Opciones del picker: presentaciones activas + cualquiera ya asociada (aunque esté
-   *  inactiva), para no perderla al guardar sin querer (contracts/categoria-herencia-producto.md). */
-  readonly presentationOptions = computed<Presentation[]>(() => {
-    const all = this.presentationService.allPresentations();
-    const options = all.filter((p) => p.active || this.selectedPresentationIds.has(p.id));
-    return [...options].sort((a, b) => a.name.localeCompare(b.name));
-  });
-
-  ngOnInit(): void {
-    if (this.presentationService.allPresentations().length === 0) {
-      this.presentationService.loadAllPresentations();
-    }
-  }
-
   ngOnChanges(): void {
     this.categoryService.otherError.set(null);
     if (this.category) {
@@ -193,21 +127,11 @@ export class CategoryFormComponent implements OnChanges, OnInit {
         description: this.category.description ?? '',
         display_order: this.category.display_order,
       });
-      this.selectedPresentationIds = new Set(this.category.presentations.map((p) => p.id));
     } else {
       this.form.reset();
-      this.selectedPresentationIds = new Set();
     }
     this.nameControl.setValidators([Validators.required, this.uniqueNameValidator()]);
     this.nameControl.updateValueAndValidity();
-  }
-
-  togglePresentation(id: string): void {
-    if (this.selectedPresentationIds.has(id)) {
-      this.selectedPresentationIds.delete(id);
-    } else {
-      this.selectedPresentationIds.add(id);
-    }
   }
 
   private uniqueNameValidator() {
@@ -243,7 +167,6 @@ export class CategoryFormComponent implements OnChanges, OnInit {
       name: this.form.controls.name.value.trim(),
       description: this.form.controls.description.value.trim(),
       display_order: this.coerceDisplayOrder(this.form.controls.display_order.value),
-      presentation_ids: [...this.selectedPresentationIds],
     };
 
     if (this.category) {

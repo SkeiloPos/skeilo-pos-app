@@ -1,27 +1,26 @@
 import { ChangeDetectionStrategy, Component, Input, OnInit, inject, signal } from '@angular/core';
 import { ControlValueAccessor, NgControl } from '@angular/forms';
-import { TextFieldModule } from '@angular/cdk/text-field';
+import { Textarea } from 'primeng/textarea';
 import { nextFormFieldId } from '../form-field-id.util';
 
 export type TextareaFieldSize = 'sm' | 'md' | 'lg';
 
-const SIZE_CLASS: Record<TextareaFieldSize, string> = {
-  sm: 'px-2.5 py-1.5 text-sm',
-  md: 'px-3 py-2 text-sm',
-  lg: 'px-3.5 py-2.5 text-[15px]',
+const PRIME_SIZE: Record<TextareaFieldSize, 'small' | 'large' | undefined> = {
+  sm: 'small',
+  md: undefined,
+  lg: 'large',
 };
 
 /**
- * Área de texto reutilizable (HU-006a, specs/HU-006a/spec.md): mismo radio,
- * tipografía y estados que `app-input`. `autoResize` usa `CdkTextareaAutosize`
- * (ya dependencia del proyecto, `@angular/cdk`) en vez de reimplementar el
- * auto-ajuste de alto a mano.
+ * Área de texto reutilizable (HU-006a, specs/HU-006a/spec.md): por dentro usa
+ * la directiva `pTextarea` de PrimeNG (mismo criterio que `app-input` con
+ * `pInputText`), que ya trae su propio `autoResize`.
  */
 @Component({
   selector: 'app-textarea',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TextFieldModule],
+  imports: [Textarea],
   template: `
     <div>
       @if (label) {
@@ -33,6 +32,7 @@ const SIZE_CLASS: Record<TextareaFieldSize, string> = {
         </label>
       }
       <textarea
+        pTextarea
         [id]="fieldId"
         [value]="value()"
         [placeholder]="placeholder"
@@ -42,11 +42,12 @@ const SIZE_CLASS: Record<TextareaFieldSize, string> = {
         [attr.maxlength]="maxLength ?? null"
         [attr.aria-invalid]="invalid ? 'true' : null"
         [attr.aria-describedby]="describedBy()"
-        [cdkTextareaAutosize]="autoResize"
-        [cdkAutosizeMinRows]="autoResize ? rows : null"
+        [autoResize]="autoResize"
+        [pSize]="primeSize()!"
+        [invalid]="invalid"
         (input)="onInput($event)"
         (blur)="onTouched()"
-        [class]="hostClass()"
+        class="w-full"
         [style.border-radius]="'var(--radius-md)'"
       ></textarea>
       <div class="mt-1 flex items-start justify-between gap-2">
@@ -102,13 +103,8 @@ export class TextareaComponent implements ControlValueAccessor, OnInit {
     return this.errorMessage || this.helperText ? this.messageId : null;
   }
 
-  hostClass(): string {
-    const base =
-      'w-full border bg-[var(--color-surface-card)] text-[var(--color-text-primary)] placeholder:text-[var(--color-text-muted)] transition focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 disabled:bg-[var(--color-surface-soft)] disabled:text-[var(--color-text-muted)] disabled:cursor-not-allowed';
-    const border = this.invalid
-      ? 'border-[var(--color-error)]'
-      : 'border-[var(--color-border-strong)]';
-    return `${base} ${SIZE_CLASS[this.size]} ${border}`;
+  primeSize(): 'small' | 'large' | undefined {
+    return PRIME_SIZE[this.size];
   }
 
   onInput(event: Event): void {
