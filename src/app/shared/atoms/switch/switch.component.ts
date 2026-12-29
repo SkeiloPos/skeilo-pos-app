@@ -1,13 +1,17 @@
 import { ChangeDetectionStrategy, Component, Input, OnInit, inject, signal } from '@angular/core';
-import { ControlValueAccessor, NgControl } from '@angular/forms';
+import { ControlValueAccessor, FormsModule, NgControl } from '@angular/forms';
+import { ToggleSwitch } from 'primeng/toggleswitch';
 import { nextFormFieldId } from '../form-field-id.util';
 
 /**
- * Interruptor reutilizable (HU-006b, specs/HU-006b/spec.md, R5/D3). Pista y
- * perilla usan `--radius-sm`, no la forma de píldora convencional de un
- * toggle — decisión explícita del usuario para no romper la regla de HU-006
- * de no usar radio de borde al 100% en ninguno de los 10 componentes.
- * `role="switch"` + `aria-checked`: no es un checkbox semántico (WCAG 2.2).
+ * Interruptor reutilizable (HU-006b, specs/HU-006b/spec.md). Usa
+ * `<p-toggleswitch>` de PrimeNG internamente (mismo criterio que
+ * `app-button`/`pButton` y `app-input`/`pInputText`), en vez de la pista y
+ * perilla hechas a mano con `<span>` — misma API pública (`label`, `invalid`,
+ * `errorMessage`, `id`, `disabled`, `ControlValueAccessor<boolean>`), así
+ * ningún consumidor existente cambia. `<p-toggleswitch>` ya trae su propio
+ * `<input role="switch">` con `aria-checked` (WCAG 2.2), así que no hace
+ * falta reimplementarlo.
  *
  * `@Input() disabled` (HU-007, specs/HU-007/spec.md R10): además de
  * `setDisabledState` (CVA), admite deshabilitarse por `@Input()` plano para
@@ -21,6 +25,7 @@ import { nextFormFieldId } from '../form-field-id.util';
   selector: 'app-switch',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [FormsModule, ToggleSwitch],
   template: `
     <div>
       <label
@@ -28,29 +33,13 @@ import { nextFormFieldId } from '../form-field-id.util';
         class="inline-flex items-center gap-2 cursor-pointer select-none"
         [class.cursor-not-allowed]="isDisabled()"
       >
-        <span
-          class="relative inline-flex items-center w-9 h-5 border shrink-0 transition"
-          [style.border-radius]="'var(--radius-sm)'"
-          [class]="trackClass()"
-        >
-          <span
-            class="absolute top-0.5 left-0.5 w-3.5 h-3.5 bg-[var(--color-on-primary)] transition-transform"
-            [style.border-radius]="'var(--radius-sm)'"
-            [class.translate-x-4]="checked()"
-          ></span>
-        </span>
-        <input
-          [id]="fieldId"
-          type="checkbox"
-          role="switch"
-          class="sr-only"
-          [checked]="checked()"
-          [attr.aria-checked]="checked()"
+        <p-toggleswitch
+          [inputId]="fieldId"
+          [ngModel]="checked()"
+          (ngModelChange)="onToggleChange($event)"
           [disabled]="isDisabled()"
-          [attr.aria-invalid]="invalid ? 'true' : null"
+          [invalid]="invalid"
           [attr.aria-describedby]="describedBy()"
-          (change)="onChangeEvent($event)"
-          (blur)="onTouched()"
         />
         @if (label) {
           <span class="text-sm text-[var(--color-text-primary)]">{{ label }}</span>
@@ -92,21 +81,11 @@ export class SwitchComponent implements ControlValueAccessor, OnInit {
     return this.errorMessage ? this.messageId : null;
   }
 
-  trackClass(): string {
-    const border = this.invalid
-      ? 'border-[var(--color-error)]'
-      : 'border-[var(--color-border-strong)]';
-    const fill = this.checked() ? 'bg-[var(--color-primary)]' : 'bg-[var(--color-surface-soft)]';
-    const disabledClass = this.isDisabled() ? 'opacity-60' : '';
-    return `${border} ${fill} ${disabledClass}`;
-  }
-
   isDisabled(): boolean {
     return this.disabled || this.cvaDisabled();
   }
 
-  onChangeEvent(event: Event): void {
-    const value = (event.target as HTMLInputElement).checked;
+  onToggleChange(value: boolean): void {
     this.checked.set(value);
     this.onChange(value);
   }

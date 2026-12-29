@@ -1,24 +1,28 @@
 import { ChangeDetectionStrategy, Component, Input, inject, signal } from '@angular/core';
 import { ControlValueAccessor, NgControl } from '@angular/forms';
+import { InputText } from 'primeng/inputtext';
 import { IconMiComponent } from '../icon-mi/icon-mi.component';
 
 /**
  * Campo de búsqueda de una sola línea (HU-006b, specs/HU-006b/spec.md, R8) —
  * no es un desplegable (para eso, `app-select`/`searchable-select`): filtra
- * listas ya visibles en pantalla. Sin `label`/`helperText`/`errorMessage`: un
- * campo de búsqueda no se valida (ver spec, Fuera de alcance). El botón "✕"
- * solo aparece con texto (mismo criterio que el contador de `app-textarea`
- * en HU-006a: condicionado a un estado, sin un toggle aparte).
+ * listas ya visibles en pantalla. Usa la directiva `pInputText` de PrimeNG
+ * (mismo criterio que `app-input`), conservando el ícono de lupa y el botón
+ * "✕" propios. Sin `label`/`helperText`/`errorMessage`: un campo de búsqueda
+ * no se valida (ver spec, Fuera de alcance). El botón "✕" solo aparece con
+ * texto (mismo criterio que el contador de `app-textarea` en HU-006a:
+ * condicionado a un estado, sin un toggle aparte).
  */
 @Component({
   selector: 'app-search-field',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'block relative' },
-  imports: [IconMiComponent],
+  imports: [IconMiComponent, InputText],
   template: `
     <app-mi-icon name="search" [size]="16" class="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--color-text-muted)] pointer-events-none" />
     <input
+      pInputText
       type="search"
       [value]="value()"
       [placeholder]="placeholder"
@@ -26,8 +30,9 @@ import { IconMiComponent } from '../icon-mi/icon-mi.component';
       [attr.aria-label]="ariaLabel"
       (input)="onInput($event)"
       (blur)="onTouched()"
-      class="w-full h-10 pl-9 pr-9 text-sm border bg-[var(--color-surface-card)] text-[var(--color-text-primary)] placeholder:text-[var(--color-text-muted)] border-[var(--color-border-strong)] transition focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 disabled:bg-[var(--color-surface-soft)] disabled:text-[var(--color-text-muted)] disabled:cursor-not-allowed"
+      class="w-full"
       [style.border-radius]="'var(--radius-md)'"
+      style="padding-left: 2.25rem; padding-right: 2.25rem"
     />
     @if (value()) {
       <button

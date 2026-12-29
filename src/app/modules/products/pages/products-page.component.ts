@@ -5,7 +5,10 @@ import { Product } from '../interfaces/product.interface';
 import { ProductService } from '../services/product.service';
 import { ToastService } from '../../../shared/molecules/feedback/toast.service';
 import { ConfirmService } from '../../../shared/molecules/feedback/confirm.service';
-import { DataTableComponent, DataTablePageEvent } from '../../../shared/organisms/data-table/data-table.component';
+import {
+  DataTableComponent,
+  DataTablePageEvent,
+} from '../../../shared/organisms/data-table/data-table.component';
 import { PaginationBarComponent } from '../../../shared/molecules/pagination/pagination-bar.component';
 import { IconMiComponent } from '../../../shared/atoms/icon-mi/icon-mi.component';
 import { RelativeTimePipe } from '../../../shared/relative-time.pipe';
@@ -20,12 +23,16 @@ import {
   AvailabilitySyncService,
   AvailabilityTarget,
 } from '../../../core/availability/availability-sync.service';
-import { AvailabilityChange, AvailabilitySnapshot } from '../../../core/availability/availability.model';
+import {
+  AvailabilityChange,
+  AvailabilitySnapshot,
+} from '../../../core/availability/availability.model';
 import { LiveStatusIndicatorComponent } from '../../../core/availability/live-status-indicator.component';
 import { ButtonComponent } from '../../../shared/atoms/button/button.component';
 import { SearchFieldComponent } from '../../../shared/atoms/search-field/search-field.component';
 import { SelectComponent, SelectOption } from '../../../shared/atoms/select/select.component';
 import { TagComponent } from '../../../shared/atoms/tag/tag.component';
+import { FilterPanelComponent } from '../../../shared/organisms/filter-panel/filter-panel.component';
 
 const AVAILABILITY_FILTER_OPTIONS: SelectOption[] = [
   { value: 'all', label: 'Todos' },
@@ -50,9 +57,10 @@ const AVAILABILITY_FILTER_OPTIONS: SelectOption[] = [
     SearchFieldComponent,
     SelectComponent,
     TagComponent,
+    FilterPanelComponent,
   ],
   template: `
-    <div class="space-y-6">
+    <div class="space-y-4">
       <!-- Header -->
       <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
@@ -61,17 +69,43 @@ const AVAILABILITY_FILTER_OPTIONS: SelectOption[] = [
             <app-live-status-indicator />
           </div>
           <p class="text-gray-500 text-sm mt-1">
-            {{ isAdmin() ? 'Gestiona el catálogo de productos' : 'Consulta el catálogo y marca lo que se agote' }}
+            {{
+              isAdmin()
+                ? 'Gestiona el catálogo de productos'
+                : 'Consulta el catálogo y marca lo que se agote'
+            }}
           </p>
         </div>
         @if (isAdmin()) {
-          <div class="flex items-center gap-2">
-            <app-button variant="primary" icon="add" class="w-full sm:w-auto" (clicked)="openCreate()">Nuevo producto</app-button>
+          <!-- En escritorio (>= 1024px) estas 3 acciones se alinean a la derecha de
+               los filtros, dentro de la barra de la tabla (ver más abajo); aquí
+               solo quedan para móvil/tablet. -->
+          <div class="flex items-center gap-2 lg:hidden">
+            <app-button
+              variant="primary"
+              icon="add"
+              class="block w-full sm:w-auto"
+              [fullWidth]="true"
+              (clicked)="openCreate()"
+              >Nuevo producto</app-button
+            >
             <!-- "Exportar carta"/"Importar Excel": en móvil se mueven al final del
                  panel de filtros (dentro del mismo toggle), para no saturar el
                  encabezado en pantallas angostas. -->
-            <app-button variant="secondary" icon="download" class="hidden sm:block" (clicked)="exportProducts()">Exportar carta</app-button>
-            <app-button variant="secondary" icon="upload" class="hidden sm:block" (clicked)="showImportModal.set(true)">Importar Excel</app-button>
+            <app-button
+              variant="secondary"
+              icon="download"
+              class="hidden sm:block"
+              (clicked)="exportProducts()"
+              >Exportar carta</app-button
+            >
+            <app-button
+              variant="secondary"
+              icon="upload"
+              class="hidden sm:block"
+              (clicked)="showImportModal.set(true)"
+              >Importar Excel</app-button
+            >
           </div>
         }
       </div>
@@ -83,74 +117,66 @@ const AVAILABILITY_FILTER_OPTIONS: SelectOption[] = [
         />
       }
 
-      <!-- Filters -->
-      <div>
-        <!-- Toggle solo en móvil: los filtros quedan colapsados para no empujar el
-             listado hacia abajo en pantallas angostas (siempre visibles en sm y mayores). -->
-        <button
-          (click)="showFilters.set(!showFilters())"
-          type="button"
-          [attr.aria-expanded]="showFilters()"
-          aria-controls="filters-panel"
-          class="w-full sm:hidden flex items-center justify-center gap-2 px-4 py-2 border border-gray-300 bg-white hover:bg-slate-50 text-slate-700 font-medium rounded-xl text-sm transition-colors"
-        >
-          <app-mi-icon name="filter_list" [size]="16" />
-          Filtros
-          <app-mi-icon [name]="showFilters() ? 'expand_less' : 'expand_more'" [size]="16" />
-        </button>
-        <div
-          id="filters-panel"
-          class="flex-col gap-3 mt-3 sm:mt-0 sm:flex sm:flex-row sm:flex-wrap sm:items-end"
-          [class.flex]="showFilters()"
-          [class.hidden]="!showFilters()"
-        >
-          <!-- En escritorio (>= 1024px) el buscador vive dentro de la tabla (ver más
-               abajo); aquí solo queda para la cuadrícula móvil/tablet. -->
-          <div class="w-full sm:w-auto sm:flex-1 sm:min-w-48 flex flex-col gap-1 lg:hidden">
-            <label for="f-search" class="text-xs font-medium text-gray-500">Buscar</label>
-            <app-search-field
-              id="f-search"
-              class="w-full"
-              [ngModel]="searchSignal()"
-              (ngModelChange)="onSearchInput($event)"
-              placeholder="Buscar por nombre..."
-            />
-          </div>
-          <!-- En escritorio (>= 1024px) estos 2 filtros se alinean con el buscador,
-               dentro de la barra de la tabla (ver más abajo); aquí solo quedan para
-               la cuadrícula móvil/tablet. -->
-          <div class="w-full sm:w-auto flex flex-col gap-1 lg:hidden">
-            <label for="f-availability" class="text-xs font-medium text-gray-500">Disponibilidad</label>
-            <app-select
-              id="f-availability"
-              class="w-full"
-              [options]="availabilityFilterOptions"
-              [ngModel]="availabilityFilterValue"
-              (ngModelChange)="onAvailabilityFilterChange($event)"
-            />
-          </div>
-          <!-- spec 152 (US2, FR-003/FR-004): filtro de categoría, server-side, AND con
-               el resto de filtros. -->
-          <div class="w-full sm:w-auto flex flex-col gap-1 lg:hidden">
-            <label for="f-category" class="text-xs font-medium text-gray-500">Categoría</label>
-            <app-select
-              id="f-category"
-              class="w-full"
-              [options]="categoryFilterOptions()"
-              [ngModel]="categoryFilterValue"
-              (ngModelChange)="onCategoryFilterChange($event)"
-            />
-          </div>
-          <!-- "Exportar carta"/"Importar Excel": solo en móvil (en sm y mayores ya
-               están en el encabezado) -- al final del mismo panel de filtros. -->
-          @if (isAdmin()) {
-            <div class="w-full sm:hidden flex flex-col gap-2 pt-2 border-t border-gray-100">
-              <app-button variant="secondary" icon="download" [fullWidth]="true" class="block" (clicked)="exportProducts()">Exportar carta</app-button>
-              <app-button variant="secondary" icon="upload" [fullWidth]="true" class="block" (clicked)="showImportModal.set(true)">Importar Excel</app-button>
-            </div>
-          }
+      <!-- Filters (móvil/tablet, < 1024px: colapsables detrás de "Filtros"; en
+           escritorio viven en la barra de la tabla, ver más abajo). -->
+      <app-filter-panel class="lg:hidden">
+        <div class="w-full sm:w-auto sm:flex-1 sm:min-w-48 flex flex-col gap-1">
+          <label for="f-search" class="text-sm font-medium text-gray-500">Buscar</label>
+          <app-search-field
+            id="f-search"
+            class="w-full"
+            [ngModel]="searchSignal()"
+            (ngModelChange)="onSearchInput($event)"
+            placeholder="Buscar por nombre..."
+          />
         </div>
-      </div>
+        <div class="w-full sm:w-auto flex flex-col gap-1">
+          <label for="f-availability" class="text-sm font-medium text-gray-500"
+            >Disponibilidad</label
+          >
+          <app-select
+            id="f-availability"
+            class="w-full"
+            [options]="availabilityFilterOptions"
+            [ngModel]="availabilityFilterValue"
+            (ngModelChange)="onAvailabilityFilterChange($event)"
+          />
+        </div>
+        <!-- spec 152 (US2, FR-003/FR-004): filtro de categoría, server-side, AND con
+             el resto de filtros. -->
+        <div class="w-full sm:w-auto flex flex-col gap-1">
+          <label for="f-category" class="text-sm font-medium text-gray-500">Categoría</label>
+          <app-select
+            id="f-category"
+            class="w-full"
+            [options]="categoryFilterOptions()"
+            [ngModel]="categoryFilterValue"
+            (ngModelChange)="onCategoryFilterChange($event)"
+          />
+        </div>
+        <!-- "Exportar carta"/"Importar Excel": solo en móvil (en sm y mayores ya
+             están en el encabezado) -- al final del mismo panel de filtros. -->
+        @if (isAdmin()) {
+          <div class="w-full sm:hidden flex flex-col gap-2 pt-2 border-t border-gray-100">
+            <app-button
+              variant="secondary"
+              icon="download"
+              [fullWidth]="true"
+              class="block"
+              (clicked)="exportProducts()"
+              >Exportar carta</app-button
+            >
+            <app-button
+              variant="secondary"
+              icon="upload"
+              [fullWidth]="true"
+              class="block"
+              (clicked)="showImportModal.set(true)"
+              >Importar Excel</app-button
+            >
+          </div>
+        }
+      </app-filter-panel>
 
       <!-- Error banner -->
       @if (productService.error()) {
@@ -172,7 +198,9 @@ const AVAILABILITY_FILTER_OPTIONS: SelectOption[] = [
                sus equivalentes del panel de arriba (visible solo en móvil/tablet) --
                alineados en una sola fila, siempre visibles (también en el estado
                vacío, para poder cambiar los filtros sin encogerse la ventana). -->
-          <div class="hidden lg:flex items-center gap-3 flex-wrap px-5 py-3 border-b border-gray-100">
+          <div
+            class="hidden lg:flex items-center gap-3 flex-wrap px-5 py-3 border-b border-gray-100"
+          >
             <app-search-field
               class="block flex-1 min-w-48 max-w-sm"
               [ngModel]="searchSignal()"
@@ -191,6 +219,19 @@ const AVAILABILITY_FILTER_OPTIONS: SelectOption[] = [
               [ngModel]="categoryFilterValue"
               (ngModelChange)="onCategoryFilterChange($event)"
             />
+            @if (isAdmin()) {
+              <div class="ml-auto flex items-center gap-2">
+                <app-button variant="primary" icon="add" (clicked)="openCreate()"
+                  >Nuevo producto</app-button
+                >
+                <app-button variant="secondary" icon="download" (clicked)="exportProducts()"
+                  >Exportar carta</app-button
+                >
+                <app-button variant="secondary" icon="upload" (clicked)="showImportModal.set(true)"
+                  >Importar Excel</app-button
+                >
+              </div>
+            }
           </div>
           @if (productService.products().length === 0) {
             <!-- Empty state -->
@@ -202,7 +243,9 @@ const AVAILABILITY_FILTER_OPTIONS: SelectOption[] = [
               } @else {
                 <p class="text-gray-600 font-medium">Aún no hay productos</p>
                 <p class="text-gray-400 text-sm mt-1">Crea el primer producto para comenzar</p>
-                <app-button variant="primary" class="mt-4 block" (clicked)="openCreate()">Crear producto</app-button>
+                <app-button variant="primary" class="mt-4 block" (clicked)="openCreate()"
+                  >Crear producto</app-button
+                >
               }
             </div>
           } @else {
@@ -271,102 +314,121 @@ const AVAILABILITY_FILTER_OPTIONS: SelectOption[] = [
                   </tr>
                 </ng-template>
                 <ng-template #body let-product>
-                    <tr
-                      [class.opacity-50]="!product.active"
-                      (click)="onRowClick(product)"
-                      class="hover:bg-gray-50 transition-colors cursor-pointer"
-                    >
-                      <td class="px-5 py-4">
-                        <div class="flex items-center gap-3">
-                          @if (product.image_url) {
-                            <img
-                              [src]="product.image_url"
-                              [alt]="product.name"
-                              class="w-9 h-9 rounded-lg object-cover shrink-0"
-                            />
-                          } @else {
-                            <div
-                              class="w-9 h-9 rounded-lg bg-indigo-50 flex items-center justify-center shrink-0"
-                            >
-                              <app-mi-icon name="image-off" ariaLabel="Sin imagen" [size]="18" class="text-indigo-600" />
-                            </div>
-                          }
-                          <span
-                            class="text-sm font-medium"
-                            [class.text-gray-400]="!product.active"
-                            [class.text-gray-900]="product.active"
-                          >
-                            {{ product.name }}
-                          </span>
-                        </div>
-                      </td>
-                      <td class="px-5 py-4">
-                        <span class="text-sm text-gray-500">{{ product.category_name ?? 'Sin categoría' }}</span>
-                      </td>
-                      <td class="px-5 py-4 text-right">
-                        <span class="text-sm font-medium text-gray-900 whitespace-nowrap">{{
-                          priceText(product)
-                        }}</span>
-                      </td>
-                      <td class="px-5 py-4">
-                        <div class="flex items-center gap-1.5 flex-wrap">
-                          @if (product.active) {
-                            <app-tag label="Activo" severity="success" />
-                          } @else {
-                            <app-tag label="Inactivo" severity="secondary" />
-                          }
-                          @if (!product.available) {
-                            <app-tag label="Agotado" severity="warn" />
-                            @if (product.available_changed_at) {
-                              <span class="text-xs text-gray-400">{{
-                                product.available_changed_at | relativeTime
-                              }}</span>
-                            }
-                          }
-                        </div>
-                      </td>
-                      <td class="px-5 py-4 text-sm text-gray-500 whitespace-nowrap">
-                        {{ product.created_at | tenantDate: 'short' }}
-                      </td>
-                      <td class="px-5 py-4 text-sm text-gray-500 whitespace-nowrap">
-                        @if (product.updated_at) {
-                          {{ product.updated_at | tenantDate: 'short' }}
+                  <tr
+                    [class.opacity-50]="!product.active"
+                    (click)="onRowClick(product)"
+                    class="hover:bg-gray-50 transition-colors cursor-pointer"
+                  >
+                    <td class="px-5 py-4">
+                      <div class="flex items-center gap-3">
+                        @if (product.image_url) {
+                          <img
+                            [src]="product.image_url"
+                            [alt]="product.name"
+                            class="w-9 h-9 rounded-lg object-cover shrink-0"
+                          />
                         } @else {
-                          —
+                          <div
+                            class="w-9 h-9 rounded-lg bg-indigo-50 flex items-center justify-center shrink-0"
+                          >
+                            <app-mi-icon
+                              name="image-off"
+                              ariaLabel="Sin imagen"
+                              [size]="18"
+                              class="text-indigo-600"
+                            />
+                          </div>
                         }
-                      </td>
-                      <td class="px-5 py-4" (click)="$event.stopPropagation()">
-                        <div class="flex items-center justify-center gap-2">
+                        <span
+                          class="text-sm font-medium"
+                          [class.text-gray-400]="!product.active"
+                          [class.text-gray-900]="product.active"
+                        >
+                          {{ product.name }}
+                        </span>
+                      </div>
+                    </td>
+                    <td class="px-5 py-4">
+                      <span class="text-sm text-gray-500">{{
+                        product.category_name ?? 'Sin categoría'
+                      }}</span>
+                    </td>
+                    <td class="px-5 py-4 text-right">
+                      <span class="text-sm font-medium text-gray-900 whitespace-nowrap">{{
+                        priceText(product)
+                      }}</span>
+                    </td>
+                    <td class="px-5 py-4">
+                      <div class="flex items-center gap-1.5 flex-wrap">
+                        @if (product.active) {
+                          <app-tag label="Activo" severity="success" />
+                        } @else {
+                          <app-tag label="Inactivo" severity="secondary" />
+                        }
+                        @if (!product.available) {
+                          <app-tag label="Agotado" severity="warn" />
+                          @if (product.available_changed_at) {
+                            <span class="text-xs text-gray-400">{{
+                              product.available_changed_at | relativeTime
+                            }}</span>
+                          }
+                        }
+                      </div>
+                    </td>
+                    <td class="px-5 py-4 text-sm text-gray-500 whitespace-nowrap">
+                      {{ product.created_at | tenantDate: 'short' }}
+                    </td>
+                    <td class="px-5 py-4 text-sm text-gray-500 whitespace-nowrap">
+                      @if (product.updated_at) {
+                        {{ product.updated_at | tenantDate: 'short' }}
+                      } @else {
+                        —
+                      }
+                    </td>
+                    <td class="px-5 py-4" (click)="$event.stopPropagation()">
+                      <div class="flex items-center justify-center gap-2">
+                        <app-button
+                          variant="secondary"
+                          size="sm"
+                          [disabled]="!product.active"
+                          [icon]="product.available ? 'lock_open' : 'lock'"
+                          [iconClass]="product.available ? '' : 'text-amber-600'"
+                          [ariaLabel]="
+                            !product.active
+                              ? 'Un producto inactivo no se puede bloquear'
+                              : product.available
+                                ? 'Bloquear'
+                                : 'Desbloquear'
+                          "
+                          (clicked)="onToggleAvailable(product)"
+                        ></app-button>
+                        @if (isAdmin()) {
                           <app-button
                             variant="secondary"
                             size="sm"
-                            [disabled]="!product.active"
-                            [icon]="product.available ? 'lock_open' : 'lock'"
-                            [iconClass]="product.available ? '' : 'text-amber-600'"
-                            [ariaLabel]="
-                              !product.active
-                                ? 'Un producto inactivo no se puede bloquear'
-                                : product.available
-                                  ? 'Bloquear'
-                                  : 'Desbloquear'
-                            "
-                            (clicked)="onToggleAvailable(product)"
+                            icon="edit"
+                            ariaLabel="Editar"
+                            (clicked)="openEdit(product)"
                           ></app-button>
-                          @if (isAdmin()) {
-                            <app-button variant="secondary" size="sm" icon="edit" ariaLabel="Editar" (clicked)="openEdit(product)"></app-button>
-                            <app-button
-                              [variant]="product.active ? 'danger' : 'success'"
-                              size="sm"
-                              icon="power_settings_new"
-                              [ariaLabel]="product.active ? 'Desactivar' : 'Activar'"
-                              (clicked)="onToggle(product)"
-                            ></app-button>
-                          } @else {
-                            <app-button variant="ghost" size="sm" icon="eye" ariaLabel="Ver detalle" (clicked)="onRowClick(product)"></app-button>
-                          }
-                        </div>
-                      </td>
-                    </tr>
+                          <app-button
+                            [variant]="product.active ? 'danger' : 'success'"
+                            size="sm"
+                            icon="power_settings_new"
+                            [ariaLabel]="product.active ? 'Desactivar' : 'Activar'"
+                            (clicked)="onToggle(product)"
+                          ></app-button>
+                        } @else {
+                          <app-button
+                            variant="ghost"
+                            size="sm"
+                            icon="eye"
+                            ariaLabel="Ver detalle"
+                            (clicked)="onRowClick(product)"
+                          ></app-button>
+                        }
+                      </div>
+                    </td>
+                  </tr>
                 </ng-template>
               </app-data-table>
             </div>
@@ -419,11 +481,6 @@ export class ProductsPageComponent implements OnInit, OnDestroy, AvailabilityTar
   ]);
 
   readonly showImportModal = signal(false);
-  /** Panel de filtros responsive: en móvil queda colapsado detrás de este toggle
-   *  (siempre visible en sm y mayores). "Exportar carta"/"Importar Excel" viven al
-   *  final de este mismo panel solo en móvil -- en sm y mayores están en el
-   *  encabezado. */
-  readonly showFilters = signal(false);
 
   ngOnInit(): void {
     this.productService.loadProducts();
@@ -558,9 +615,7 @@ export class ProductsPageComponent implements OnInit, OnDestroy, AvailabilityTar
     if (ok)
       // Escenario 3: texto exacto de la spec ("Fresa boom marcado como agotado").
       this.toast.success(
-        product.available
-          ? `${product.name} marcado como agotado`
-          : `${product.name} disponible`,
+        product.available ? `${product.name} marcado como agotado` : `${product.name} disponible`,
       );
     else this.toast.error(this.productService.error() ?? 'No se pudo actualizar');
   }

@@ -54,7 +54,6 @@ describe('CategoryService.searchActiveCategories() (spec 102)', () => {
           visible_en_qr: true,
           display_order: 105,
           created_at: '2026-01-01T00:00:00',
-          presentations: [],
         },
       ],
       total: 1,
@@ -110,7 +109,6 @@ describe('CategoryService.toggleVisibleQr (spec 128)', () => {
     req.flush({
       id: 'c1', name: 'Con licor', description: null, active: true,
       visible_en_qr: false, display_order: 1, created_at: '2026-01-01T00:00:00',
-      presentations: [],
     });
 
     await promise;
