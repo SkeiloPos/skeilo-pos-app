@@ -12,11 +12,10 @@ describe('SwitchComponent (HU-006b)', () => {
     return (fixture.nativeElement as HTMLElement).querySelector('input')!;
   }
 
-  it('nunca usa radio de borde al 100% (R1/D3): la pista usa var(--radius-sm), no forma de píldora', () => {
+  it('usa <p-toggleswitch> de PrimeNG, no la pista/perilla hechas a mano', () => {
     const fixture = crear();
     fixture.detectChanges();
-    const pista = (fixture.nativeElement as HTMLElement).querySelector('span')!;
-    expect(pista.style.borderRadius).toBe('var(--radius-sm)');
+    expect((fixture.nativeElement as HTMLElement).querySelector('p-toggleswitch')).not.toBeNull();
   });
 
   it('usa role="switch" y aria-checked, no un checkbox semántico (R5)', () => {
@@ -27,7 +26,7 @@ describe('SwitchComponent (HU-006b)', () => {
     expect(el.getAttribute('aria-checked')).toBe('false');
   });
 
-  it('implementa ControlValueAccessor<boolean>: writeValue activa el switch, el change notifica', () => {
+  it('implementa ControlValueAccessor<boolean>: writeValue activa el switch, el clic notifica', async () => {
     const fixture = crear();
     fixture.detectChanges();
     const cmp = fixture.componentInstance;
@@ -36,12 +35,17 @@ describe('SwitchComponent (HU-006b)', () => {
 
     cmp.writeValue(true);
     fixture.detectChanges();
+    // `<p-toggleswitch>` recibe su valor inicial vía `[ngModel]`: NgModel
+    // aplica el primer `writeValue()` en un microtask (`resolvedPromise.then`),
+    // no de forma síncrona dentro de `detectChanges()` -- mismo comportamiento
+    // que ya documenta `categories-page.component.spec.ts` para quien consume
+    // este átomo.
+    await fixture.whenStable();
+    fixture.detectChanges();
     expect(campo(fixture).checked).toBe(true);
     expect(campo(fixture).getAttribute('aria-checked')).toBe('true');
 
-    const el = campo(fixture);
-    el.checked = false;
-    el.dispatchEvent(new Event('change'));
+    campo(fixture).click();
     expect(ultimoValor).toBe(false);
   });
 

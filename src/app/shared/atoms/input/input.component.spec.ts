@@ -33,13 +33,13 @@ describe('InputComponent (HU-006a)', () => {
     expect(label.getAttribute('for')).toBe(input.id);
   });
 
-  it('invalid=true marca aria-invalid y usa el borde de error, no uno hardcodeado', () => {
+  it('invalid=true marca aria-invalid y delega el estado de error a PrimeNG (clase p-invalid)', () => {
     const fixture = crear();
     fixture.componentRef.setInput('invalid', true);
     fixture.detectChanges();
     const el = campo(fixture);
     expect(el.getAttribute('aria-invalid')).toBe('true');
-    expect(el.className).toContain('border-[var(--color-error)]');
+    expect(el.className).toContain('p-invalid');
   });
 
   it('errorMessage se asocia por aria-describedby y se muestra debajo del campo', () => {

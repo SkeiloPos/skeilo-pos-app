@@ -1,5 +1,4 @@
 import { TestBed } from '@angular/core/testing';
-import { CdkTextareaAutosize } from '@angular/cdk/text-field';
 import { TextareaComponent } from './textarea.component';
 
 describe('TextareaComponent (HU-006a)', () => {
@@ -39,20 +38,15 @@ describe('TextareaComponent (HU-006a)', () => {
     expect((fixture.nativeElement as HTMLElement).textContent).not.toContain('/');
   });
 
-  function autosizeDirective(fixture: ReturnType<typeof crear>): CdkTextareaAutosize {
-    return fixture.debugElement.query((n) => n.nativeElement?.tagName === 'TEXTAREA')
-      .injector.get(CdkTextareaAutosize);
-  }
-
-  it('autoResize=false no activa cdkTextareaAutosize', () => {
-    expect(autosizeDirective(crear()).enabled).toBe(false);
+  it('autoResize=false no activa el autoResize de PrimeNG', () => {
+    expect(area(crear()).classList.contains('p-textarea-resizable')).toBe(false);
   });
 
-  it('autoResize=true activa cdkTextareaAutosize', () => {
+  it('autoResize=true activa el autoResize de PrimeNG (pTextarea)', () => {
     const fixture = crear();
     fixture.componentRef.setInput('autoResize', true);
     fixture.detectChanges();
-    expect(autosizeDirective(fixture).enabled).toBe(true);
+    expect(area(fixture).classList.contains('p-textarea-resizable')).toBe(true);
   });
 
   it('implementa ControlValueAccessor igual que app-input', () => {

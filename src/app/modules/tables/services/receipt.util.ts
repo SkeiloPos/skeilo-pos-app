@@ -4,8 +4,8 @@
  * Se genera como un **documento HTML independiente** con su propio `@page`, y se
  * imprime en un iframe oculto. No usa Tailwind ni los estilos de la app a
  * propósito: el ancho del papel manda, y así imprimir el ticket no interfiere
- * con las otras pantallas que ya llaman a `window.print()` (la hoja de QR y el
- * arqueo de caja), que tienen sus propias reglas de impresión.
+ * con otras pantallas que ya llaman a `window.print()` (el arqueo de caja),
+ * que tienen sus propias reglas de impresión.
  */
 import { Sale } from '../../sales/interfaces/sales.interface';
 import { formatMoney } from '../../../shared/money';

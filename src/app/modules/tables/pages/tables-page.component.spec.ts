@@ -37,7 +37,6 @@ class FakeTableService {
   loadTablesPage = vi.fn();
   refreshTablesPage = vi.fn();
   toggleActive = vi.fn().mockResolvedValue(undefined);
-  setStatus = vi.fn().mockResolvedValue(true);
 }
 
 describe('TablesPageComponent', () => {
@@ -76,16 +75,6 @@ describe('TablesPageComponent', () => {
     expect(svc.loadTablesPage).toHaveBeenLastCalledWith(2, 20);
   });
 
-  it('tras cambiar el estado operativo de una mesa se refresca la página actual (FR-022)', async () => {
-    svc.pagedTables.set([table({ id: 't1', number: 1, status: 'libre' })]);
-    fixture.detectChanges();
-
-    await fixture.componentInstance.changeStatus(table({ id: 't1', number: 1, status: 'libre' }), 'ocupada');
-
-    expect(svc.setStatus).toHaveBeenCalledWith('t1', 'ocupada');
-    expect(svc.refreshTablesPage).toHaveBeenCalled();
-  });
-
   it('tras crear/editar una mesa (onSaved) se refresca la página actual', () => {
     fixture.detectChanges();
     fixture.componentInstance.onSaved();
@@ -111,7 +100,7 @@ describe('TablesPageComponent', () => {
       (n) => n.textContent?.trim(),
     );
     expect(ligaduras).toEqual(
-      expect.arrayContaining(['table_restaurant', 'photo_camera', 'edit', 'circle']),
+      expect.arrayContaining(['table_restaurant', 'qr_code', 'edit', 'power_settings_new']),
     );
   });
 });

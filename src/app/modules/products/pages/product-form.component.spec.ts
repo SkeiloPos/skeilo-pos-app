@@ -1889,12 +1889,12 @@ describe('ProductFormComponent', () => {
     fixture.detectChanges();
     // HU-008b: app-switch (ControlValueAccessor vía NgModel) resuelve su writeValue()
     // en un microtask (resolvedPromise.then()), no síncrono dentro de detectChanges()
-    // — mismo ajuste ya documentado en specs/HU-007/spec.md para este patrón.
+    // — mismo ajuste ya documentado en specs/HU-007/spec.md para este patrón. Desde que
+    // app-switch delega en <p-toggleswitch [ngModel]> internamente, hay un segundo salto
+    // (el de ese ngModel anidado), así que hace falta un segundo ciclo.
     await fixture.whenStable();
-    // El ngOnChanges de NgModel aplica writeValue() en un microtask propio
-    // (resolvedPromise.then()) y solo marca la vista para revisión -- hace falta un
-    // detectChanges() más, después de resolverse, para que se pinte (mismo patrón que
-    // specs/HU-007/spec.md documenta para este componente, un paso más estricto aquí).
+    fixture.detectChanges();
+    await fixture.whenStable();
     fixture.detectChanges();
 
     expect(isToppingSwitch()?.getAttribute('aria-checked')).toBe('true');
@@ -1928,6 +1928,8 @@ describe('ProductFormComponent', () => {
     await createNew();
     expect(visibleEnQrSwitch()?.getAttribute('aria-checked')).toBe('true');
     component.toggleVisibleEnQr();
+    fixture.detectChanges();
+    await fixture.whenStable();
     fixture.detectChanges();
     await fixture.whenStable();
     fixture.detectChanges();

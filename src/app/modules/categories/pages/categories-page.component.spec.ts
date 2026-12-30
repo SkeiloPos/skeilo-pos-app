@@ -18,7 +18,6 @@ function makeCategory(partial: Partial<Category> = {}): Category {
     display_order: 10,
     created_at: '2026-09-01T00:00:00Z',
     ...partial,
-    presentations: partial.presentations ?? [],
   };
 }
 
@@ -99,7 +98,7 @@ describe('CategoriesPageComponent', () => {
     const ligaduras = Array.from(el.querySelectorAll('app-mi-icon .material-icons-outlined')).map(
       (n) => n.textContent?.trim(),
     );
-    expect(ligaduras).toEqual(expect.arrayContaining(['add', 'category', 'edit', 'circle']));
+    expect(ligaduras).toEqual(expect.arrayContaining(['add', 'category', 'edit', 'power_settings_new']));
   });
 });
 
@@ -151,7 +150,11 @@ describe('CategoriesPageComponent — visibilidad en el menú QR (spec 128)', ()
     // `app-switch` recibe su valor inicial vía `[ngModel]` (HU-007): `NgModel`
     // aplica el primer `writeValue()` en un microtask (`resolvedPromise.then`),
     // no de forma síncrona dentro de `detectChanges()` -- hay que dejarlo
-    // resolver antes de leer el DOM.
+    // resolver antes de leer el DOM. Desde que `app-switch` delega en
+    // `<p-toggleswitch [ngModel]>` internamente, hay un segundo salto
+    // (el de ese `ngModel` anidado), así que hace falta un segundo ciclo.
+    await fixture.whenStable();
+    fixture.detectChanges();
     await fixture.whenStable();
     fixture.detectChanges();
 

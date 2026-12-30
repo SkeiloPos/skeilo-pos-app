@@ -83,6 +83,7 @@ export const ICON_CATALOG: Record<string, string> = {
   add_circle: 'add_circle',
   schedule: 'schedule',
   qr_code_scanner: 'qr_code_scanner',
+  qr_code: 'qr_code',
   delete: 'delete',
   calendar_month: 'calendar_month',
   emoji_events: 'emoji_events',

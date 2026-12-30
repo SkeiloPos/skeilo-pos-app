@@ -1,27 +1,47 @@
 import { ChangeDetectionStrategy, Component, Input, OnInit, inject, signal } from '@angular/core';
 import { ControlValueAccessor, NgControl } from '@angular/forms';
+import { InputText } from 'primeng/inputtext';
 import { nextFormFieldId } from '../form-field-id.util';
 
 export type InputFieldSize = 'sm' | 'md' | 'lg';
 export type InputFieldType = 'text' | 'number' | 'email';
 
-const SIZE_CLASS: Record<InputFieldSize, string> = {
-  sm: 'h-8 px-2.5 text-sm',
-  md: 'h-10 px-3 text-sm',
-  lg: 'h-12 px-3.5 text-[15px]',
+/** Tamaño de PrimeNG (`pInputText`); `md` es el default de la librería, sin prop. */
+const PRIME_SIZE: Record<InputFieldSize, 'small' | 'large' | undefined> = {
+  sm: 'small',
+  md: undefined,
+  lg: 'large',
+};
+
+/** `lg` usa un texto algo mayor que `small`/default, que PrimeNG no distingue por tamaño de fuente. */
+const SIZE_TEXT_CLASS: Record<InputFieldSize, string> = {
+  sm: 'text-sm',
+  md: 'text-sm',
+  lg: 'text-[15px]',
 };
 
 /**
- * Campo de texto reutilizable (HU-006a, specs/HU-006a/spec.md): no reimplementa
- * `type="password"` (sigue siendo `app-password-input`, HU-005d) ni el formateo
- * de montos (`app-money-input`). Mismo radio moderado que `app-button`
- * (`--radius-md`, R1) y mismo patrón de `ControlValueAccessor` ya usado por
- * `password-input`/`money-input` (sin `NG_VALUE_ACCESSOR`, `inject(NgControl)`).
+ * Campo de texto reutilizable (HU-006a, specs/HU-006a/spec.md). Usa la
+ * directiva `pInputText` de PrimeNG (preset Lara + color de marca,
+ * `core/primeng/app-theme-preset.ts`) para fondo/borde/estado inválido, en vez
+ * de clases Tailwind a mano — misma API pública (`label`, `placeholder`,
+ * `size`, `invalid`, `errorMessage`, `helperText`, `ControlValueAccessor`),
+ * así ningún consumidor existente cambia (mismo criterio que `app-button`
+ * sobre `pButton`).
+ *
+ * No reimplementa `type="password"` (sigue siendo `app-password-input`,
+ * HU-005d) ni el formateo de montos (`app-money-input`).
+ *
+ * Radio moderado del sistema (`--radius-md`, R1) y el anillo de foco
+ * `indigo-500` (R7, misma convención que `app-button`/`password-input`/
+ * `money-input`) se mantienen explícitos: no se delega al foco por defecto de
+ * PrimeNG.
  */
 @Component({
   selector: 'app-input',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [InputText],
   template: `
     <div>
       @if (label) {
@@ -33,6 +53,9 @@ const SIZE_CLASS: Record<InputFieldSize, string> = {
         </label>
       }
       <input
+        pInputText
+        [pSize]="primeSize()"
+        [invalid]="invalid"
         [id]="fieldId"
         [type]="type"
         [value]="value()"
@@ -92,13 +115,12 @@ export class InputComponent implements ControlValueAccessor, OnInit {
     return this.errorMessage || this.helperText ? this.messageId : null;
   }
 
+  primeSize(): 'small' | 'large' | undefined {
+    return PRIME_SIZE[this.size];
+  }
+
   hostClass(): string {
-    const base =
-      'w-full border bg-[var(--color-surface-card)] text-[var(--color-text-primary)] placeholder:text-[var(--color-text-muted)] transition focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 disabled:bg-[var(--color-surface-soft)] disabled:text-[var(--color-text-muted)] disabled:cursor-not-allowed';
-    const border = this.invalid
-      ? 'border-[var(--color-error)]'
-      : 'border-[var(--color-border-strong)]';
-    return `${base} ${SIZE_CLASS[this.size]} ${border}`;
+    return `w-full focus-visible:ring-2 focus-visible:ring-indigo-500 ${SIZE_TEXT_CLASS[this.size]}`;
   }
 
   onInput(event: Event): void {

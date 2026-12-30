@@ -13,6 +13,8 @@ import { ButtonComponent } from '../../../shared/atoms/button/button.component';
 import { SearchFieldComponent } from '../../../shared/atoms/search-field/search-field.component';
 import { SelectComponent, SelectOption } from '../../../shared/atoms/select/select.component';
 import { SwitchComponent } from '../../../shared/atoms/switch/switch.component';
+import { TagComponent } from '../../../shared/atoms/tag/tag.component';
+import { FilterPanelComponent } from '../../../shared/organisms/filter-panel/filter-panel.component';
 
 const STATUS_FILTER_OPTIONS: SelectOption[] = [
   { value: 'all', label: 'Todas' },
@@ -34,34 +36,28 @@ const STATUS_FILTER_OPTIONS: SelectOption[] = [
     SearchFieldComponent,
     SelectComponent,
     SwitchComponent,
+    TagComponent,
+    FilterPanelComponent,
   ],
   template: `
-    <div class="space-y-6">
+    <div class="space-y-4">
       <!-- Header -->
-      <div class="flex items-center justify-between">
+      <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h1 class="text-2xl font-bold text-gray-900">Categorías</h1>
           <p class="text-gray-500 text-sm mt-1">Gestiona las categorías del menú</p>
         </div>
-        <app-button variant="primary" icon="add" (clicked)="openCreate()"
+        <!-- En escritorio (>= 1024px) "Nueva Categoría" se alinea a la derecha de los
+             filtros, dentro de la barra de la tabla (ver más abajo); aquí solo queda
+             para móvil/tablet. -->
+        <app-button
+          variant="primary"
+          icon="add"
+          class="block w-full sm:w-auto lg:hidden"
+          [fullWidth]="true"
+          (clicked)="openCreate()"
           >Nueva Categoría</app-button
         >
-      </div>
-
-      <!-- Filters -->
-      <div class="flex gap-3 flex-wrap">
-        <app-search-field
-          class="flex-1 min-w-48"
-          [ngModel]="searchSignal()"
-          (ngModelChange)="onSearchInput($event)"
-          placeholder="Buscar por nombre..."
-        />
-        <app-select
-          class="min-w-44"
-          [options]="statusFilterOptions"
-          [ngModel]="statusFilterValue"
-          (ngModelChange)="onStatusFilterChange($event)"
-        />
       </div>
 
       <!-- Error banner -->
@@ -71,27 +67,77 @@ const STATUS_FILTER_OPTIONS: SelectOption[] = [
         </div>
       }
 
-      <!-- Error banner ya cubierto arriba; tabla -->
-      <app-data-table
-        [value]="categoryService.categories()"
-        [loading]="categoryService.loading()"
-        [lazy]="true"
-        [totalRecords]="categoryService.total()"
-        [rows]="categoryService.size()"
-        [first]="(categoryService.page() - 1) * categoryService.size()"
-        (load)="onPageEvent($event)"
-        emptyIcon="category"
-        [emptyTitle]="
-          searchSignal() || statusFilterValue !== 'all'
-            ? 'No hay categorías que coincidan'
-            : 'Aún no hay categorías'
-        "
-        [emptySubtitle]="
-          searchSignal() || statusFilterValue !== 'all'
-            ? 'Intenta cambiar los filtros'
-            : 'Crea la primera categoría para comenzar'
-        "
-      >
+      <!-- Filtros (móvil/tablet, < 1024px: colapsables detrás de "Filtros"; en
+           escritorio viven en la barra de la tabla, ver más abajo). Mismo
+           app-filter-panel reutilizable de products-page.component.ts. -->
+      <app-filter-panel class="lg:hidden">
+        <div class="w-full sm:w-auto sm:flex-1 sm:min-w-48 flex flex-col gap-1">
+          <label for="f-search" class="text-sm font-medium text-gray-500">Buscar</label>
+          <app-search-field
+            id="f-search"
+            class="w-full"
+            [ngModel]="searchSignal()"
+            (ngModelChange)="onSearchInput($event)"
+            placeholder="Buscar por nombre..."
+          />
+        </div>
+        <div class="w-full sm:w-auto flex flex-col gap-1">
+          <label for="f-status" class="text-sm font-medium text-gray-500">Estado</label>
+          <app-select
+            id="f-status"
+            class="w-full"
+            [options]="statusFilterOptions"
+            [ngModel]="statusFilterValue"
+            (ngModelChange)="onStatusFilterChange($event)"
+          />
+        </div>
+      </app-filter-panel>
+
+      <!-- Filtros + tabla (escritorio): misma tarjeta (mismo criterio que
+           inventory-page.component.ts, products-page.component.ts), [card]="false"
+           en app-data-table para no anidar dos tarjetas. -->
+      <div class="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
+        <div
+          class="hidden lg:flex items-center gap-3 flex-wrap px-5 py-3 border-b border-gray-100"
+        >
+          <app-search-field
+            class="block flex-1 min-w-48 max-w-sm"
+            [ngModel]="searchSignal()"
+            (ngModelChange)="onSearchInput($event)"
+            placeholder="Buscar por nombre..."
+          />
+          <app-select
+            class="block w-44 shrink-0"
+            [options]="statusFilterOptions"
+            [ngModel]="statusFilterValue"
+            (ngModelChange)="onStatusFilterChange($event)"
+          />
+          <app-button variant="primary" icon="add" class="ml-auto" (clicked)="openCreate()"
+            >Nueva Categoría</app-button
+          >
+        </div>
+
+        <app-data-table
+          [card]="false"
+          [value]="categoryService.categories()"
+          [loading]="categoryService.loading()"
+          [lazy]="true"
+          [totalRecords]="categoryService.total()"
+          [rows]="categoryService.size()"
+          [first]="(categoryService.page() - 1) * categoryService.size()"
+          (load)="onPageEvent($event)"
+          emptyIcon="category"
+          [emptyTitle]="
+            searchSignal() || statusFilterValue !== 'all'
+              ? 'No hay categorías que coincidan'
+              : 'Aún no hay categorías'
+          "
+          [emptySubtitle]="
+            searchSignal() || statusFilterValue !== 'all'
+              ? 'Intenta cambiar los filtros'
+              : 'Crea la primera categoría para comenzar'
+          "
+        >
         @if (!(searchSignal() || statusFilterValue !== 'all')) {
           <app-button emptyAction variant="primary" class="mt-4" (clicked)="openCreate()"
             >Crear categoría</app-button
@@ -110,7 +156,7 @@ const STATUS_FILTER_OPTIONS: SelectOption[] = [
               Descripción
             </th>
             <th
-              class="text-left text-xs font-semibold text-gray-500 uppercase tracking-wide px-5 py-3"
+              class="text-left text-xs font-semibold text-gray-500 uppercase tracking-wide px-5 py-3 hidden sm:table-cell"
             >
               Orden
             </th>
@@ -154,23 +200,14 @@ const STATUS_FILTER_OPTIONS: SelectOption[] = [
             <td class="px-5 py-4 hidden md:table-cell">
               <span class="text-sm text-gray-500 line-clamp-1">{{ cat.description || '—' }}</span>
             </td>
-            <td class="px-5 py-4">
+            <td class="px-5 py-4 hidden sm:table-cell">
               <span class="text-sm text-gray-500">{{ cat.display_order }}</span>
             </td>
             <td class="px-5 py-4">
-              @if (cat.active) {
-                <span
-                  class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-700"
-                >
-                  Activa
-                </span>
-              } @else {
-                <span
-                  class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-gray-100 text-gray-500"
-                >
-                  Inactiva
-                </span>
-              }
+              <app-tag
+                [label]="cat.active ? 'Activa' : 'Inactiva'"
+                [severity]="cat.active ? 'success' : 'secondary'"
+              />
             </td>
             <td class="px-5 py-4">
               <!-- spec 128 (FR-010): toggle en línea Visible/Oculta, reversible de un
@@ -206,7 +243,7 @@ const STATUS_FILTER_OPTIONS: SelectOption[] = [
             <td class="px-5 py-4">
               <div class="flex items-center justify-end gap-2">
                 <app-button
-                  variant="ghost"
+                  variant="secondary"
                   size="sm"
                   icon="edit"
                   ariaLabel="Editar"
@@ -215,7 +252,7 @@ const STATUS_FILTER_OPTIONS: SelectOption[] = [
                 <app-button
                   [variant]="cat.active ? 'danger' : 'secondary'"
                   size="sm"
-                  icon="circle"
+                  icon="power_settings_new"
                   [ariaLabel]="cat.active ? 'Desactivar' : 'Activar'"
                   (clicked)="onToggle(cat)"
                 ></app-button>
@@ -224,6 +261,7 @@ const STATUS_FILTER_OPTIONS: SelectOption[] = [
           </tr>
         </ng-template>
       </app-data-table>
+      </div>
     </div>
 
     <!-- Modal -->
