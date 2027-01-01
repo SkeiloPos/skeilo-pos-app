@@ -88,15 +88,17 @@ import { Tab, TabList, Tabs } from 'primeng/tabs';
              con su propio border-bottom (mockup de referencia, tDetOn): no
              comparte padding/borde con el bloque "Cuentas" de abajo, que es
              una franja aparte. -->
+        <!-- HU-018: toda esta franja (insignia/título/cliente, Entregar/
+             Nueva cuenta/Dividir cuenta, "Enviar a cocina" y el renglón de
+             domicilio) se oculta -- padding y borde incluidos, no solo su
+             contenido -- mientras el borrador de "Dividir cuenta" está
+             abierto, para no dejar una barra vacía encima -- sus acciones no
+             aplican ahí (a pedido del usuario); el indicador de mesa +
+             cliente se conserva en la cabecera del propio drawer
+             (bill-split-drawer.component.ts). -->
+        @if (!store.billSplitOpen()) {
         <div class="p-3 sm:p-4 border-b shrink-0" style="border-color:var(--terminal-color-border)">
           <div class="flex flex-col gap-2">
-            @if (!store.billSplitOpen()) {
-            <!-- HU-018: esta franja (insignia/título/cliente + Entregar/
-                 Nueva cuenta/Dividir cuenta) se oculta mientras el borrador
-                 de "Dividir cuenta" está abierto -- sus acciones no aplican
-                 ahí (a pedido del usuario); el indicador de mesa + cliente
-                 se conserva en la cabecera del propio drawer
-                 (bill-split-drawer.component.ts). -->
             <div class="flex items-start justify-between gap-2.5 flex-wrap">
               <!-- Título (insignia + nombre + cliente), siempre a la
                    izquierda -- identidad de la cuenta, elemento de mayor
@@ -244,7 +246,6 @@ import { Tab, TabList, Tabs } from 'primeng/tabs';
                 }
               </div>
             </div>
-            }
           </div>
 
           <!-- Spec 150 (FR-001/FR-002/FR-006): independiente de
@@ -307,6 +308,7 @@ import { Tab, TabList, Tabs } from 'primeng/tabs';
             </div>
           }
         </div>
+        }
 
         <!-- Bloque "Cuentas" (FR-022, research.md punto 4): pestañas
              "Pedido N" para cambiar entre las cuentas de la mesa -- a pedido

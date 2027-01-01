@@ -70,7 +70,7 @@ const NEW_ACCOUNT = '__new__';
           </div>
         </div>
         <app-button
-          variant="primary"
+          variant="secondary"
           size="sm"
           icon="arrow_back"
           [disabled]="store.submitting()"
@@ -146,7 +146,10 @@ const NEW_ACCOUNT = '__new__';
                   <div class="flex items-start justify-between gap-2">
                     <div class="min-w-0">
                       <div class="flex items-center gap-1.5 flex-wrap">
-                        <span class="font-semibold text-[14px]" style="color:var(--terminal-color-text-primary)">
+                        <span
+                          class="font-semibold text-[14px]"
+                          style="color:var(--terminal-color-text-primary)"
+                        >
                           {{ parts.product }}
                         </span>
                         @if (parts.variant) {
@@ -158,7 +161,8 @@ const NEW_ACCOUNT = '__new__';
                         }
                       </div>
                       <div class="text-[12px]" style="color:var(--terminal-color-text-muted)">
-                        {{ row.availableQty }}x disponibles · {{ store.fmt(lineAvailableSubtotal(row)) }}
+                        {{ row.availableQty }}x disponibles ·
+                        {{ store.fmt(lineAvailableSubtotal(row)) }}
                         @if (row.availableQty < row.qty) {
                           · {{ row.qty - row.availableQty }} de {{ row.qty }} ya asignadas
                         }
@@ -184,7 +188,10 @@ const NEW_ACCOUNT = '__new__';
                       class="mt-2 p-3 rounded-[8px] border flex flex-col gap-2"
                       style="border-color:var(--terminal-color-border)"
                     >
-                      <label class="text-sm font-semibold" style="color:var(--terminal-color-text-secondary)">
+                      <label
+                        class="text-sm font-semibold"
+                        style="color:var(--terminal-color-text-secondary)"
+                      >
                         Asignar a
                       </label>
                       <!-- Preselección vía [selected] en cada <option>, no
@@ -201,14 +208,22 @@ const NEW_ACCOUNT = '__new__';
                         style="border-color:var(--terminal-color-border-strong);color:var(--terminal-color-text-primary)"
                       >
                         @for (acc of accounts(); track acc.id) {
-                          <option [value]="acc.id" [selected]="acc.id === assignTargetId()">{{ acc.label }}</option>
+                          <option [value]="acc.id" [selected]="acc.id === assignTargetId()">
+                            {{ acc.label }}
+                          </option>
                         }
-                        <option [value]="newAccountValue" [selected]="newAccountValue === assignTargetId()">
+                        <option
+                          [value]="newAccountValue"
+                          [selected]="newAccountValue === assignTargetId()"
+                        >
                           + Nueva cuenta
                         </option>
                       </select>
                       @if (row.availableQty > 1) {
-                        <label class="text-sm font-semibold" style="color:var(--terminal-color-text-secondary)">
+                        <label
+                          class="text-sm font-semibold"
+                          style="color:var(--terminal-color-text-secondary)"
+                        >
                           Cantidad (máx. {{ row.availableQty }})
                         </label>
                         <input
@@ -264,7 +279,12 @@ const NEW_ACCOUNT = '__new__';
             <h4 class="text-[13px] font-semibold" style="color:var(--terminal-color-text-primary)">
               Cuentas ({{ accounts().length }})
             </h4>
-            <app-button variant="secondary" size="sm" icon="add" (clicked)="store.createDraftAccount()">
+            <app-button
+              variant="primary"
+              size="sm"
+              icon="add"
+              (clicked)="store.createDraftAccount()"
+            >
               Nueva cuenta
             </app-button>
           </div>
@@ -276,9 +296,14 @@ const NEW_ACCOUNT = '__new__';
           } @else {
             <div class="space-y-3">
               @for (acc of accounts(); track acc.id) {
-                <div class="rounded-md p-3" style="background:var(--terminal-color-surface-elevated)">
+                <div
+                  class="rounded-md p-3"
+                  style="background:var(--terminal-color-surface-elevated)"
+                >
                   <div class="flex items-center justify-between gap-2">
-                    <label class="inline-flex items-center gap-2 cursor-pointer select-none min-w-0">
+                    <label
+                      class="inline-flex items-center gap-2 cursor-pointer select-none min-w-0"
+                    >
                       @if (accounts().length > 1) {
                         <app-checkbox
                           [ngModel]="checkedAccountIds().has(acc.id)"
@@ -286,12 +311,18 @@ const NEW_ACCOUNT = '__new__';
                           [ngModelOptions]="{ standalone: true }"
                         />
                       }
-                      <span class="font-bold text-[14px]" style="color:var(--terminal-color-text-primary)">
+                      <span
+                        class="font-bold text-[14px]"
+                        style="color:var(--terminal-color-text-primary)"
+                      >
                         {{ acc.label }}
                       </span>
                     </label>
                     <div class="flex items-center gap-2 shrink-0">
-                      <span class="font-bold text-[14px]" style="color:var(--terminal-color-text-primary)">
+                      <span
+                        class="font-bold text-[14px]"
+                        style="color:var(--terminal-color-text-primary)"
+                      >
                         {{ store.fmt(acc.total) }}
                       </span>
                       <app-button
@@ -309,7 +340,10 @@ const NEW_ACCOUNT = '__new__';
                     @for (line of acc.lines; track line.lineKey) {
                       <div class="flex items-center justify-between gap-2">
                         <div class="min-w-0 flex-1">
-                          <div class="text-[13px] font-semibold truncate" style="color:var(--terminal-color-text-primary)">
+                          <div
+                            class="text-[13px] font-semibold truncate"
+                            style="color:var(--terminal-color-text-primary)"
+                          >
                             {{ line.name }}
                           </div>
                           <div class="text-[12px]" style="color:var(--terminal-color-text-muted)">
@@ -332,7 +366,9 @@ const NEW_ACCOUNT = '__new__';
 
                   @if (otherAccounts(acc.id).length > 0) {
                     <div class="flex flex-wrap items-center gap-1.5 mt-2">
-                      <span class="text-[11px]" style="color:var(--terminal-color-text-muted)">Unir con:</span>
+                      <span class="text-[11px]" style="color:var(--terminal-color-text-muted)"
+                        >Unir con:</span
+                      >
                       @for (other of otherAccounts(acc.id); track other.id) {
                         <app-button
                           variant="ghost"
@@ -373,10 +409,7 @@ const NEW_ACCOUNT = '__new__';
         <!-- HU-018: cobrar varias cuentas ya creadas en el borrador juntas,
              en una sola operación -- el requisito explícito de "menor
              fricción" del pedido original. -->
-        <div
-          class="px-4 py-3 border-t shrink-0"
-          style="border-color:var(--terminal-color-border)"
-        >
+        <div class="px-4 py-3 border-t shrink-0" style="border-color:var(--terminal-color-border)">
           <app-button
             variant="primary"
             icon="split"
@@ -411,7 +444,9 @@ export class BillSplitDrawerComponent {
    *  cuenta, no heredarlo del otro componente. */
   readonly displayCustomerName = computed(
     () =>
-      this.store.customerName().trim() || this.store.billingCustomerName().trim() || 'Consumidor Final',
+      this.store.customerName().trim() ||
+      this.store.billingCustomerName().trim() ||
+      'Consumidor Final',
   );
 
   readonly originalTotal = computed(() => this.poolAll().reduce((s, r) => s + r.subtotal, 0));
