@@ -171,14 +171,22 @@ const NEW_ACCOUNT = '__new__';
                       </div>
                       <app-cart-item-options [options]="row.options" [notes]="row.notes" />
                     </div>
-                    <app-button
-                      variant="secondary"
-                      size="sm"
-                      icon="arrow-left-right"
-                      (clicked)="assigningLineKey() === row.key ? closeAssign() : openAssign(row)"
-                    >
-                      Asignar
-                    </app-button>
+                    @if (accounts().length > 0) {
+                      <!-- A pedido del usuario: sin ninguna cuenta creada
+                           todavía no hay destino al que asignar (la opción
+                           "+ Nueva cuenta" del picker solo tiene sentido como
+                           destino ALTERNATIVO cuando ya existe al menos una)
+                           -- se crea la primera desde "Nueva cuenta" arriba
+                           o agrupando selección. -->
+                      <app-button
+                        variant="secondary"
+                        size="sm"
+                        icon="arrow-left-right"
+                        (clicked)="assigningLineKey() === row.key ? closeAssign() : openAssign(row)"
+                      >
+                        Asignar
+                      </app-button>
+                    }
                   </div>
 
                   @if (assigningLineKey() === row.key) {

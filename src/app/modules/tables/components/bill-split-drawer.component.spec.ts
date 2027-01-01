@@ -107,9 +107,10 @@ describe('BillSplitDrawerComponent', () => {
     expect(text()).toContain('Cuentas (0)');
     expect(text()).toContain('Todavía no hay ninguna cuenta');
     expect(buttonWithText('Nueva cuenta')).toBeTruthy();
-    // Una fila del pool por producto, cada una con su propio botón
-    // "Asignar" (sin chips de letra repetidos).
-    expect(assignButtons()).toHaveLength(2);
+    // Sin ninguna cuenta creada todavía no hay destino al que asignar --
+    // "Asignar" permanece oculto hasta que exista al menos una (a pedido
+    // del usuario).
+    expect(assignButtons()).toHaveLength(0);
   });
 
   it('seleccionar 2 productos del pool y crear una cuenta los agrupa en una sola cuenta nueva', () => {
@@ -160,9 +161,17 @@ describe('BillSplitDrawerComponent', () => {
   });
 
   it('el picker "Asignar" reparte una cantidad parcial a una cuenta nueva, dejando el resto en el pool', () => {
+    // "Asignar" exige al menos una cuenta para aparecer (a pedido del
+    // usuario) -- se crea una primero y se cambia el destino del picker a
+    // "+ Nueva cuenta" para repartir a una SEGUNDA cuenta.
+    store.createDraftAccount();
     fixture.detectChanges();
 
-    assignButtons()[0].click(); // hamburguesa (3 disponibles), sin cuentas todavía
+    assignButtons()[0].click(); // hamburguesa (3 disponibles)
+    fixture.detectChanges();
+
+    selectEl()!.value = '__new__';
+    selectEl()!.dispatchEvent(new Event('change'));
     fixture.detectChanges();
     expect(selectEl()!.value).toBe('__new__');
 
@@ -177,8 +186,9 @@ describe('BillSplitDrawerComponent', () => {
     buttonWithText('Confirmar')?.click();
     fixture.detectChanges();
 
-    expect(store.draftAccountViews()).toHaveLength(1);
-    expect(store.draftAccountViews()[0].lines[0].qty).toBe(2);
+    expect(store.draftAccountViews()).toHaveLength(2);
+    const nuevaCuenta = store.draftAccountViews().find((a) => a.lines.length > 0)!;
+    expect(nuevaCuenta.lines[0].qty).toBe(2);
     const burgerKey = store.billSplitPoolLines().find((r) => r.itemIds.includes('i-burger-1'))!.key;
     expect(store.billSplitPoolLines().find((r) => r.key === burgerKey)!.availableQty).toBe(1);
   });
