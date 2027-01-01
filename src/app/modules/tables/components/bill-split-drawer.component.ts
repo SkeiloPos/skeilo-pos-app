@@ -259,15 +259,22 @@ import { FormsModule } from '@angular/forms';
                   }
 
                   <div class="mt-2">
+                    <!-- HU-018: este clic NO completa el pago -- separa esta
+                         cuenta en su propio pedido real y la deja
+                         seleccionada para el panel de cobro ya existente
+                         ("Cuenta de la mesa"), donde el cajero todavía elige
+                         método de pago y confirma. "Cobrar esta cuenta"
+                         sugería que el pago ya quedaba procesado en este
+                         clic (a pedido del usuario). -->
                     <app-button
                       variant="primary"
                       size="sm"
-                      icon="payments"
+                      icon="split"
                       [fullWidth]="true"
                       [disabled]="store.submitting() || acc.lines.length === 0"
                       (clicked)="store.chargeDraftAccounts([acc.id])"
                     >
-                      Cobrar esta cuenta
+                      Separar y cobrar
                     </app-button>
                   </div>
                 </div>
@@ -287,11 +294,12 @@ import { FormsModule } from '@angular/forms';
         >
           <app-button
             variant="primary"
+            icon="split"
             [fullWidth]="true"
             [disabled]="store.submitting()"
             (clicked)="chargeCheckedAccounts()"
           >
-            Cobrar {{ checkedAccountIds().size }} cuentas juntas
+            Separar y cobrar {{ checkedAccountIds().size }} cuentas juntas
           </app-button>
         </div>
       }

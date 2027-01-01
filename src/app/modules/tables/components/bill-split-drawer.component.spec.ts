@@ -179,7 +179,7 @@ describe('BillSplitDrawerComponent', () => {
     expect(store.billSplitPoolLines().find((r) => r.key === burgerKey)!.availableQty).toBe(3);
   });
 
-  it('"Cobrar esta cuenta" confirma, materializa la cuenta por HTTP (2 ítems reales + la gaseosa) y la cierra al terminar', async () => {
+  it('"Separar y cobrar" confirma, materializa la cuenta por HTTP (2 ítems reales + la gaseosa) y la cierra al terminar', async () => {
     const burgerKey = store.billSplitPoolLines().find((r) => r.itemIds.includes('i-burger-1'))!.key;
     const sodaKey = store.billSplitPoolLines().find((r) => r.itemIds.includes('i-soda'))!.key;
     // Las 3 hamburguesas a una sola cuenta reparten sobre 2 `OrderItem`
@@ -189,7 +189,7 @@ describe('BillSplitDrawerComponent', () => {
     store.createDraftAccountFromLines([burgerKey, sodaKey]);
     fixture.detectChanges();
 
-    buttonWithText('Cobrar esta cuenta')?.click();
+    buttonWithText('Separar y cobrar')?.click();
     confirm.respond(true);
     await new Promise((r) => setTimeout(r));
 
