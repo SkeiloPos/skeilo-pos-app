@@ -246,7 +246,15 @@ const NEW_ACCOUNT = '__new__';
                           [ngModelOptions]="{ standalone: true }"
                           inputStyleClass="text-center"
                           styleClass="w-full"
-                        />
+                        >
+                          <!-- Mismos símbolos "+"/"−" que el stepper de cada
+                               línea de cuenta (quantity-stepper.component.ts),
+                               en vez de los chevrons por defecto de PrimeNG --
+                               a pedido del usuario, para que se entienda que
+                               suman/restan unidades. -->
+                          <ng-template #incrementbuttonicon>+</ng-template>
+                          <ng-template #decrementbuttonicon>−</ng-template>
+                        </p-inputnumber>
                       }
                       <div class="flex items-center gap-2 pt-1">
                         <app-button
