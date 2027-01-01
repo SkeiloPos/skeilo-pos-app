@@ -7,6 +7,8 @@ import { ButtonComponent } from '../../../shared/atoms/button/button.component';
 import { CheckboxComponent } from '../../../shared/atoms/checkbox/checkbox.component';
 import { FormsModule } from '@angular/forms';
 
+const NEW_ACCOUNT = '__new__';
+
 /**
  * HU-018 ("Dividir cuenta"): borrador local de cuentas de pago -- crear,
  * mover productos completos, repartir cantidades de una línea repetida,
@@ -16,12 +18,13 @@ import { FormsModule } from '@angular/forms';
  * Reemplaza el carrito mientras está abierto (embebido en
  * `pos-order-panel.component.ts`, mismo patrón que `pos-catalog-drawer`).
  *
- * Sin modal por producto (a pedido del usuario): mover un producto completo
- * a una cuenta es un solo clic sobre su chip de letra en el pool; repartir
- * cantidades de una línea repetida entre dos cuentas es: asignarla entera a
- * una cuenta, bajarla con el stepper de esa cuenta (el sobrante vuelve al
- * pool automáticamente, `billSplitPoolLines()` ya lo deriva) y asignar ese
- * resto a otra cuenta -- sin cantidad a escribir a mano.
+ * Rediseño visual (a pedido del usuario): la asignación de un producto del
+ * pool a una cuenta pasa de chips de letra repetidos por fila a un único
+ * picker inline "Asignar" -- mismo patrón que el "Mover a cuenta…" de
+ * `cart-item-row.component.ts` (select de destino + cantidad opcional +
+ * Confirmar/Cancelar, exclusivo: una sola fila abierta a la vez). Sin
+ * modal por producto, y "+ Nueva cuenta" vive en un solo lugar (cabecera de
+ * "Cuentas" o como destino dentro de ese mismo picker).
  */
 @Component({
   selector: 'app-bill-split-drawer',
@@ -56,20 +59,40 @@ import { FormsModule } from '@angular/forms';
         </app-button>
       </div>
 
-      <!-- Totales siempre visibles (recomendación UX del pedido original):
-           total del pedido que se está dividiendo y cuánto queda sin
-           asignar a ninguna cuenta todavía. -->
+      <!-- Resumen: dos bloques compactos en vez de una sola línea de texto
+           corrida -- "Sin asignar" cambia de color según quede o no algo por
+           repartir (ámbar mientras falta, neutro cuando ya todo tiene
+           cuenta), la señal que pide distinguir lo pendiente de lo
+           distribuido sin tocar el cálculo en sí. -->
       <div
-        class="flex flex-wrap items-center gap-x-4 gap-y-1 px-4 py-2 border-b shrink-0 text-[13px]"
-        style="border-color:var(--terminal-color-border);color:var(--terminal-color-text-secondary)"
+        class="flex items-center gap-6 px-4 py-3 border-b shrink-0"
+        style="border-color:var(--terminal-color-border)"
       >
-        <span>Total pedido: <strong style="color:var(--terminal-color-text-primary)">{{ store.fmt(originalTotal()) }}</strong></span>
-        <span>Sin asignar: <strong style="color:var(--terminal-color-text-primary)">{{ store.fmt(unassignedTotal()) }}</strong></span>
+        <div>
+          <div class="text-[11px]" style="color:var(--terminal-color-text-muted)">Total pedido</div>
+          <div class="text-[16px] font-bold" style="color:var(--terminal-color-text-primary)">
+            {{ store.fmt(originalTotal()) }}
+          </div>
+        </div>
+        <div>
+          <div class="text-[11px]" style="color:var(--terminal-color-text-muted)">Sin asignar</div>
+          <div
+            class="text-[16px] font-bold"
+            [style.color]="
+              unassignedTotal() > 0
+                ? 'var(--terminal-color-warning)'
+                : 'var(--terminal-color-text-primary)'
+            "
+          >
+            {{ store.fmt(unassignedTotal()) }}
+          </div>
+        </div>
       </div>
 
-      <div class="flex-1 min-h-0 overflow-y-auto px-4 py-3 space-y-5">
-        <!-- Pool: productos del pedido todavía sin asignar a ninguna cuenta,
-             o parcialmente asignados (availableQty < qty original). -->
+      <div class="flex-1 min-h-0 overflow-y-auto px-4 py-3 space-y-6">
+        <!-- Pool: solo lo que todavía queda por asignar (availableQty > 0)
+             -- un producto ya totalmente asignado no aporta nada acá, ya
+             está representado dentro de su cuenta. -->
         <section>
           <div class="flex items-center justify-between gap-2 mb-2">
             <h4 class="text-[13px] font-semibold" style="color:var(--terminal-color-text-primary)">
@@ -77,36 +100,31 @@ import { FormsModule } from '@angular/forms';
             </h4>
             @if (selectedPoolKeys().size > 0) {
               <app-button
-                variant="primary"
+                variant="secondary"
                 size="sm"
-                icon="add"
+                icon="group"
                 (clicked)="createAccountFromSelection()"
               >
-                Nueva cuenta con {{ selectedPoolKeys().size }} seleccionados
+                Agrupar {{ selectedPoolKeys().size }} en cuenta nueva
               </app-button>
             }
           </div>
 
-          <div class="divide-y divide-[var(--terminal-color-border)]">
+          <div class="space-y-1">
             @for (row of pool(); track row.key) {
               @let parts = splitVariantLabel(row.name);
-              <div class="py-2.5 flex items-start gap-2.5">
+              <div class="py-2 flex items-start gap-2.5">
                 <div class="w-5 h-5 shrink-0 mt-0.5">
-                  @if (row.availableQty > 0) {
-                    <app-checkbox
-                      [ngModel]="selectedPoolKeys().has(row.key)"
-                      (ngModelChange)="togglePoolKey(row.key)"
-                      [ngModelOptions]="{ standalone: true }"
-                    />
-                  }
+                  <app-checkbox
+                    [ngModel]="selectedPoolKeys().has(row.key)"
+                    (ngModelChange)="togglePoolKey(row.key)"
+                    [ngModelOptions]="{ standalone: true }"
+                  />
                 </div>
                 <div class="flex-1 min-w-0">
                   <div class="flex items-start justify-between gap-2">
                     <div class="min-w-0">
                       <div class="flex items-center gap-1.5 flex-wrap">
-                        <span class="font-bold text-[15px]" style="color:var(--terminal-color-text-primary)">
-                          {{ row.availableQty }}x
-                        </span>
                         <span class="font-semibold text-[14px]" style="color:var(--terminal-color-text-primary)">
                           {{ parts.product }}
                         </span>
@@ -117,45 +135,89 @@ import { FormsModule } from '@angular/forms';
                             >{{ parts.variant }}</span
                           >
                         }
+                      </div>
+                      <div class="text-[12px]" style="color:var(--terminal-color-text-muted)">
+                        {{ row.availableQty }}x disponibles · {{ store.fmt(lineAvailableSubtotal(row)) }}
                         @if (row.availableQty < row.qty) {
-                          <span class="text-[11px]" style="color:var(--terminal-color-text-muted)">
-                            ({{ row.qty - row.availableQty }} ya asignadas de {{ row.qty }})
-                          </span>
+                          · {{ row.qty - row.availableQty }} de {{ row.qty }} ya asignadas
                         }
                       </div>
                       <app-cart-item-options [options]="row.options" [notes]="row.notes" />
                     </div>
-                    <div class="text-right shrink-0 font-bold text-[14px]" style="color:var(--terminal-color-primary-text)">
-                      {{ store.fmt(lineAvailableSubtotal(row)) }}
-                    </div>
+                    <app-button
+                      variant="secondary"
+                      size="sm"
+                      icon="arrow-left-right"
+                      (clicked)="assigningLineKey() === row.key ? closeAssign() : openAssign(row)"
+                    >
+                      Asignar
+                    </app-button>
                   </div>
 
-                  @if (row.availableQty > 0) {
-                    <!-- Mover producto completo a una cuenta existente en un
-                         clic (chip con la letra de la cuenta), o crear una
-                         cuenta nueva solo con esta línea. -->
-                    <div class="flex flex-wrap items-center gap-1.5 mt-1.5">
-                      <span class="text-[11px]" style="color:var(--terminal-color-text-muted)">Mover a:</span>
-                      @for (acc of accounts(); track acc.id) {
-                        <button
-                          type="button"
-                          class="text-[11px] font-semibold w-6 h-6 rounded-full border"
-                          style="border-color:var(--terminal-color-border);color:var(--terminal-color-text-secondary)"
-                          [attr.aria-label]="'Mover todo a ' + acc.label"
-                          [title]="'Mover todo a ' + acc.label"
-                          (click)="store.assignAllToDraftAccount(acc.id, row.key)"
-                        >
-                          {{ acc.label.slice(-1) }}
-                        </button>
-                      }
-                      <app-button
-                        variant="ghost"
-                        size="sm"
-                        icon="add"
-                        (clicked)="store.createDraftAccountFromLines([row.key])"
+                  @if (assigningLineKey() === row.key) {
+                    <!-- Mismo patrón que "Mover a cuenta…" de
+                         cart-item-row.component.ts: select de destino +
+                         cantidad opcional (solo si hay más de 1 disponible)
+                         + Confirmar/Cancelar, sin modal. -->
+                    <div
+                      class="mt-2 p-3 rounded-[8px] border flex flex-col gap-2"
+                      style="border-color:var(--terminal-color-border)"
+                    >
+                      <label class="text-sm font-semibold" style="color:var(--terminal-color-text-secondary)">
+                        Asignar a
+                      </label>
+                      <!-- Preselección vía [selected] en cada <option>, no
+                           [value] en el <select> -- con un único <option>
+                           recién creado (sin otras cuentas todavía) el
+                           binding [value] del <select> no alcanza a aplicar
+                           sobre un hijo creado en la misma pasada (se
+                           verificó con un test: el <select> quedaba vacío a
+                           pesar de que la opción ya tenía el value
+                           correcto). -->
+                      <select
+                        (change)="onAssignTargetChange($event)"
+                        class="text-sm rounded-[6px] border px-2 py-1.5 bg-transparent"
+                        style="border-color:var(--terminal-color-border-strong);color:var(--terminal-color-text-primary)"
                       >
-                        Nueva cuenta
-                      </app-button>
+                        @for (acc of accounts(); track acc.id) {
+                          <option [value]="acc.id" [selected]="acc.id === assignTargetId()">{{ acc.label }}</option>
+                        }
+                        <option [value]="newAccountValue" [selected]="newAccountValue === assignTargetId()">
+                          + Nueva cuenta
+                        </option>
+                      </select>
+                      @if (row.availableQty > 1) {
+                        <label class="text-sm font-semibold" style="color:var(--terminal-color-text-secondary)">
+                          Cantidad (máx. {{ row.availableQty }})
+                        </label>
+                        <input
+                          type="number"
+                          min="1"
+                          [max]="row.availableQty"
+                          [value]="assignQuantity()"
+                          (input)="onAssignQuantityInput($event, row.availableQty)"
+                          class="text-sm rounded-[6px] border px-2 py-1.5 bg-transparent"
+                          style="border-color:var(--terminal-color-border-strong);color:var(--terminal-color-text-primary)"
+                        />
+                      }
+                      <div class="flex items-center gap-2 pt-1">
+                        <app-button
+                          variant="primary"
+                          size="sm"
+                          class="flex-1 block"
+                          [fullWidth]="true"
+                          (clicked)="confirmAssign(row)"
+                          >Confirmar</app-button
+                        >
+                        <app-button
+                          variant="secondary"
+                          size="sm"
+                          class="flex-1 block"
+                          [fullWidth]="true"
+                          (clicked)="closeAssign()"
+                          >Cancelar</app-button
+                        >
+                      </div>
                     </div>
                   }
                 </div>
@@ -163,33 +225,37 @@ import { FormsModule } from '@angular/forms';
             }
             @if (pool().length === 0) {
               <p class="py-6 text-center text-sm" style="color:var(--terminal-color-text-muted)">
-                No hay productos en este pedido.
+                @if (poolAll().length === 0) {
+                  No hay productos en este pedido.
+                } @else {
+                  Todos los productos ya están asignados a una cuenta.
+                }
               </p>
             }
           </div>
-
-          @if (selectedPoolKeys().size === 0) {
-            <div class="mt-2">
-              <app-button variant="ghost" size="sm" icon="add" (clicked)="store.createDraftAccount()">
-                Cuenta vacía
-              </app-button>
-            </div>
-          }
         </section>
 
-        <!-- Cuentas en construcción -- cada una ya lista para cobrarse
-             sola, o junto con otras (casilla de abajo). -->
-        @if (accounts().length > 0) {
-          <section>
-            <h4 class="text-[13px] font-semibold mb-2" style="color:var(--terminal-color-text-primary)">
-              Cuentas
+        <!-- Cuentas: siempre visible (no solo cuando ya hay alguna) -- único
+             lugar para "+ Nueva cuenta", así no se repite por fila del
+             pool. -->
+        <section>
+          <div class="flex items-center justify-between gap-2 mb-2">
+            <h4 class="text-[13px] font-semibold" style="color:var(--terminal-color-text-primary)">
+              Cuentas ({{ accounts().length }})
             </h4>
+            <app-button variant="secondary" size="sm" icon="add" (clicked)="store.createDraftAccount()">
+              Nueva cuenta
+            </app-button>
+          </div>
+
+          @if (accounts().length === 0) {
+            <p class="text-sm" style="color:var(--terminal-color-text-muted)">
+              Todavía no hay ninguna cuenta. Crea una o asigna productos desde arriba.
+            </p>
+          } @else {
             <div class="space-y-3">
               @for (acc of accounts(); track acc.id) {
-                <div
-                  class="border rounded-md p-3"
-                  style="border-color:var(--terminal-color-border)"
-                >
+                <div class="rounded-md p-3" style="background:var(--terminal-color-surface-elevated)">
                   <div class="flex items-center justify-between gap-2">
                     <label class="inline-flex items-center gap-2 cursor-pointer select-none min-w-0">
                       @if (accounts().length > 1) {
@@ -204,7 +270,7 @@ import { FormsModule } from '@angular/forms';
                       </span>
                     </label>
                     <div class="flex items-center gap-2 shrink-0">
-                      <span class="font-bold text-[14px]" style="color:var(--terminal-color-primary-text)">
+                      <span class="font-bold text-[14px]" style="color:var(--terminal-color-text-primary)">
                         {{ store.fmt(acc.total) }}
                       </span>
                       <app-button
@@ -218,9 +284,9 @@ import { FormsModule } from '@angular/forms';
                     </div>
                   </div>
 
-                  <div class="mt-2 divide-y divide-[var(--terminal-color-border)]">
+                  <div class="mt-2 space-y-2">
                     @for (line of acc.lines; track line.lineKey) {
-                      <div class="py-2 flex items-center justify-between gap-2">
+                      <div class="flex items-center justify-between gap-2">
                         <div class="min-w-0 flex-1">
                           <div class="text-[13px] font-semibold truncate" style="color:var(--terminal-color-text-primary)">
                             {{ line.name }}
@@ -258,14 +324,12 @@ import { FormsModule } from '@angular/forms';
                     </div>
                   }
 
-                  <div class="mt-2">
+                  <div class="mt-3">
                     <!-- HU-018: este clic NO completa el pago -- separa esta
                          cuenta en su propio pedido real y la deja
                          seleccionada para el panel de cobro ya existente
                          ("Cuenta de la mesa"), donde el cajero todavía elige
-                         método de pago y confirma. "Cobrar esta cuenta"
-                         sugería que el pago ya quedaba procesado en este
-                         clic (a pedido del usuario). -->
+                         método de pago y confirma. -->
                     <app-button
                       variant="primary"
                       size="sm"
@@ -280,8 +344,8 @@ import { FormsModule } from '@angular/forms';
                 </div>
               }
             </div>
-          </section>
-        }
+          }
+        </section>
       </div>
 
       @if (checkedAccountIds().size > 1) {
@@ -309,20 +373,32 @@ import { FormsModule } from '@angular/forms';
 export class BillSplitDrawerComponent {
   readonly store = inject(PosTerminalStore);
   readonly splitVariantLabel = splitVariantLabel;
+  readonly newAccountValue = NEW_ACCOUNT;
 
-  readonly pool = computed(() => this.store.billSplitPoolLines());
+  /** Pool completo (para los totales) y su recorte visible (solo lo que
+   *  queda por asignar) -- separados acá, no en el store: la regla de
+   *  negocio sigue siendo "disponible = cantidad - asignada", solo cambia
+   *  qué filas se listan en pantalla. */
+  readonly poolAll = computed(() => this.store.billSplitPoolLines());
+  readonly pool = computed(() => this.poolAll().filter((r) => r.availableQty > 0));
   readonly accounts = computed(() => this.store.draftAccountViews());
 
-  readonly originalTotal = computed(() => this.pool().reduce((s, r) => s + r.subtotal, 0));
+  readonly originalTotal = computed(() => this.poolAll().reduce((s, r) => s + r.subtotal, 0));
   readonly unassignedTotal = computed(() =>
-    this.pool().reduce((s, r) => s + this.lineAvailableSubtotal(r), 0),
+    this.poolAll().reduce((s, r) => s + this.lineAvailableSubtotal(r), 0),
   );
 
-  /** Estado puramente de esta pantalla (qué hay marcado ahora mismo) -- no
-   *  vive en el store porque no describe el borrador en sí, solo cómo lo
-   *  está mirando el cajero en este momento. */
+  /** Estado puramente de esta pantalla (qué hay marcado/abierto ahora mismo)
+   *  -- no vive en el store porque no describe el borrador en sí, solo cómo
+   *  lo está mirando el cajero en este momento. */
   readonly selectedPoolKeys = signal<Set<string>>(new Set());
   readonly checkedAccountIds = signal<Set<string>>(new Set());
+
+  /** Picker "Asignar" -- exclusivo (una sola fila abierta a la vez), mismo
+   *  patrón que `movePickerOpen` de cart-item-row.component.ts. */
+  readonly assigningLineKey = signal<string | null>(null);
+  readonly assignTargetId = signal<string>(NEW_ACCOUNT);
+  readonly assignQuantity = signal(1);
 
   lineAvailableSubtotal(row: ReturnType<PosTerminalStore['billSplitPoolLines']>[number]): number {
     const addonsShare = row.qty > 0 ? (row.addonsTotal / row.qty) * row.availableQty : 0;
@@ -330,7 +406,7 @@ export class BillSplitDrawerComponent {
   }
 
   lineHasMoreAvailable(lineKey: string): boolean {
-    return (this.pool().find((r) => r.key === lineKey)?.availableQty ?? 0) > 0;
+    return (this.poolAll().find((r) => r.key === lineKey)?.availableQty ?? 0) > 0;
   }
 
   otherAccounts(accountId: string) {
@@ -360,6 +436,38 @@ export class BillSplitDrawerComponent {
     if (keys.length === 0) return;
     this.store.createDraftAccountFromLines(keys);
     this.selectedPoolKeys.set(new Set());
+  }
+
+  openAssign(row: ReturnType<PosTerminalStore['billSplitPoolLines']>[number]): void {
+    this.assigningLineKey.set(row.key);
+    this.assignTargetId.set(this.accounts().length > 0 ? this.accounts()[0].id : NEW_ACCOUNT);
+    this.assignQuantity.set(row.availableQty);
+  }
+
+  closeAssign(): void {
+    this.assigningLineKey.set(null);
+  }
+
+  onAssignTargetChange(event: Event): void {
+    this.assignTargetId.set((event.target as HTMLSelectElement).value);
+  }
+
+  onAssignQuantityInput(event: Event, maxQty: number): void {
+    const raw = Number((event.target as HTMLInputElement).value);
+    const clamped = Math.max(1, Math.min(maxQty, Number.isFinite(raw) ? raw : 1));
+    this.assignQuantity.set(clamped);
+  }
+
+  confirmAssign(row: ReturnType<PosTerminalStore['billSplitPoolLines']>[number]): void {
+    const qty = Math.max(1, Math.min(this.assignQuantity(), row.availableQty));
+    let targetId = this.assignTargetId();
+    if (!targetId || targetId === NEW_ACCOUNT) targetId = this.store.createDraftAccount();
+    const current =
+      this.accounts()
+        .find((a) => a.id === targetId)
+        ?.lines.find((l) => l.lineKey === row.key)?.qty ?? 0;
+    this.store.setDraftAllocation(targetId, row.key, current + qty);
+    this.closeAssign();
   }
 
   async chargeCheckedAccounts(): Promise<void> {

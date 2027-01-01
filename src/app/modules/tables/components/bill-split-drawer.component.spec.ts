@@ -17,8 +17,8 @@ const API = environment.apiBaseUrl;
  * ya caracteriza `pos-terminal.store.spec.ts` ("HU-018 'Dividir cuenta'
  * (borrador local)"): 3 hamburguesas iguales repartidas en 2 `OrderItem`
  * reales (2 + 1) y 1 gaseosa, para poder probar el reparto de cantidades de
- * una línea repetida también desde la plantilla (chips "Mover a:" +
- * stepper), no solo desde el store directamente.
+ * una línea repetida también desde la plantilla (picker "Asignar" + stepper
+ * de cada cuenta), no solo desde el store directamente.
  */
 function billSplitOrder(): DiningOrder {
   return {
@@ -84,6 +84,12 @@ describe('BillSplitDrawerComponent', () => {
     buttons().find((b) => b.textContent?.includes(label));
   const checkboxes = (): HTMLInputElement[] =>
     Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('input[type="checkbox"]'));
+  const assignButtons = (): HTMLButtonElement[] =>
+    buttons().filter((b) => b.textContent?.includes('Asignar'));
+  const selectEl = (): HTMLSelectElement | null =>
+    (fixture.nativeElement as HTMLElement).querySelector('select');
+  const numberInput = (): HTMLInputElement | null =>
+    (fixture.nativeElement as HTMLElement).querySelector('input[type="number"]');
 
   it('arma el pool con la línea repetida agrupada (3 hamburguesas) y la gaseosa, sin cuentas todavía', () => {
     fixture.detectChanges();
@@ -92,12 +98,16 @@ describe('BillSplitDrawerComponent', () => {
     // fallback genérico "Producto" (persistedItemsView()) -- lo que importa
     // acá es que las 2 hamburguesas reales (i-burger-1 + i-burger-2) se
     // agrupan en una sola fila de pool con cantidad 3.
-    expect(text()).toContain('3x');
+    expect(text()).toContain('3x disponibles');
     expect(text()).toContain('Productos disponibles');
-    expect(text()).not.toContain('Cuentas');
-    // Sin ninguna cuenta creada: "Mover a:" no ofrece ningún chip de letra,
-    // solo "Nueva cuenta" por línea.
+    // La sección "Cuentas" siempre se muestra (único lugar para "+ Nueva
+    // cuenta"), aunque todavía no haya ninguna.
+    expect(text()).toContain('Cuentas (0)');
+    expect(text()).toContain('Todavía no hay ninguna cuenta');
     expect(buttonWithText('Nueva cuenta')).toBeTruthy();
+    // Una fila del pool por producto, cada una con su propio botón
+    // "Asignar" (sin chips de letra repetidos).
+    expect(assignButtons()).toHaveLength(2);
   });
 
   it('seleccionar 2 productos del pool y crear una cuenta los agrupa en una sola cuenta nueva', () => {
@@ -107,7 +117,7 @@ describe('BillSplitDrawerComponent', () => {
     checkboxes()[1].click();
     fixture.detectChanges();
 
-    buttonWithText('seleccionados')?.click();
+    buttonWithText('en cuenta nueva')?.click();
     fixture.detectChanges();
 
     expect(store.draftAccountViews()).toHaveLength(1);
@@ -115,7 +125,7 @@ describe('BillSplitDrawerComponent', () => {
     expect(text()).toContain('Cuenta A');
   });
 
-  it('mover la línea completa con el chip de letra la saca del pool y la deja en la cuenta', () => {
+  it('mover la línea completa a una cuenta existente la saca del pool y la deja en la cuenta', () => {
     const accId = store.createDraftAccount();
     fixture.detectChanges();
 
@@ -126,6 +136,46 @@ describe('BillSplitDrawerComponent', () => {
     expect(store.billSplitPoolLines().find((r) => r.key === burgerKey)!.availableQty).toBe(0);
     expect(store.draftAccountViews()[0].lines[0].qty).toBe(3);
     expect(text()).toContain('Cuenta A');
+    // Una vez en 0 disponibles, la hamburguesa ya no aparece en el pool --
+    // solo queda la gaseosa con su propio botón "Asignar".
+    expect(assignButtons()).toHaveLength(1);
+  });
+
+  it('el picker "Asignar" ofrece las cuentas existentes como destino por defecto, no solo "+ Nueva cuenta"', () => {
+    const existing = store.createDraftAccount();
+    fixture.detectChanges();
+
+    assignButtons()[0].click(); // hamburguesa (3 disponibles)
+    fixture.detectChanges();
+
+    expect(selectEl()!.value).toBe(existing);
+    buttonWithText('Confirmar')?.click();
+    fixture.detectChanges();
+
+    expect(store.draftAccountViews()).toHaveLength(1);
+    expect(store.draftAccountViews()[0].id).toBe(existing);
+    expect(store.draftAccountViews()[0].lines[0].qty).toBe(3);
+  });
+
+  it('el picker "Asignar" reparte una cantidad parcial a una cuenta nueva, dejando el resto en el pool', () => {
+    fixture.detectChanges();
+
+    assignButtons()[0].click(); // hamburguesa (3 disponibles), sin cuentas todavía
+    fixture.detectChanges();
+    expect(selectEl()!.value).toBe('__new__');
+
+    const qtyInput = numberInput()!;
+    qtyInput.value = '2';
+    qtyInput.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+
+    buttonWithText('Confirmar')?.click();
+    fixture.detectChanges();
+
+    expect(store.draftAccountViews()).toHaveLength(1);
+    expect(store.draftAccountViews()[0].lines[0].qty).toBe(2);
+    const burgerKey = store.billSplitPoolLines().find((r) => r.itemIds.includes('i-burger-1'))!.key;
+    expect(store.billSplitPoolLines().find((r) => r.key === burgerKey)!.availableQty).toBe(1);
   });
 
   it('bajar la cantidad asignada con el stepper devuelve unidades al pool, que vuelven a ofrecerse para mover', () => {
