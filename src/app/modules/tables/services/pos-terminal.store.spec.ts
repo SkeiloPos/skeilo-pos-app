@@ -744,6 +744,39 @@ describe('PosTerminalStore.onCharged — refresca sessionBill tras cobrar (bugfi
     // nada que drenar.
     await promise;
   });
+
+  /**
+   * Reporte del usuario (captura): tras cobrar, "Cuenta de la mesa" se queda
+   * en blanco (sin el bloque "Pagado") hasta recargar la página a mano.
+   * Causa: `prefetchPaidOrderSales()` solo se llama desde `selectTable()` --
+   * el pedido recién cobrado no estaba `paid` la última vez que se
+   * seleccionó la mesa, así que nunca se intentó traer su venta, y
+   * `selectedTablePaidSummary()` no tiene de dónde sacar el total ya
+   * cobrado sin reseleccionar la mesa (que sí volvería a llamarlo).
+   */
+  it('repuebla el caché de ventas pagadas del pedido recién cobrado, sin esperar a reseleccionar la mesa', async () => {
+    store.orders.set([
+      { ...order('o1', 'entregada', ['entregado'], true), channel: 'POS', dining_table_id: 't1' },
+    ]);
+    store.selectedTableId.set('t1');
+
+    const promise = store.onCharged({ table_session: {} as never, sale_ids: [] });
+    await new Promise((r) => setTimeout(r));
+
+    http
+      .expectOne((r) => r.url === `${API}/sales`)
+      .flush({
+        items: [{ id: 's1', subtotal: '8000', discount: '0', total: '8000' }],
+        total: 1,
+        page: 1,
+        size: 1,
+        pages: 1,
+      });
+    await promise;
+    await new Promise((r) => setTimeout(r));
+
+    expect(store.selectedTablePaidSummary()).toEqual({ subtotal: 8000, discount: 0, total: 8000 });
+  });
 });
 
 /**
@@ -6172,5 +6205,387 @@ describe('PosTerminalStore — manejo del 409 unificado por agotado (spec 148, U
     expect(await promise).toBe(false);
     expect(store.draftLines()).toHaveLength(1);
     expect(store.error()).toBe('Se agotó: Granizado de mora. Quítalo para continuar');
+  });
+});
+
+/**
+ * HU-018 ("Dividir cuenta y cobrar con mínima fricción"): el borrador vive
+ * en memoria (crear/mover/repartir/fusionar/eliminar una cuenta borrador no
+ * llaman al backend) y solo se materializa con `splitItemToNewOrder()`/
+ * `moveItem()` (spec 164, ya caracterizados en
+ * `pos-terminal.store.characterization.spec.ts`) al cobrar.
+ */
+describe('PosTerminalStore — HU-018 "Dividir cuenta" (borrador local)', () => {
+  let store: PosTerminalStore;
+  let http: HttpTestingController;
+  let toast: ToastService;
+  let confirm: ConfirmService;
+
+  function billSplitOrder(): DiningOrder {
+    return {
+      id: 'o1',
+      channel: 'POS',
+      status: 'entregada',
+      created_at: '2026-07-29T12:00:00',
+      dining_table_id: 't1',
+      paid: false,
+      table_order_number: 1,
+      items: [
+        {
+          id: 'i-burger-1',
+          product_variant_id: 'v-burger',
+          quantity: 2,
+          unit_price: '4000',
+          estado_cocina: 'entregado',
+        },
+        {
+          id: 'i-burger-2',
+          product_variant_id: 'v-burger',
+          quantity: 1,
+          unit_price: '4000',
+          estado_cocina: 'entregado',
+        },
+        {
+          id: 'i-soda',
+          product_variant_id: 'v-soda',
+          quantity: 1,
+          unit_price: '2000',
+          estado_cocina: 'entregado',
+        },
+      ] as DiningOrderItem[],
+    } as DiningOrder;
+  }
+
+  function burgerLineKey(): string {
+    return store.billSplitPoolLines().find((r) => r.itemIds.includes('i-burger-1'))!.key;
+  }
+  function sodaLineKey(): string {
+    return store.billSplitPoolLines().find((r) => r.itemIds.includes('i-soda'))!.key;
+  }
+
+  beforeEach(() => {
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({
+      providers: [
+        PosTerminalStore,
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        provideTanStackQuery(new QueryClient()),
+        {
+          provide: PromotionService,
+          useValue: {
+            loadActive: () => {},
+            activePromotions: () => [],
+            ready: () => false,
+            now: () => new Date(),
+          },
+        },
+      ],
+    });
+    store = TestBed.inject(PosTerminalStore);
+    http = TestBed.inject(HttpTestingController);
+    toast = TestBed.inject(ToastService);
+    confirm = TestBed.inject(ConfirmService);
+    store.orders.set([billSplitOrder()]);
+    store.selectedOrderId.set('o1');
+  });
+
+  afterEach(() => http.verify());
+
+  it('canSplitSelectedOrder: true con 2+ unidades facturables sin pago; false con 1 sola unidad o ya pagado', () => {
+    expect(store.canSplitSelectedOrder()).toBe(true);
+
+    // Una sola línea con 1 sola unidad: nada que repartir.
+    const soloUnaGaseosa = billSplitOrder().items!.find((i) => i.id === 'i-soda')!;
+    store.orders.set([{ ...billSplitOrder(), items: [soloUnaGaseosa] }]);
+    expect(store.canSplitSelectedOrder()).toBe(false);
+
+    // Una sola línea pero con 2+ unidades (el escenario que motivó la
+    // historia, "3 hamburguesas iguales", suele llegar así -- un único
+    // `OrderItem` con `quantity: 2`, no 2 filas separadas): sigue
+    // ofreciéndose, porque el backend reparte cantidad parcial de una sola
+    // línea entre cuentas (spec 164).
+    const unaLineaConDosUnidades = billSplitOrder().items!.find((i) => i.id === 'i-burger-1')!;
+    store.orders.set([{ ...billSplitOrder(), items: [unaLineaConDosUnidades] }]);
+    expect(store.canSplitSelectedOrder()).toBe(true);
+
+    store.orders.set([{ ...billSplitOrder(), paid: true }]);
+    expect(store.canSplitSelectedOrder()).toBe(false);
+  });
+
+  it('openBillSplit/closeBillSplit: arma el pool con las líneas del pedido y lo descarta sin tocar el backend', () => {
+    store.openBillSplit();
+    expect(store.billSplitOpen()).toBe(true);
+    const pool = store.billSplitPoolLines();
+    expect(pool).toHaveLength(2); // 3x hamburguesa (2 OrderItem reales) + 1x gaseosa
+    const burger = pool.find((r) => r.itemIds.includes('i-burger-1'))!;
+    expect(burger.qty).toBe(3);
+    expect(burger.availableQty).toBe(3);
+
+    store.closeBillSplit();
+    expect(store.billSplitOpen()).toBe(false);
+    expect(store.draftAccountViews()).toEqual([]);
+    http.verify(); // ninguna llamada HTTP por armar/descartar el borrador
+  });
+
+  it('createDraftAccount + setDraftAllocation: reparte 3 hamburguesas en 2 y 1, y el pool refleja lo que queda', () => {
+    store.openBillSplit();
+    const key = burgerLineKey();
+    const accA = store.createDraftAccount();
+    const accB = store.createDraftAccount();
+
+    store.setDraftAllocation(accA, key, 2);
+    store.setDraftAllocation(accB, key, 1);
+
+    expect(store.billSplitPoolLines().find((r) => r.key === key)!.availableQty).toBe(0);
+    const views = store.draftAccountViews();
+    expect(views.find((v) => v.id === accA)!.lines[0].qty).toBe(2);
+    expect(views.find((v) => v.id === accB)!.lines[0].qty).toBe(1);
+
+    // No deja asignar más de lo disponible.
+    store.setDraftAllocation(accA, key, 99);
+    expect(store.draftAccountViews().find((v) => v.id === accA)!.lines[0].qty).toBe(2);
+  });
+
+  it('incDraftAllocation/decDraftAllocation: steppers de a 1', () => {
+    store.openBillSplit();
+    const key = burgerLineKey();
+    const acc = store.createDraftAccount();
+
+    store.incDraftAllocation(acc, key);
+    store.incDraftAllocation(acc, key);
+    expect(store.draftAccountViews().find((v) => v.id === acc)!.lines[0].qty).toBe(2);
+
+    store.decDraftAllocation(acc, key);
+    expect(store.draftAccountViews().find((v) => v.id === acc)!.lines[0].qty).toBe(1);
+  });
+
+  it('removeDraftAccount: sus productos vuelven al pool', () => {
+    store.openBillSplit();
+    const key = burgerLineKey();
+    const acc = store.createDraftAccountFromLines([key]);
+    expect(store.billSplitPoolLines().find((r) => r.key === key)!.availableQty).toBe(0);
+
+    store.removeDraftAccount(acc);
+    expect(store.draftAccountViews()).toEqual([]);
+    expect(store.billSplitPoolLines().find((r) => r.key === key)!.availableQty).toBe(3);
+  });
+
+  it('mergeDraftAccounts: suma las cantidades de la misma línea y hace desaparecer la cuenta de origen', () => {
+    store.openBillSplit();
+    const key = burgerLineKey();
+    const accA = store.createDraftAccount();
+    const accB = store.createDraftAccount();
+    store.setDraftAllocation(accA, key, 2);
+    store.setDraftAllocation(accB, key, 1);
+
+    store.mergeDraftAccounts(accB, accA);
+
+    const views = store.draftAccountViews();
+    expect(views).toHaveLength(1);
+    expect(views[0].id).toBe(accA);
+    expect(views[0].lines[0].qty).toBe(3);
+  });
+
+  describe('chargeDraftAccounts', () => {
+    it('declina la confirmación: no llama al backend ni toca el borrador', async () => {
+      store.openBillSplit();
+      const key = burgerLineKey();
+      const acc = store.createDraftAccountFromLines([key]);
+
+      const promise = store.chargeDraftAccounts([acc]);
+      confirm.respond(false);
+      await promise;
+
+      expect(store.draftAccountViews()).toHaveLength(1);
+    });
+
+    it('una cuenta con 2 líneas: la primera crea el pedido hermano (split-to-new), la segunda se mueve a ese mismo pedido (move)', async () => {
+      const reload = vi.spyOn(store, 'reload').mockResolvedValue(undefined);
+      store.openBillSplit();
+      const burger = burgerLineKey();
+      const soda = sodaLineKey();
+      const acc = store.createDraftAccount();
+      store.setDraftAllocation(acc, burger, 2);
+      store.setDraftAllocation(acc, soda, 1);
+
+      const promise = store.chargeDraftAccounts([acc]);
+      confirm.respond(true);
+      await new Promise((r) => setTimeout(r));
+
+      const splitReq = http.expectOne(`${API}/orders/o1/items/i-burger-1/split-to-new`);
+      expect(splitReq.request.body).toEqual({ quantity: 2 });
+      splitReq.flush({
+        source_order: { order_id: 'o1', deleted: false, total: '2000' },
+        new_order: { order_id: 'o9', table_order_number: 2, total: '8000' },
+      });
+      await new Promise((r) => setTimeout(r));
+
+      const moveReq = http.expectOne(`${API}/orders/o1/items/i-soda/move`);
+      expect(moveReq.request.body).toEqual({ target_order_id: 'o9', quantity: 1 });
+      moveReq.flush({
+        source_order: { order_id: 'o1', deleted: true, total: '0' },
+        target_order: { order_id: 'o9', deleted: false, total: '10000' },
+        merged: false,
+      });
+      await promise;
+
+      expect(store.draftAccountViews()).toEqual([]);
+      expect(store.billSplitOpen()).toBe(false);
+      expect([...store.selectedChargeOrderIds()]).toEqual(['o9']);
+      expect(reload).toHaveBeenCalledTimes(1);
+    });
+
+    it('reparto parcial de la misma línea entre 2 cuentas: cada una consume un OrderItem real distinto, sin pisarse', async () => {
+      vi.spyOn(store, 'reload').mockResolvedValue(undefined);
+      store.openBillSplit();
+      const burger = burgerLineKey();
+      const accA = store.createDraftAccount();
+      const accB = store.createDraftAccount();
+      store.setDraftAllocation(accA, burger, 2);
+      store.setDraftAllocation(accB, burger, 1);
+
+      const promise = store.chargeDraftAccounts([accA, accB]);
+      confirm.respond(true);
+      await new Promise((r) => setTimeout(r));
+
+      // Cuenta A: toma las 2 unidades de `i-burger-1` (el primer OrderItem real de la línea).
+      const splitA = http.expectOne(`${API}/orders/o1/items/i-burger-1/split-to-new`);
+      expect(splitA.request.body).toEqual({ quantity: 2 });
+      splitA.flush({
+        source_order: { order_id: 'o1', deleted: false, total: '6000' },
+        new_order: { order_id: 'o9', table_order_number: 2, total: '8000' },
+      });
+      await new Promise((r) => setTimeout(r));
+
+      // Cuenta B: esa línea ya se agotó en `i-burger-1` -- toma la unidad de `i-burger-2`.
+      const splitB = http.expectOne(`${API}/orders/o1/items/i-burger-2/split-to-new`);
+      expect(splitB.request.body).toEqual({ quantity: 1 });
+      splitB.flush({
+        source_order: { order_id: 'o1', deleted: false, total: '2000' },
+        new_order: { order_id: 'o10', table_order_number: 3, total: '4000' },
+      });
+      await promise;
+
+      expect([...store.selectedChargeOrderIds()].sort()).toEqual(['o10', 'o9']);
+    });
+
+    it('el backend falla a mitad de camino: descarta el borrador entero y avisa con un toast', async () => {
+      vi.spyOn(store, 'reload').mockResolvedValue(undefined);
+      store.openBillSplit();
+      const burger = burgerLineKey();
+      const soda = sodaLineKey();
+      const acc = store.createDraftAccount();
+      store.setDraftAllocation(acc, burger, 1);
+      store.setDraftAllocation(acc, soda, 1);
+
+      const promise = store.chargeDraftAccounts([acc]);
+      confirm.respond(true);
+      await new Promise((r) => setTimeout(r));
+
+      const splitReq = http.expectOne(`${API}/orders/o1/items/i-burger-1/split-to-new`);
+      splitReq.flush({
+        source_order: { order_id: 'o1', deleted: false, total: '6000' },
+        new_order: { order_id: 'o9', table_order_number: 2, total: '4000' },
+      });
+      await new Promise((r) => setTimeout(r));
+
+      const moveReq = http.expectOne(`${API}/orders/o1/items/i-soda/move`);
+      moveReq.flush({ detail: 'boom' }, { status: 500, statusText: 'Error' });
+      await promise;
+
+      expect(toast.toasts().some((t) => t.kind === 'error')).toBe(true);
+      expect(store.draftAccountViews()).toEqual([]);
+    });
+  });
+});
+
+/**
+ * HU-018: cobrar un subconjunto arbitrario de 2+ cuentas de la mesa en una
+ * sola transacción -- `selectChargeOrderOnly()`/`chargeAllOrders()` (spec
+ * 156, ya caracterizados) solo cubren "una" y "todas".
+ */
+describe('PosTerminalStore.toggleChargeOrderSelection — HU-018', () => {
+  let store: PosTerminalStore;
+
+  function twoOrders(): DiningOrder[] {
+    return [
+      {
+        ...order('o1', 'entregada', ['entregado']),
+        channel: 'POS',
+        dining_table_id: 't1',
+        table_order_number: 1,
+      },
+      {
+        ...order('o2', 'entregada', ['entregado']),
+        channel: 'POS',
+        dining_table_id: 't1',
+        table_order_number: 2,
+      },
+    ];
+  }
+
+  beforeEach(() => {
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({
+      providers: [
+        PosTerminalStore,
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        provideTanStackQuery(new QueryClient()),
+        {
+          provide: PromotionService,
+          useValue: {
+            loadActive: () => {},
+            activePromotions: () => [],
+            ready: () => false,
+            now: () => new Date(),
+          },
+        },
+      ],
+    });
+    store = TestBed.inject(PosTerminalStore);
+    vi.spyOn(store, 'loadSessionBill').mockResolvedValue(undefined);
+  });
+
+  it('marca/desmarca un subconjunto arbitrario y queda fijo aunque chargeableOrderIds cambie', async () => {
+    store.orders.set(twoOrders());
+    store.selectedTableId.set('t1');
+    await new Promise((r) => setTimeout(r));
+
+    store.toggleChargeOrderSelection('o1');
+    expect([...store.selectedChargeOrderIds()]).toEqual(['o1']);
+
+    store.toggleChargeOrderSelection('o2');
+    expect([...store.selectedChargeOrderIds()].sort()).toEqual(['o1', 'o2']);
+
+    // Llega un tercer pedido a la mesa (`chargeableOrderIds()` cambia de
+    // verdad) -- la selección fijada no se resincroniza sola.
+    store.orders.set([
+      ...twoOrders(),
+      {
+        ...order('o3', 'entregada', ['entregado']),
+        channel: 'POS',
+        dining_table_id: 't1',
+        table_order_number: 3,
+      },
+    ]);
+    await new Promise((r) => setTimeout(r));
+    expect([...store.selectedChargeOrderIds()].sort()).toEqual(['o1', 'o2']);
+
+    store.toggleChargeOrderSelection('o2');
+    expect([...store.selectedChargeOrderIds()]).toEqual(['o1']);
+  });
+
+  it('selectChargeOrderOnly y chargeAllOrders reemplazan la selección fijada', async () => {
+    store.orders.set(twoOrders());
+    store.selectedTableId.set('t1');
+    await new Promise((r) => setTimeout(r));
+
+    store.toggleChargeOrderSelection('o1');
+    store.toggleChargeOrderSelection('o2');
+
+    store.selectChargeOrderOnly('o1');
+    expect([...store.selectedChargeOrderIds()]).toEqual(['o1']);
   });
 });

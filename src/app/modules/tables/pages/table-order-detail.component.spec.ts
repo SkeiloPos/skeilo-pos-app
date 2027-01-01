@@ -197,3 +197,59 @@ describe('TableOrderDetailComponent — CTA "Crear pedido nuevo" solo para pedid
     );
   });
 });
+
+/**
+ * HU-018 (a pedido del usuario): estos tags (estado del pedido/pago/cocina,
+ * ver doc-comment en el template) son un duplicado -- pensado solo para
+ * ganar espacio en mobile -- del mismo estado que ya se repite junto a
+ * "Pedido N" dentro de `app-pos-checkout-panel` mientras se divide la
+ * cuenta (commit 091174b, ese panel pasa a verse inline ahí). Mostrar
+ * ambos a la vez es ruido visual sin aportar nada nuevo.
+ */
+describe('TableOrderDetailComponent — tags de estado junto al título (se ocultan al dividir cuenta)', () => {
+  function order2Unidades(): ReturnType<PosTerminalStore['orders']>[number] {
+    return {
+      id: 'o1',
+      channel: 'POS',
+      status: 'entregado',
+      version: 1,
+      dining_table_id: 't1',
+      customer_name: null,
+      created_at: '2026-08-21T10:00:00',
+      items: [
+        { id: 'i1', product_variant_id: 'v1', quantity: 2, unit_price: '10000', estado_cocina: 'entregado' },
+      ],
+    } as unknown as ReturnType<PosTerminalStore['orders']>[number];
+  }
+
+  const tagsDiv = (fixture: ComponentFixture<TableOrderDetailComponent>): HTMLElement | null =>
+    fixture.nativeElement.querySelector('[data-testid="header-status-tags"]');
+
+  it('se muestran normalmente cuando no se está dividiendo la cuenta', async () => {
+    const { fixture, store } = createComponent({ mesa: 't1' });
+    vi.spyOn(store, 'init').mockResolvedValue(undefined);
+    store.orders.set([order2Unidades()]);
+    store.selectTable('t1');
+    fixture.detectChanges();
+    await Promise.resolve();
+    fixture.detectChanges();
+
+    expect(tagsDiv(fixture)).not.toBeNull();
+  });
+
+  it('desaparecen mientras store.billSplitOpen() -- el mismo estado ya se repite junto a "Pedido N" más abajo', async () => {
+    const { fixture, store } = createComponent({ mesa: 't1' });
+    vi.spyOn(store, 'init').mockResolvedValue(undefined);
+    store.orders.set([order2Unidades()]);
+    store.selectTable('t1');
+    fixture.detectChanges();
+    await Promise.resolve();
+    fixture.detectChanges();
+    expect(tagsDiv(fixture)).not.toBeNull();
+
+    store.openBillSplit();
+    fixture.detectChanges();
+
+    expect(tagsDiv(fixture)).toBeNull();
+  });
+});
