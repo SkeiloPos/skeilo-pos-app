@@ -42,7 +42,7 @@ const NEW_ACCOUNT = '__new__';
   template: `
     <div class="flex-1 flex flex-col min-h-0">
       <div
-        class="flex items-center justify-between px-4 py-3 border-b shrink-0"
+        class="flex items-center justify-between gap-3 flex-wrap px-4 py-3 border-b shrink-0"
         style="border-color:var(--terminal-color-border)"
       >
         <!-- A pedido del usuario: la franja de mesa/cliente se oculta en
@@ -71,44 +71,45 @@ const NEW_ACCOUNT = '__new__';
             </span>
           </div>
         </div>
-        <app-button
-          variant="secondary"
-          size="sm"
-          icon="arrow_back"
-          [disabled]="store.submitting()"
-          (clicked)="store.closeBillSplit()"
-        >
-          Volver
-        </app-button>
-      </div>
-
-      <!-- Resumen: dos bloques compactos en vez de una sola línea de texto
-           corrida -- "Sin asignar" cambia de color según quede o no algo por
-           repartir (ámbar mientras falta, neutro cuando ya todo tiene
-           cuenta), la señal que pide distinguir lo pendiente de lo
-           distribuido sin tocar el cálculo en sí. -->
-      <div
-        class="flex items-center gap-6 px-4 py-3 border-b shrink-0"
-        style="border-color:var(--terminal-color-border)"
-      >
-        <div>
-          <div class="text-[11px]" style="color:var(--terminal-color-text-muted)">Total pedido</div>
-          <div class="text-[16px] font-bold" style="color:var(--terminal-color-text-primary)">
-            {{ store.fmt(originalTotal()) }}
+        <!-- Resumen ("Total pedido"/"Sin asignar") subido a esta misma
+             cabecera, junto al título (a pedido del usuario): no aportaba
+             lo suficiente como para justificar su propia franja aparte --
+             "Sin asignar" conserva la señal de color (ámbar mientras falta,
+             neutro cuando ya todo tiene cuenta), solo que ahora más
+             compacta, sin tocar el cálculo en sí. -->
+        <div class="flex items-center gap-4 shrink-0">
+          <div class="text-right">
+            <div class="text-[11px]" style="color:var(--terminal-color-text-muted)">
+              Total pedido
+            </div>
+            <div class="text-[14px] font-bold" style="color:var(--terminal-color-text-primary)">
+              {{ store.fmt(originalTotal()) }}
+            </div>
           </div>
-        </div>
-        <div>
-          <div class="text-[11px]" style="color:var(--terminal-color-text-muted)">Sin asignar</div>
-          <div
-            class="text-[16px] font-bold"
-            [style.color]="
-              unassignedTotal() > 0
-                ? 'var(--terminal-color-warning)'
-                : 'var(--terminal-color-text-primary)'
-            "
+          <div class="text-right">
+            <div class="text-[11px]" style="color:var(--terminal-color-text-muted)">
+              Sin asignar
+            </div>
+            <div
+              class="text-[14px] font-bold"
+              [style.color]="
+                unassignedTotal() > 0
+                  ? 'var(--terminal-color-warning)'
+                  : 'var(--terminal-color-text-primary)'
+              "
+            >
+              {{ store.fmt(unassignedTotal()) }}
+            </div>
+          </div>
+          <app-button
+            variant="secondary"
+            size="sm"
+            icon="arrow_back"
+            [disabled]="store.submitting()"
+            (clicked)="store.closeBillSplit()"
           >
-            {{ store.fmt(unassignedTotal()) }}
-          </div>
+            Volver
+          </app-button>
         </div>
       </div>
 
