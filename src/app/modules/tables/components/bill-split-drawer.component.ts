@@ -1,0 +1,381 @@
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { PosTerminalStore } from '../services/pos-terminal.store';
+import { splitVariantLabel } from '../services/menu-lookup';
+import { CartItemOptionsComponent } from './cart-item-options.component';
+import { ButtonComponent } from '../../../shared/atoms/button/button.component';
+import { FormsModule } from '@angular/forms';
+import { InputNumber } from 'primeng/inputnumber';
+
+const NEW_ACCOUNT = '__new__';
+
+/**
+ * HU-018 ("Dividir cuenta"): panel de la izquierda -- productos disponibles
+ * del pedido y el picker "Asignar" para repartirlos entre cuentas borrador
+ * (crear, mover productos completos, repartir cantidades de una línea
+ * repetida, todo instantáneo, sin llamada al backend, ver
+ * `pos-terminal.store.ts` "HU-018"). La lista de cuentas en sí (crear,
+ * unir, eliminar, ajustar cantidades y cobrar una o varias juntas) vive en
+ * `bill-split-accounts-panel.component.ts`, en la columna derecha -- a
+ * pedido del usuario, ya no se repite la misma información de cuentas en
+ * ambas columnas a la vez.
+ *
+ * Reemplaza el carrito mientras está abierto (embebido en
+ * `pos-order-panel.component.ts`, mismo patrón que `pos-catalog-drawer`).
+ *
+ * Rediseño visual (a pedido del usuario): la asignación de un producto del
+ * pool a una cuenta pasa de chips de letra repetidos por fila a un único
+ * picker inline "Asignar" -- mismo patrón que el "Mover a cuenta…" de
+ * `cart-item-row.component.ts` (select de destino + cantidad opcional +
+ * Confirmar/Cancelar, exclusivo: una sola fila abierta a la vez). Sin
+ * modal por producto, y "+ Nueva cuenta" vive en un solo lugar (cabecera de
+ * "Cuentas", ya en la columna derecha, o como destino dentro de este
+ * picker).
+ */
+@Component({
+  selector: 'app-bill-split-drawer',
+  standalone: true,
+  imports: [FormsModule, CartItemOptionsComponent, ButtonComponent, InputNumber],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  template: `
+    <div class="flex-1 flex flex-col min-h-0">
+      <div
+        class="flex items-center justify-between gap-3 flex-wrap px-4 py-3 border-b shrink-0"
+        style="border-color:var(--terminal-color-border)"
+      >
+        <!-- A pedido del usuario: la franja de mesa/cliente se oculta en
+             pos-order-panel.component.ts mientras este borrador está
+             abierto (sus acciones -- Entregar/Nueva cuenta/Dividir cuenta
+             -- no aplican acá); ese indicador se conserva acá, junto al
+             título, para no perder de vista sobre qué mesa se está
+             trabajando. -->
+        <div class="flex items-center gap-2.5 min-w-0">
+          @if (store.selectedTable(); as t) {
+            <span
+              class="w-8 h-8 rounded-[8px] flex items-center justify-center text-sm font-bold shrink-0"
+              style="background:var(--terminal-color-primary);color:var(--terminal-color-on-primary)"
+              >{{ t.number }}</span
+            >
+          }
+          <div class="min-w-0">
+            <h3
+              class="truncate"
+              style="font-family:Sora,ui-sans-serif,system-ui,sans-serif;font-size:16px;font-weight:700;color:var(--terminal-color-text-primary)"
+            >
+              Dividir cuenta
+            </h3>
+            <span class="text-[12px] truncate block" style="color:var(--terminal-color-text-muted)">
+              {{ displayCustomerName() }}
+            </span>
+          </div>
+        </div>
+        <!-- Resumen ("Total pedido"/"Sin asignar") subido a esta misma
+             cabecera, junto al título (a pedido del usuario): no aportaba
+             lo suficiente como para justificar su propia franja aparte --
+             "Sin asignar" conserva la señal de color (ámbar mientras falta,
+             neutro cuando ya todo tiene cuenta), solo que ahora más
+             compacta, sin tocar el cálculo en sí. -->
+        <div class="flex items-center gap-4 shrink-0 w-full sm:w-auto">
+          <div class="flex items-center gap-4">
+            <div class="text-right">
+              <div class="text-[11px]" style="color:var(--terminal-color-text-muted)">
+                Total pedido
+              </div>
+              <div class="text-[14px] font-bold" style="color:var(--terminal-color-text-primary)">
+                {{ store.fmt(originalTotal()) }}
+              </div>
+            </div>
+            <div class="text-right">
+              <div class="text-[11px]" style="color:var(--terminal-color-text-muted)">
+                Sin asignar
+              </div>
+              <div
+                class="text-[14px] font-bold"
+                [style.color]="
+                  unassignedTotal() > 0
+                    ? 'var(--terminal-color-warning)'
+                    : 'var(--terminal-color-text-primary)'
+                "
+              >
+                {{ store.fmt(unassignedTotal()) }}
+              </div>
+            </div>
+          </div>
+          <app-button
+            class="ml-auto"
+            variant="secondary"
+            size="sm"
+            icon="arrow_back"
+            [disabled]="store.submitting()"
+            (clicked)="store.closeBillSplit()"
+          >
+            Volver
+          </app-button>
+        </div>
+      </div>
+
+      <div class="flex-1 min-h-0 overflow-y-auto px-4 py-3 space-y-6">
+        <!-- Pool: solo lo que todavía queda por asignar (availableQty > 0)
+             -- un producto ya totalmente asignado no aporta nada acá, ya
+             está representado dentro de su cuenta. -->
+        <section>
+          <h4 class="text-[13px] font-semibold mb-2" style="color:var(--terminal-color-text-primary)">
+            Productos disponibles
+          </h4>
+
+          <div class="space-y-1">
+            @for (row of pool(); track row.key) {
+              @let parts = splitVariantLabel(row.name);
+              <!-- A pedido del usuario: mismo formato que cada línea del
+                   pedido (cart-item-row.component.ts) -- insignia de
+                   cantidad disponible, nombre/variante + importe arriba,
+                   precio unitario abajo -- para que el pool no se vea como
+                   un componente distinto del resto de la pantalla. -->
+              <div class="py-2 flex items-start gap-3">
+                <div
+                  class="shrink-0 w-9 h-9 rounded-[8px] flex items-center justify-center text-sm font-bold"
+                  style="background:var(--terminal-color-primary-soft);color:var(--terminal-color-primary-text)"
+                >
+                  {{ row.availableQty }}x
+                </div>
+                <div class="flex-1 min-w-0">
+                  <div class="flex items-start justify-between gap-2">
+                    <div class="min-w-0">
+                      <div class="flex items-center gap-1.5 flex-wrap">
+                        <span
+                          class="font-bold text-[16px]"
+                          style="color:var(--terminal-color-text-primary)"
+                        >
+                          {{ parts.product }}
+                        </span>
+                        @if (parts.variant) {
+                          <span
+                            class="text-[12px] font-semibold px-1.5 py-0.5 rounded-full"
+                            style="background:var(--terminal-color-surface-elevated);color:var(--terminal-color-text-secondary)"
+                            >{{ parts.variant }}</span
+                          >
+                        }
+                      </div>
+                    </div>
+                    <div
+                      class="text-right shrink-0 font-bold text-[16px]"
+                      style="color:var(--terminal-color-primary-text)"
+                    >
+                      {{ store.fmt(lineAvailableSubtotal(row)) }}
+                    </div>
+                  </div>
+
+                  <div
+                    class="text-sm mt-1"
+                    style="color:var(--terminal-color-text-muted)"
+                  >
+                    {{ store.fmt(row.unitPrice) }} c/u
+                    @if (row.availableQty < row.qty) {
+                      · {{ row.qty - row.availableQty }} de {{ row.qty }} ya asignadas
+                    }
+                  </div>
+                  <app-cart-item-options [options]="row.options" [notes]="row.notes" />
+
+                  @if (accounts().length > 0) {
+                    <!-- A pedido del usuario: sin ninguna cuenta creada
+                         todavía no hay destino al que asignar (la opción
+                         "+ Nueva cuenta" del picker solo tiene sentido como
+                         destino ALTERNATIVO cuando ya existe al menos una)
+                         -- se crea la primera desde "+ Nueva cuenta" en el
+                         panel de Cuentas (bill-split-accounts-panel.component.ts). -->
+                    <div class="flex items-center justify-end pt-2">
+                      <app-button
+                        variant="secondary"
+                        size="sm"
+                        icon="arrow-left-right"
+                        (clicked)="assigningLineKey() === row.key ? closeAssign() : openAssign(row)"
+                      >
+                        Asignar
+                      </app-button>
+                    </div>
+                  }
+
+                  @if (assigningLineKey() === row.key) {
+                    <!-- Mismo patrón que "Mover a cuenta…" de
+                         cart-item-row.component.ts: select de destino +
+                         cantidad opcional (solo si hay más de 1 disponible)
+                         + Confirmar/Cancelar, sin modal. -->
+                    <div
+                      class="mt-2 p-3 rounded-[8px] border flex flex-col gap-2"
+                      style="border-color:var(--terminal-color-border)"
+                    >
+                      <label
+                        class="text-sm font-semibold"
+                        style="color:var(--terminal-color-text-secondary)"
+                      >
+                        Asignar a
+                      </label>
+                      <!-- Preselección vía [selected] en cada <option>, no
+                           [value] en el <select> -- con un único <option>
+                           recién creado (sin otras cuentas todavía) el
+                           binding [value] del <select> no alcanza a aplicar
+                           sobre un hijo creado en la misma pasada (se
+                           verificó con un test: el <select> quedaba vacío a
+                           pesar de que la opción ya tenía el value
+                           correcto). -->
+                      <select
+                        (change)="onAssignTargetChange($event)"
+                        class="text-sm rounded-[6px] border px-2 py-1.5 bg-transparent"
+                        style="border-color:var(--terminal-color-border-strong);color:var(--terminal-color-text-primary)"
+                      >
+                        @for (acc of accounts(); track acc.id) {
+                          <option [value]="acc.id" [selected]="acc.id === assignTargetId()">
+                            {{ acc.label }}
+                          </option>
+                        }
+                        <option
+                          [value]="newAccountValue"
+                          [selected]="newAccountValue === assignTargetId()"
+                        >
+                          + Nueva cuenta
+                        </option>
+                      </select>
+                      @if (row.availableQty > 1) {
+                        <label
+                          class="text-sm font-semibold"
+                          style="color:var(--terminal-color-text-secondary)"
+                        >
+                          Cantidad (máx. {{ row.availableQty }})
+                        </label>
+                        <!-- PrimeNG InputNumber con botones +/- (a pedido del
+                             usuario): más accesible en móvil que escribir un
+                             número a mano -- el stepper ya usado para las
+                             líneas de cada cuenta (quantity-stepper.component.ts)
+                             no sirve acá porque ese es +/-1 sin edición
+                             directa, y acá además hace falta un tope de
+                             cantidad disponible que PrimeNG ya resuelve solo. -->
+                        <p-inputnumber
+                          [ngModel]="assignQuantity()"
+                          (ngModelChange)="onAssignQuantityChange($event, row.availableQty)"
+                          [showButtons]="true"
+                          buttonLayout="horizontal"
+                          [min]="1"
+                          [max]="row.availableQty"
+                          [step]="1"
+                          [ngModelOptions]="{ standalone: true }"
+                          inputStyleClass="text-center"
+                          styleClass="w-full"
+                        >
+                          <!-- Mismos símbolos "+"/"−" que el stepper de cada
+                               línea de cuenta (quantity-stepper.component.ts),
+                               en vez de los chevrons por defecto de PrimeNG --
+                               a pedido del usuario, para que se entienda que
+                               suman/restan unidades. -->
+                          <ng-template #incrementbuttonicon>+</ng-template>
+                          <ng-template #decrementbuttonicon>−</ng-template>
+                        </p-inputnumber>
+                      }
+                      <div class="flex items-center gap-2 pt-1">
+                        <app-button
+                          variant="primary"
+                          size="sm"
+                          class="flex-1 block"
+                          [fullWidth]="true"
+                          (clicked)="confirmAssign(row)"
+                          >Confirmar</app-button
+                        >
+                        <app-button
+                          variant="secondary"
+                          size="sm"
+                          class="flex-1 block"
+                          [fullWidth]="true"
+                          (clicked)="closeAssign()"
+                          >Cancelar</app-button
+                        >
+                      </div>
+                    </div>
+                  }
+                </div>
+              </div>
+            }
+            @if (pool().length === 0) {
+              <p class="py-6 text-center text-sm" style="color:var(--terminal-color-text-muted)">
+                @if (poolAll().length === 0) {
+                  No hay productos en este pedido.
+                } @else {
+                  Todos los productos ya están asignados a una cuenta.
+                }
+              </p>
+            }
+          </div>
+        </section>
+      </div>
+    </div>
+  `,
+})
+export class BillSplitDrawerComponent {
+  readonly store = inject(PosTerminalStore);
+  readonly splitVariantLabel = splitVariantLabel;
+  readonly newAccountValue = NEW_ACCOUNT;
+
+  /** Pool completo (para los totales) y su recorte visible (solo lo que
+   *  queda por asignar) -- separados acá, no en el store: la regla de
+   *  negocio sigue siendo "disponible = cantidad - asignada", solo cambia
+   *  qué filas se listan en pantalla. */
+  readonly poolAll = computed(() => this.store.billSplitPoolLines());
+  readonly pool = computed(() => this.poolAll().filter((r) => r.availableQty > 0));
+  readonly accounts = computed(() => this.store.draftAccountViews());
+
+  /** Mismo criterio que `displayCustomerName` de
+   *  `pos-order-panel.component.ts` (spec 087, FR-004/A-88) -- duplicado acá
+   *  a propósito: este header sigue visible mientras el de arriba se oculta
+   *  (store.billSplitOpen()), así que necesita resolver el nombre por su
+   *  cuenta, no heredarlo del otro componente. */
+  readonly displayCustomerName = computed(
+    () =>
+      this.store.customerName().trim() ||
+      this.store.billingCustomerName().trim() ||
+      'Consumidor Final',
+  );
+
+  readonly originalTotal = computed(() => this.poolAll().reduce((s, r) => s + r.subtotal, 0));
+  readonly unassignedTotal = computed(() =>
+    this.poolAll().reduce((s, r) => s + this.lineAvailableSubtotal(r), 0),
+  );
+
+  /** Picker "Asignar" -- exclusivo (una sola fila abierta a la vez), mismo
+   *  patrón que `movePickerOpen` de cart-item-row.component.ts. */
+  readonly assigningLineKey = signal<string | null>(null);
+  readonly assignTargetId = signal<string>(NEW_ACCOUNT);
+  readonly assignQuantity = signal(1);
+
+  lineAvailableSubtotal(row: ReturnType<PosTerminalStore['billSplitPoolLines']>[number]): number {
+    const addonsShare = row.qty > 0 ? (row.addonsTotal / row.qty) * row.availableQty : 0;
+    return row.unitPrice * row.availableQty + addonsShare;
+  }
+
+  openAssign(row: ReturnType<PosTerminalStore['billSplitPoolLines']>[number]): void {
+    this.assigningLineKey.set(row.key);
+    this.assignTargetId.set(this.accounts().length > 0 ? this.accounts()[0].id : NEW_ACCOUNT);
+    this.assignQuantity.set(row.availableQty);
+  }
+
+  closeAssign(): void {
+    this.assigningLineKey.set(null);
+  }
+
+  onAssignTargetChange(event: Event): void {
+    this.assignTargetId.set((event.target as HTMLSelectElement).value);
+  }
+
+  onAssignQuantityChange(value: number | null, maxQty: number): void {
+    const clamped = Math.max(1, Math.min(maxQty, value ?? 1));
+    this.assignQuantity.set(clamped);
+  }
+
+  confirmAssign(row: ReturnType<PosTerminalStore['billSplitPoolLines']>[number]): void {
+    const qty = Math.max(1, Math.min(this.assignQuantity(), row.availableQty));
+    let targetId = this.assignTargetId();
+    if (!targetId || targetId === NEW_ACCOUNT) targetId = this.store.createDraftAccount();
+    const current =
+      this.accounts()
+        .find((a) => a.id === targetId)
+        ?.lines.find((l) => l.lineKey === row.key)?.qty ?? 0;
+    this.store.setDraftAllocation(targetId, row.key, current + qty);
+    this.closeAssign();
+  }
+}

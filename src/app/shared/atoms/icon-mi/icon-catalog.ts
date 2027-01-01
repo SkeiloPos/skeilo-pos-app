@@ -140,6 +140,10 @@ export const ICON_CATALOG: Record<string, string> = {
   // spec 159: sección de Auditoría y actividad del panel Super Admin.
   audit: 'history',
 
+  // HU-018: botón "Dividir cuenta" y acciones de unir/asignar del borrador.
+  split: 'call_split',
+  merge: 'call_merge',
+
   // Ícono de reserva para un `name` desconocido (contracts/icon-component-contract.md)
   help_outline: 'help_outline',
 };

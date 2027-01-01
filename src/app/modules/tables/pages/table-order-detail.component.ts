@@ -81,29 +81,39 @@ import {
               <!-- A pedido del usuario: en mobile, los mismos estados que
                    app-pos-order-panel muestra en su propia cabecera (oculta
                    ahí en mobile, ver pos-order-panel.component.ts) se mueven
-                   junto a este título, por falta de espacio propio más abajo. -->
-              <div class="flex sm:hidden items-center gap-2 flex-wrap shrink-0">
-                @if (store.selectedOrder(); as o) {
-                  <app-tag
-                    [label]="orderStatusLabel(o.status)"
-                    [severity]="orderStatusSeverity(o.status)"
-                  />
-                  @if (o.payment_status) {
+                   junto a este título, por falta de espacio propio más abajo.
+
+                   HU-018 (a pedido del usuario): se ocultan mientras
+                   store.billSplitOpen() -- ahí el mismo estado del pedido ya
+                   se repite más abajo, junto a "Pedido N", dentro de
+                   app-pos-checkout-panel (ver su rama billSplitOpen()). -->
+              @if (!store.billSplitOpen()) {
+                <div
+                  class="flex sm:hidden items-center gap-2 flex-wrap shrink-0"
+                  data-testid="header-status-tags"
+                >
+                  @if (store.selectedOrder(); as o) {
                     <app-tag
-                      [label]="paymentStatusLabel(o.payment_status)"
-                      [severity]="paymentStatusSeverity(o.payment_status)"
+                      [label]="orderStatusLabel(o.status)"
+                      [severity]="orderStatusSeverity(o.status)"
                     />
+                    @if (o.payment_status) {
+                      <app-tag
+                        [label]="paymentStatusLabel(o.payment_status)"
+                        [severity]="paymentStatusSeverity(o.payment_status)"
+                      />
+                    }
+                    @if (showKitchenBadge(o)) {
+                      <app-tag
+                        [label]="kitchenBoardStatusLabel(o.kitchen_status!)"
+                        [severity]="kitchenBoardStatusSeverity(o.kitchen_status!)"
+                      />
+                    }
+                  } @else if (store.selectedTableStatusMeta(); as meta) {
+                    <app-tag [label]="meta.label" [severity]="meta.severity" />
                   }
-                  @if (showKitchenBadge(o)) {
-                    <app-tag
-                      [label]="kitchenBoardStatusLabel(o.kitchen_status!)"
-                      [severity]="kitchenBoardStatusSeverity(o.kitchen_status!)"
-                    />
-                  }
-                } @else if (store.selectedTableStatusMeta(); as meta) {
-                  <app-tag [label]="meta.label" [severity]="meta.severity" />
-                }
-              </div>
+                </div>
+              }
             </div>
           </div>
           <!-- CTA "Crear pedido nuevo" (spec 078, A-138): crear un segundo
@@ -144,8 +154,15 @@ import {
               class="flex-1 min-h-0 flex flex-col lg:flex-row overflow-y-auto lg:overflow-hidden"
             >
               <div
-                class="flex flex-col pb-20 lg:pb-0 lg:w-[60%] lg:shrink-0 lg:min-h-0 lg:overflow-y-auto"
+                class="flex flex-col lg:pb-0 lg:w-[60%] lg:shrink-0 lg:min-h-0 lg:overflow-y-auto"
+                [class.pb-20]="!store.billSplitOpen()"
               >
+                <!-- HU-018 (a pedido del usuario): sin pb-20 mientras se
+                     divide la cuenta -- ese padding reserva el espacio de la
+                     barra fija de cobro de abajo, que no se usa en este modo
+                     (app-pos-checkout-panel se apila inline justo debajo, sin
+                     barra ni hoja); dejarlo dejaría un hueco vacío de 80px
+                     entre el pool y las cuentas. -->
                 <app-pos-order-panel />
               </div>
               <app-pos-checkout-panel />

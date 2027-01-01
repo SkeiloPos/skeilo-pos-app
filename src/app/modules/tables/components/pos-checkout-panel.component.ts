@@ -18,6 +18,7 @@ import {
   paymentStatusSeverity,
 } from '../../orders/order-status.util';
 import { SessionBillPanelComponent } from './session-bill-panel.component';
+import { BillSplitAccountsPanelComponent } from './bill-split-accounts-panel.component';
 import { PaymentInputComponent } from './payment-input.component';
 import { BillSummaryComponent } from './bill-summary.component';
 import {
@@ -77,6 +78,12 @@ import { TagComponent } from '../../../shared/atoms/tag/tag.component';
  * sigue con el cobro pendiente (`pendingCheckout()`, spec 058, FR-007) — son
  * acciones post-cobro, no tiene sentido ofrecerlas antes de que el pedido se
  * facture.
+ *
+ * HU-018 (a pedido del usuario): mientras `store.billSplitOpen()`, este panel
+ * deja de ocultarse detrás de la hoja/barra de móvil de más abajo -- se ve
+ * apilado bajo el pool de productos en la misma vista, igual que en
+ * escritorio, para no obligar a abrir un modal cada vez que se asigna un
+ * producto a una cuenta (ver `viewingCheckout`).
  */
 @Component({
   selector: 'app-pos-checkout-panel',
@@ -91,6 +98,7 @@ import { TagComponent } from '../../../shared/atoms/tag/tag.component';
     FormsModule,
     ButtonComponent,
     TagComponent,
+    BillSplitAccountsPanelComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   // spec 078 (US3/US4, research.md D4/D5): min-w-0 para que cliente/método
@@ -131,129 +139,183 @@ import { TagComponent } from '../../../shared/atoms/tag/tag.component';
         bajo app-pos-order-panel -- vive en la hoja inferior/barra fija de más
         abajo (mismo patrón que manual-order-page.component.ts), así la lista
         de ítems queda como única vista en el scroll de móvil.
+
+        Excepción (a pedido del usuario): mientras store.billSplitOpen(),
+        este div también se ve por debajo de lg, apilado bajo el pool de
+        productos, en vez de detrás de la hoja/barra de abajo -- asignar un
+        producto y ver/ajustar la cuenta resultante (stepper, unir, eliminar)
+        sin abrir un modal por cada uno. "lg:flex lg:flex-col" se mantienen
+        FIJOS (igual que siempre) para que la columna de escritorio no
+        dependa de billSplitOpen() -- si no, el cobro normal (sin dividir
+        cuenta) se quedaba sin columna también en escritorio (bug real,
+        reportado en vivo). Por debajo de lg, en cambio, "hidden"/"flex" sí
+        dependen de billSplitOpen(): sin esas clases ahí, el bloque crece a
+        su alto natural (mismo patrón que el pool).
       -->
-    <div class="hidden lg:flex lg:flex-col lg:min-h-0 lg:flex-1">
+    <div
+      class="lg:flex lg:flex-col lg:min-h-0 lg:flex-1"
+      [class.hidden]="!store.billSplitOpen()"
+      [class.flex]="store.billSplitOpen()"
+      [class.flex-col]="store.billSplitOpen()"
+      data-testid="checkout-inline-column"
+    >
       <ng-container *ngTemplateOutlet="checkoutBody" />
     </div>
 
-    <!-- Hoja inferior (solo <lg): mismo contenido que la columna de
-           escritorio, vía el ng-template compartido. -->
-    @if (viewingCheckout()) {
-      <div
-        class="lg:hidden fixed inset-0 z-40"
-        style="background:rgba(9,13,22,.6)"
-        (click)="viewingCheckout.set(false)"
-      ></div>
-      <div
-        role="dialog"
-        aria-modal="true"
-        [attr.aria-label]="sheetTitle()"
-        class="lg:hidden fixed inset-x-0 bottom-0 z-50 max-h-[88vh] flex flex-col overflow-hidden rounded-t-[20px]"
-        style="background:var(--terminal-color-surface,#fff)"
-      >
-        <div class="shrink-0 flex justify-center pt-2">
-          <span
-            class="w-10 h-1 rounded-full"
-            style="background:var(--terminal-color-border-strong,#cbd5e1)"
-          ></span>
-        </div>
-        <div class="shrink-0 flex items-center justify-between px-4 py-2">
-          <h2
-            class="text-[18px] font-semibold tracking-tight"
-            style="font-family:Sora,ui-sans-serif,system-ui,sans-serif;color:var(--terminal-color-text-primary,#090d16)"
-          >
-            {{ sheetTitle() }}
-          </h2>
-          <app-button
-            variant="ghost"
-            size="sm"
-            icon="close"
-            ariaLabel="Cerrar"
-            (clicked)="viewingCheckout.set(false)"
-          />
-        </div>
-        <div class="flex-1 min-h-0 overflow-y-auto">
-          <!-- A pedido del usuario: hideTitle=true -- el título ya lo puso la
-               cabecera de la hoja de arriba (sheetTitle()); sin esto,
-               checkoutBody repetía su propio <h2> con el mismo texto justo
-               debajo. En escritorio (abajo, sin cabecera propia) el
-               ng-template se sigue usando sin contexto, así que ese <h2>
-               interno sigue siendo ahí el único título. -->
-          <ng-container *ngTemplateOutlet="checkoutBody; context: { hideTitle: true }" />
-        </div>
-      </div>
-    }
-
-    <!-- Barra fija "Cuenta de la mesa"/"Cobrar" (solo <lg, con la hoja
-           cerrada): reemplaza el bloque de cobro que antes iba apilado bajo
-           el pedido. -->
-    @if (showMobileBar() && !viewingCheckout()) {
-      <div
-        class="lg:hidden fixed inset-x-0 bottom-0 z-30 flex items-center gap-3 px-3 py-2"
-        style="background:var(--terminal-color-surface,#fff);border-top:1px solid var(--terminal-color-border,#e5e7eb)"
-      >
-        <button
-          type="button"
-          (click)="viewingCheckout.set(true)"
-          class="flex-1 min-w-0 flex items-center gap-3 text-left"
-          [attr.aria-label]="
-            sheetTitle() + (mobileBarTotal() !== null ? ', ' + store.fmt(mobileBarTotal()!) : '')
-          "
+    @if (!store.billSplitOpen()) {
+      <!-- Hoja inferior (solo <lg): mismo contenido que la columna de
+             escritorio, vía el ng-template compartido. -->
+      @if (viewingCheckout()) {
+        <div
+          class="lg:hidden fixed inset-0 z-40"
+          style="background:rgba(9,13,22,.6)"
+          (click)="viewingCheckout.set(false)"
+        ></div>
+        <div
+          role="dialog"
+          aria-modal="true"
+          [attr.aria-label]="sheetTitle()"
+          class="lg:hidden fixed inset-x-0 bottom-0 z-50 max-h-[88vh] flex flex-col overflow-hidden rounded-t-[20px]"
+          style="background:var(--terminal-color-surface,#fff)"
         >
-          <span
-            class="w-10 h-10 rounded-full flex items-center justify-center shrink-0"
-            style="background:var(--terminal-color-surface-soft,#f3f4f6);border:1px solid var(--terminal-color-border,#e5e7eb);color:var(--terminal-color-text-primary,#111827)"
-          >
-            <app-lucide-icon name="receipt" [size]="18" />
-          </span>
-          <span class="min-w-0 flex-1 flex flex-col leading-tight">
-            <span class="text-sm" style="color:var(--terminal-color-text-secondary,#4b5563)">
+          <div class="shrink-0 flex justify-center pt-2">
+            <span
+              class="w-10 h-1 rounded-full"
+              style="background:var(--terminal-color-border-strong,#cbd5e1)"
+            ></span>
+          </div>
+          <div class="shrink-0 flex items-center justify-between px-4 py-2">
+            <h2
+              class="text-[18px] font-semibold tracking-tight"
+              style="font-family:Sora,ui-sans-serif,system-ui,sans-serif;color:var(--terminal-color-text-primary,#090d16)"
+            >
               {{ sheetTitle() }}
+            </h2>
+            <app-button
+              variant="ghost"
+              size="sm"
+              icon="close"
+              ariaLabel="Cerrar"
+              (clicked)="viewingCheckout.set(false)"
+            />
+          </div>
+          <div class="flex-1 min-h-0 overflow-y-auto">
+            <!-- A pedido del usuario: hideTitle=true -- el título ya lo puso la
+                 cabecera de la hoja de arriba (sheetTitle()); sin esto,
+                 checkoutBody repetía su propio <h2> con el mismo texto justo
+                 debajo. En escritorio (abajo, sin cabecera propia) el
+                 ng-template se sigue usando sin contexto, así que ese <h2>
+                 interno sigue siendo ahí el único título. -->
+            <ng-container *ngTemplateOutlet="checkoutBody; context: { hideTitle: true }" />
+          </div>
+        </div>
+      }
+
+      <!-- Barra fija "Cuenta de la mesa"/"Cobrar" (solo <lg, con la hoja
+             cerrada): reemplaza el bloque de cobro que antes iba apilado bajo
+             el pedido. -->
+      @if (showMobileBar() && !viewingCheckout()) {
+        <div
+          class="lg:hidden fixed inset-x-0 bottom-0 z-30 flex items-center gap-3 px-3 py-2"
+          style="background:var(--terminal-color-surface,#fff);border-top:1px solid var(--terminal-color-border,#e5e7eb)"
+        >
+          <button
+            type="button"
+            (click)="viewingCheckout.set(true)"
+            class="flex-1 min-w-0 flex items-center gap-3 text-left"
+            [attr.aria-label]="
+              sheetTitle() + (mobileBarTotal() !== null ? ', ' + store.fmt(mobileBarTotal()!) : '')
+            "
+          >
+            <span
+              class="w-10 h-10 rounded-full flex items-center justify-center shrink-0"
+              style="background:var(--terminal-color-surface-soft,#f3f4f6);border:1px solid var(--terminal-color-border,#e5e7eb);color:var(--terminal-color-text-primary,#111827)"
+            >
+              <app-lucide-icon name="receipt" [size]="18" />
             </span>
-            @if (mobileBarTotal() !== null) {
-              <!-- Bugfix: con @if (mobileBarTotal(); as t), un total
-                   legítimo de $0 (mesa sin saldo pendiente) es falsy igual
-                   que null -- la barra se quedaba en "Calculando…" para
-                   siempre aunque el dato ya hubiera llegado. Comparar contra
-                   null explícitamente distingue "todavía no llega" de
-                   "ya llegó y es cero". -->
-              <b class="text-[18px]" style="color:var(--terminal-color-text-primary,#111827)">{{
-                store.fmt(mobileBarTotal()!)
-              }}</b>
-            } @else {
-              <span class="text-[12px]" style="color:var(--terminal-color-text-muted,#9ca3af)"
-                >Calculando…</span
-              >
-            }
-          </span>
-          <!-- Flecha "abre hacia arriba" (a pedido del usuario): a la
-                 derecha de todo el bloque tocable, no pegada al título --
-                 más grande (24px) y con su propio círculo de fondo para que
-                 se lea como la afordancia de expandir la hoja, no como
-                 decoración del texto. -->
-          <span
-            aria-hidden="true"
-            class="w-9 h-9 rounded-full flex items-center justify-center shrink-0"
-            style="background:var(--terminal-color-surface-soft,#f3f4f6);color:var(--terminal-color-text-secondary,#4b5563)"
-          >
-            <app-lucide-icon name="chevron-up" [size]="24" />
-          </span>
-        </button>
-        @if (showQuickCobrar()) {
-          <app-button
-            variant="primary"
-            class="shrink-0"
-            [disabled]="checkoutDisabled()"
-            [loading]="store.checkoutSubmitting()"
-            (clicked)="checkout()"
-          >
-            {{ store.checkoutSubmitting() ? 'Cobrando…' : 'Cobrar' }}
-          </app-button>
-        }
-      </div>
+            <span class="min-w-0 flex-1 flex flex-col leading-tight">
+              <span class="text-sm" style="color:var(--terminal-color-text-secondary,#4b5563)">
+                {{ sheetTitle() }}
+              </span>
+              @if (mobileBarTotal() !== null) {
+                <!-- Bugfix: con @if (mobileBarTotal(); as t), un total
+                     legítimo de $0 (mesa sin saldo pendiente) es falsy igual
+                     que null -- la barra se quedaba en "Calculando…" para
+                     siempre aunque el dato ya hubiera llegado. Comparar contra
+                     null explícitamente distingue "todavía no llega" de
+                     "ya llegó y es cero". -->
+                <b class="text-[18px]" style="color:var(--terminal-color-text-primary,#111827)">{{
+                  store.fmt(mobileBarTotal()!)
+                }}</b>
+              } @else {
+                <span class="text-[12px]" style="color:var(--terminal-color-text-muted,#9ca3af)"
+                  >Calculando…</span
+                >
+              }
+            </span>
+            <!-- Flecha "abre hacia arriba" (a pedido del usuario): a la
+                   derecha de todo el bloque tocable, no pegada al título --
+                   más grande (24px) y con su propio círculo de fondo para que
+                   se lea como la afordancia de expandir la hoja, no como
+                   decoración del texto. -->
+            <span
+              aria-hidden="true"
+              class="w-9 h-9 rounded-full flex items-center justify-center shrink-0"
+              style="background:var(--terminal-color-surface-soft,#f3f4f6);color:var(--terminal-color-text-secondary,#4b5563)"
+            >
+              <app-lucide-icon name="chevron-up" [size]="24" />
+            </span>
+          </button>
+          @if (showQuickCobrar()) {
+            <app-button
+              variant="primary"
+              class="shrink-0"
+              [disabled]="checkoutDisabled()"
+              [loading]="store.checkoutSubmitting()"
+              (clicked)="checkout()"
+            >
+              {{ store.checkoutSubmitting() ? 'Cobrando…' : 'Cobrar' }}
+            </app-button>
+          }
+        </div>
+      }
     }
 
     <ng-template #checkoutBody let-hideTitle="hideTitle">
+      @if (store.billSplitOpen()) {
+        <!-- HU-018 (a pedido del usuario): mientras se arma el borrador de
+             "Dividir cuenta" en el panel de la izquierda, nada de este panel
+             (método de pago, Cobrar, Rechazar pedido, Liberar Mesa) se cobra
+             todavía -- se reemplaza por la lista de cuentas que el cajero va
+             creando ahí (app-bill-split-accounts-panel, con su propio título
+             "Cuentas (N)" y un solo botón para separarlas todas en sus
+             propios pedidos), con el mismo estado del pedido que el resto
+             de este panel ya muestra arriba. -->
+        <div class="p-4 flex flex-col h-full">
+          @if (store.orderStatuses().length > 0) {
+            <ul
+              class="mb-4 text-sm flex flex-col gap-1.5 shrink-0"
+              style="color:var(--terminal-color-text-secondary,#6b7280)"
+            >
+              @for (os of store.orderStatuses(); track os.id) {
+                <li class="flex items-center justify-between gap-2">
+                  <span>{{ os.label }}</span>
+                  <span class="flex items-center gap-1.5">
+                    <app-tag [label]="os.statusLabel" [severity]="os.statusSeverity" />
+                    @if (os.paymentStatusLabel && os.paymentStatusSeverity) {
+                      <app-tag
+                        [label]="os.paymentStatusLabel"
+                        [severity]="os.paymentStatusSeverity"
+                      />
+                    }
+                  </span>
+                </li>
+              }
+            </ul>
+          }
+          <app-bill-split-accounts-panel [showTitle]="!hideTitle" />
+        </div>
+      } @else {
       <div class="p-4">
         <!--
           El aviso va AQUÍ y no dentro de <app-session-bill-panel> a propósito:
@@ -740,6 +802,7 @@ import { TagComponent } from '../../../shared/atoms/tag/tag.component';
           </div>
         }
       }
+      }
     </ng-template>
   `,
 })
@@ -847,6 +910,11 @@ export class PosCheckoutPanelComponent {
    * hoja inferior que se abre desde una barra fija, mismo patrón que la
    * hoja "Tu pedido" de manual-order-page.component.ts (#ticketBody). Estado
    * puramente de interacción de este componente, no vive en el store.
+   *
+   * Excepción HU-018 (a pedido del usuario): mientras `store.billSplitOpen()`,
+   * la hoja y la barra fija no se usan en absoluto (se ocultan sin importar
+   * este valor) -- el panel se apila inline bajo el pool, igual que en
+   * escritorio, para no forzar un modal por cada producto asignado.
    */
   readonly viewingCheckout = signal(false);
 
