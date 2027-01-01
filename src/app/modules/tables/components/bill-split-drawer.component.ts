@@ -2,7 +2,6 @@ import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@a
 import { PosTerminalStore } from '../services/pos-terminal.store';
 import { splitVariantLabel } from '../services/menu-lookup';
 import { CartItemOptionsComponent } from './cart-item-options.component';
-import { QuantityStepperComponent } from './quantity-stepper.component';
 import { ButtonComponent } from '../../../shared/atoms/button/button.component';
 import { CheckboxComponent } from '../../../shared/atoms/checkbox/checkbox.component';
 import { FormsModule } from '@angular/forms';
@@ -11,10 +10,15 @@ import { InputNumber } from 'primeng/inputnumber';
 const NEW_ACCOUNT = '__new__';
 
 /**
- * HU-018 ("Dividir cuenta"): borrador local de cuentas de pago -- crear,
- * mover productos completos, repartir cantidades de una línea repetida,
- * unir y eliminar cuentas, todo instantáneo (sin llamada al backend, ver
- * `pos-terminal.store.ts` "HU-018"), y cobrar una cuenta o varias juntas.
+ * HU-018 ("Dividir cuenta"): panel de la izquierda -- productos disponibles
+ * del pedido y el picker "Asignar" para repartirlos entre cuentas borrador
+ * (crear, mover productos completos, repartir cantidades de una línea
+ * repetida, todo instantáneo, sin llamada al backend, ver
+ * `pos-terminal.store.ts` "HU-018"). La lista de cuentas en sí (crear,
+ * unir, eliminar, ajustar cantidades y cobrar una o varias juntas) vive en
+ * `bill-split-accounts-panel.component.ts`, en la columna derecha -- a
+ * pedido del usuario, ya no se repite la misma información de cuentas en
+ * ambas columnas a la vez.
  *
  * Reemplaza el carrito mientras está abierto (embebido en
  * `pos-order-panel.component.ts`, mismo patrón que `pos-catalog-drawer`).
@@ -25,19 +29,13 @@ const NEW_ACCOUNT = '__new__';
  * `cart-item-row.component.ts` (select de destino + cantidad opcional +
  * Confirmar/Cancelar, exclusivo: una sola fila abierta a la vez). Sin
  * modal por producto, y "+ Nueva cuenta" vive en un solo lugar (cabecera de
- * "Cuentas" o como destino dentro de ese mismo picker).
+ * "Cuentas", ya en la columna derecha, o como destino dentro de este
+ * picker).
  */
 @Component({
   selector: 'app-bill-split-drawer',
   standalone: true,
-  imports: [
-    FormsModule,
-    CartItemOptionsComponent,
-    QuantityStepperComponent,
-    ButtonComponent,
-    CheckboxComponent,
-    InputNumber,
-  ],
+  imports: [FormsModule, CartItemOptionsComponent, ButtonComponent, CheckboxComponent, InputNumber],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="flex-1 flex flex-col min-h-0">
@@ -299,157 +297,7 @@ const NEW_ACCOUNT = '__new__';
             }
           </div>
         </section>
-
-        <!-- Cuentas: siempre visible (no solo cuando ya hay alguna) -- único
-             lugar para "+ Nueva cuenta", así no se repite por fila del
-             pool. -->
-        <section>
-          <div class="flex items-center justify-between gap-2 mb-2">
-            <h4 class="text-[13px] font-semibold" style="color:var(--terminal-color-text-primary)">
-              Cuentas ({{ accounts().length }})
-            </h4>
-            <app-button
-              variant="primary"
-              size="sm"
-              icon="add"
-              (clicked)="store.createDraftAccount()"
-            >
-              Nueva cuenta
-            </app-button>
-          </div>
-
-          @if (accounts().length === 0) {
-            <p class="text-sm" style="color:var(--terminal-color-text-muted)">
-              Todavía no hay ninguna cuenta. Crea una o asigna productos desde arriba.
-            </p>
-          } @else {
-            <div class="space-y-3">
-              @for (acc of accounts(); track acc.id) {
-                <div
-                  class="rounded-md p-3"
-                  style="background:var(--terminal-color-surface-elevated)"
-                >
-                  <div class="flex items-center justify-between gap-2">
-                    <label
-                      class="inline-flex items-center gap-2 cursor-pointer select-none min-w-0"
-                    >
-                      @if (accounts().length > 1) {
-                        <app-checkbox
-                          [ngModel]="checkedAccountIds().has(acc.id)"
-                          (ngModelChange)="toggleAccountChecked(acc.id)"
-                          [ngModelOptions]="{ standalone: true }"
-                        />
-                      }
-                      <span
-                        class="font-bold text-[14px]"
-                        style="color:var(--terminal-color-text-primary)"
-                      >
-                        {{ acc.label }}
-                      </span>
-                    </label>
-                    <div class="flex items-center gap-2 shrink-0">
-                      <span
-                        class="font-bold text-[14px]"
-                        style="color:var(--terminal-color-text-primary)"
-                      >
-                        {{ store.fmt(acc.total) }}
-                      </span>
-                      <app-button
-                        variant="ghost"
-                        size="sm"
-                        icon="delete"
-                        [disabled]="store.submitting()"
-                        (clicked)="store.removeDraftAccount(acc.id)"
-                        ariaLabel="Eliminar cuenta"
-                      />
-                    </div>
-                  </div>
-
-                  <div class="mt-2 space-y-2">
-                    @for (line of acc.lines; track line.lineKey) {
-                      <div class="flex items-center justify-between gap-2">
-                        <div class="min-w-0 flex-1">
-                          <div
-                            class="text-[13px] font-semibold truncate"
-                            style="color:var(--terminal-color-text-primary)"
-                          >
-                            {{ line.name }}
-                          </div>
-                          <div class="text-[12px]" style="color:var(--terminal-color-text-muted)">
-                            {{ store.fmt(line.unitPrice) }} c/u · {{ store.fmt(line.subtotal) }}
-                          </div>
-                        </div>
-                        <app-quantity-stepper
-                          size="md"
-                          [value]="line.qty"
-                          [minusDisabled]="store.submitting()"
-                          [plusDisabled]="store.submitting() || !lineHasMoreAvailable(line.lineKey)"
-                          minusLabel="Quitar una unidad de esta cuenta"
-                          plusLabel="Agregar una unidad a esta cuenta"
-                          (increment)="store.incDraftAllocation(acc.id, line.lineKey)"
-                          (decrement)="store.decDraftAllocation(acc.id, line.lineKey)"
-                        />
-                      </div>
-                    }
-                  </div>
-
-                  @if (otherAccounts(acc.id).length > 0) {
-                    <div class="flex flex-wrap items-center gap-1.5 mt-2">
-                      <span class="text-[11px]" style="color:var(--terminal-color-text-muted)"
-                        >Unir con:</span
-                      >
-                      @for (other of otherAccounts(acc.id); track other.id) {
-                        <app-button
-                          variant="ghost"
-                          size="sm"
-                          (clicked)="store.mergeDraftAccounts(acc.id, other.id)"
-                        >
-                          {{ other.label }}
-                        </app-button>
-                      }
-                    </div>
-                  }
-
-                  <div class="mt-3">
-                    <!-- HU-018: este clic NO completa el pago -- separa esta
-                         cuenta en su propio pedido real y la deja
-                         seleccionada para el panel de cobro ya existente
-                         ("Cuenta de la mesa"), donde el cajero todavía elige
-                         método de pago y confirma. -->
-                    <app-button
-                      variant="primary"
-                      size="sm"
-                      icon="split"
-                      [fullWidth]="true"
-                      [disabled]="store.submitting() || acc.lines.length === 0"
-                      (clicked)="store.chargeDraftAccounts([acc.id])"
-                    >
-                      Separar y cobrar
-                    </app-button>
-                  </div>
-                </div>
-              }
-            </div>
-          }
-        </section>
       </div>
-
-      @if (checkedAccountIds().size > 1) {
-        <!-- HU-018: cobrar varias cuentas ya creadas en el borrador juntas,
-             en una sola operación -- el requisito explícito de "menor
-             fricción" del pedido original. -->
-        <div class="px-4 py-3 border-t shrink-0" style="border-color:var(--terminal-color-border)">
-          <app-button
-            variant="primary"
-            icon="split"
-            [fullWidth]="true"
-            [disabled]="store.submitting()"
-            (clicked)="chargeCheckedAccounts()"
-          >
-            Separar y cobrar {{ checkedAccountIds().size }} cuentas juntas
-          </app-button>
-        </div>
-      }
     </div>
   `,
 })
@@ -487,7 +335,6 @@ export class BillSplitDrawerComponent {
    *  -- no vive en el store porque no describe el borrador en sí, solo cómo
    *  lo está mirando el cajero en este momento. */
   readonly selectedPoolKeys = signal<Set<string>>(new Set());
-  readonly checkedAccountIds = signal<Set<string>>(new Set());
 
   /** Picker "Asignar" -- exclusivo (una sola fila abierta a la vez), mismo
    *  patrón que `movePickerOpen` de cart-item-row.component.ts. */
@@ -500,28 +347,11 @@ export class BillSplitDrawerComponent {
     return row.unitPrice * row.availableQty + addonsShare;
   }
 
-  lineHasMoreAvailable(lineKey: string): boolean {
-    return (this.poolAll().find((r) => r.key === lineKey)?.availableQty ?? 0) > 0;
-  }
-
-  otherAccounts(accountId: string) {
-    return this.accounts().filter((a) => a.id !== accountId);
-  }
-
   togglePoolKey(key: string): void {
     this.selectedPoolKeys.update((set) => {
       const next = new Set(set);
       if (next.has(key)) next.delete(key);
       else next.add(key);
-      return next;
-    });
-  }
-
-  toggleAccountChecked(id: string): void {
-    this.checkedAccountIds.update((set) => {
-      const next = new Set(set);
-      if (next.has(id)) next.delete(id);
-      else next.add(id);
       return next;
     });
   }
@@ -562,12 +392,5 @@ export class BillSplitDrawerComponent {
         ?.lines.find((l) => l.lineKey === row.key)?.qty ?? 0;
     this.store.setDraftAllocation(targetId, row.key, current + qty);
     this.closeAssign();
-  }
-
-  async chargeCheckedAccounts(): Promise<void> {
-    const ids = [...this.checkedAccountIds()];
-    if (ids.length === 0) return;
-    await this.store.chargeDraftAccounts(ids);
-    this.checkedAccountIds.set(new Set());
   }
 }
