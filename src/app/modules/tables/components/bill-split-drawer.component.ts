@@ -6,6 +6,7 @@ import { QuantityStepperComponent } from './quantity-stepper.component';
 import { ButtonComponent } from '../../../shared/atoms/button/button.component';
 import { CheckboxComponent } from '../../../shared/atoms/checkbox/checkbox.component';
 import { FormsModule } from '@angular/forms';
+import { InputNumber } from 'primeng/inputnumber';
 
 const NEW_ACCOUNT = '__new__';
 
@@ -35,6 +36,7 @@ const NEW_ACCOUNT = '__new__';
     QuantityStepperComponent,
     ButtonComponent,
     CheckboxComponent,
+    InputNumber,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
@@ -226,14 +228,24 @@ const NEW_ACCOUNT = '__new__';
                         >
                           Cantidad (máx. {{ row.availableQty }})
                         </label>
-                        <input
-                          type="number"
-                          min="1"
+                        <!-- PrimeNG InputNumber con botones +/- (a pedido del
+                             usuario): más accesible en móvil que escribir un
+                             número a mano -- el stepper ya usado para las
+                             líneas de cada cuenta (quantity-stepper.component.ts)
+                             no sirve acá porque ese es +/-1 sin edición
+                             directa, y acá además hace falta un tope de
+                             cantidad disponible que PrimeNG ya resuelve solo. -->
+                        <p-inputnumber
+                          [ngModel]="assignQuantity()"
+                          (ngModelChange)="onAssignQuantityChange($event, row.availableQty)"
+                          [showButtons]="true"
+                          buttonLayout="horizontal"
+                          [min]="1"
                           [max]="row.availableQty"
-                          [value]="assignQuantity()"
-                          (input)="onAssignQuantityInput($event, row.availableQty)"
-                          class="text-sm rounded-[6px] border px-2 py-1.5 bg-transparent"
-                          style="border-color:var(--terminal-color-border-strong);color:var(--terminal-color-text-primary)"
+                          [step]="1"
+                          [ngModelOptions]="{ standalone: true }"
+                          inputStyleClass="text-center"
+                          styleClass="w-full"
                         />
                       }
                       <div class="flex items-center gap-2 pt-1">
@@ -518,9 +530,8 @@ export class BillSplitDrawerComponent {
     this.assignTargetId.set((event.target as HTMLSelectElement).value);
   }
 
-  onAssignQuantityInput(event: Event, maxQty: number): void {
-    const raw = Number((event.target as HTMLInputElement).value);
-    const clamped = Math.max(1, Math.min(maxQty, Number.isFinite(raw) ? raw : 1));
+  onAssignQuantityChange(value: number | null, maxQty: number): void {
+    const clamped = Math.max(1, Math.min(maxQty, value ?? 1));
     this.assignQuantity.set(clamped);
   }
 

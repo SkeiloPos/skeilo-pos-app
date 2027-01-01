@@ -88,8 +88,10 @@ describe('BillSplitDrawerComponent', () => {
     buttons().filter((b) => b.textContent?.includes('Asignar'));
   const selectEl = (): HTMLSelectElement | null =>
     (fixture.nativeElement as HTMLElement).querySelector('select');
+  // PrimeNG InputNumber: el <input> interno no lleva type="number" (usa
+  // pInputText con formato propio), pero sí role="spinbutton".
   const numberInput = (): HTMLInputElement | null =>
-    (fixture.nativeElement as HTMLElement).querySelector('input[type="number"]');
+    (fixture.nativeElement as HTMLElement).querySelector('input[role="spinbutton"]');
 
   it('arma el pool con la línea repetida agrupada (3 hamburguesas) y la gaseosa, sin cuentas todavía', () => {
     fixture.detectChanges();
@@ -164,9 +166,12 @@ describe('BillSplitDrawerComponent', () => {
     fixture.detectChanges();
     expect(selectEl()!.value).toBe('__new__');
 
+    // PrimeNG InputNumber solo sincroniza su modelo con el valor tecleado
+    // al perder foco (onInputBlur), no en cada "input" -- simula teclear y
+    // salir del campo.
     const qtyInput = numberInput()!;
     qtyInput.value = '2';
-    qtyInput.dispatchEvent(new Event('input'));
+    qtyInput.dispatchEvent(new Event('blur'));
     fixture.detectChanges();
 
     buttonWithText('Confirmar')?.click();
