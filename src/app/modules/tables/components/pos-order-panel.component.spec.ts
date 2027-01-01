@@ -109,6 +109,70 @@ describe('PosOrderPanelComponent — anulación bloqueada tras pago', () => {
   });
 });
 
+/** A pedido del usuario: "Nueva cuenta" (abre un pedido nuevo para la misma
+ *  mesa) solo tiene sentido una vez que el pedido actual ya está pagado --
+ *  mientras sigue abierto, el cajero agrega ahí mismo, no en un segundo
+ *  pedido en paralelo. Mismo criterio (o.paid) que ya usa
+ *  canSplitSelectedOrder para "Dividir cuenta". */
+describe('PosOrderPanelComponent — "Nueva cuenta" solo con el pedido actual ya pagado', () => {
+  let fixture: ComponentFixture<PosOrderPanelComponent>;
+  let store: PosTerminalStore;
+  let http: HttpTestingController;
+
+  beforeEach(() => {
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({
+      imports: [PosOrderPanelComponent],
+      providers: [
+        PosTerminalStore,
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        provideTanStackQuery(new QueryClient()),
+        {
+          provide: PromotionService,
+          useValue: {
+            loadActive: () => {},
+            activePromotions: () => [],
+            ready: () => false,
+            now: () => new Date(),
+          },
+        },
+      ],
+    });
+
+    fixture = TestBed.createComponent(PosOrderPanelComponent);
+    store = TestBed.inject(PosTerminalStore);
+    http = TestBed.inject(HttpTestingController);
+  });
+
+  afterEach(() => http.verify());
+
+  // .includes, no igualdad estricta: el botón tiene icon="add" (ligature
+  // "add" del ícono Material, que también entra en el textContent).
+  const nuevaCuentaButton = (): HTMLButtonElement | undefined =>
+    Array.from(fixture.nativeElement.querySelectorAll('button')).find((b) =>
+      (b as HTMLButtonElement).textContent?.includes('Nueva cuenta'),
+    ) as HTMLButtonElement | undefined;
+
+  it('no muestra "Nueva cuenta" mientras el pedido seleccionado todavía no está pagado', () => {
+    store.orders.set([orderConItemListo(false)]);
+    store.selectedTableId.set('t1');
+    store.selectedOrderId.set('o1');
+    fixture.detectChanges();
+
+    expect(nuevaCuentaButton()).toBeUndefined();
+  });
+
+  it('sí muestra "Nueva cuenta" cuando el pedido seleccionado ya está pagado', () => {
+    store.orders.set([orderConItemListo(true)]);
+    store.selectedTableId.set('t1');
+    store.selectedOrderId.set('o1');
+    fixture.detectChanges();
+
+    expect(nuevaCuentaButton()).toBeDefined();
+  });
+});
+
 /** Spec 029, Historia 2 (FR-009/010/011): ningún control de descuento
  *  manual — el atajo F4 y su popover se retiraron por completo; el único
  *  descuento posible es el automático por promoción. */

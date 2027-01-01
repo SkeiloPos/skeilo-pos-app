@@ -210,10 +210,18 @@ import { Tab, TabList, Tabs } from 'primeng/tabs';
                         >Entregar</app-button
                       >
                     }
-                    @if (store.selectedTableId()) {
+                    @if (store.selectedTableId() && o.paid) {
                       <!-- A pedido del usuario: reemplaza el menú "Más"
                            (antes "Acciones") -- sin popup, un solo botón
-                           directo para "Nueva cuenta". -->
+                           directo para "Nueva cuenta". Solo se ofrece con el
+                           pedido actual ya pagado (o.paid, mismo criterio que
+                           canSplitSelectedOrder -- no el status/payment_status
+                           crudos, ver nota en pos-terminal.store.ts): mientras
+                           sigue abierto, el mesero/cajero agrega a ESE
+                           pedido, no abre uno nuevo en paralelo; recién al
+                           cerrarlo con el cobro tiene sentido ofrecer una
+                           cuenta aparte para la mesa (p. ej. clientes nuevos
+                           sentándose ahí). -->
                       <app-button
                         variant="secondary"
                         size="sm"
