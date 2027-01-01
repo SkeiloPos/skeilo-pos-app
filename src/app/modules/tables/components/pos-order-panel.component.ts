@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { PosTerminalStore } from '../services/pos-terminal.store';
 import { DiningOrder, getSidebarMode } from '../interfaces/dining.interface';
@@ -11,9 +12,11 @@ import {
 import { PlanSummaryService } from '../../plan/services/plan-summary.service';
 import { PosCatalogDrawerComponent } from './pos-catalog-drawer.component';
 import { CartItemRowComponent } from './cart-item-row.component';
+import { BillSplitDrawerComponent } from './bill-split-drawer.component';
 import { IconLucideComponent } from '../../../shared/atoms/icon-lucide/icon-lucide.component';
 import { ButtonComponent } from '../../../shared/atoms/button/button.component';
 import { TagComponent } from '../../../shared/atoms/tag/tag.component';
+import { CheckboxComponent } from '../../../shared/atoms/checkbox/checkbox.component';
 import { Tab, TabList, Tabs } from 'primeng/tabs';
 
 /**
@@ -29,11 +32,14 @@ import { Tab, TabList, Tabs } from 'primeng/tabs';
   selector: 'app-pos-order-panel',
   standalone: true,
   imports: [
+    FormsModule,
     PosCatalogDrawerComponent,
     CartItemRowComponent,
+    BillSplitDrawerComponent,
     IconLucideComponent,
     ButtonComponent,
     TagComponent,
+    CheckboxComponent,
     Tabs,
     TabList,
     Tab,
@@ -198,8 +204,7 @@ import { Tab, TabList, Tabs } from 'primeng/tabs';
                     @if (store.selectedTableId()) {
                       <!-- A pedido del usuario: reemplaza el menú "Más"
                            (antes "Acciones") -- sin popup, un solo botón
-                           directo para "Nueva cuenta". "Dividir cuenta" ya no
-                           vive en esta cabecera. -->
+                           directo para "Nueva cuenta". -->
                       <app-button
                         variant="secondary"
                         size="sm"
@@ -209,6 +214,23 @@ import { Tab, TabList, Tabs } from 'primeng/tabs';
                         (clicked)="createNewOrderForTable()"
                       >
                         Nueva cuenta
+                      </app-button>
+                    }
+                    @if (store.canSplitSelectedOrder()) {
+                      <!-- HU-018: restaura el punto de entrada de "Dividir
+                           cuenta" (retirado en 1ec18e0) -- abre el borrador
+                           local (store.openBillSplit()), reemplazando el
+                           carrito mientras está abierto, sin tocar el
+                           backend hasta cobrar alguna cuenta. -->
+                      <app-button
+                        variant="secondary"
+                        size="sm"
+                        icon="split"
+                        [fullWidth]="true"
+                        class="sm:w-auto"
+                        (clicked)="store.openBillSplit()"
+                      >
+                        Dividir cuenta
                       </app-button>
                     }
                   </div>
@@ -332,10 +354,44 @@ import { Tab, TabList, Tabs } from 'primeng/tabs';
                 }
               </p-tablist>
             </p-tabs>
+            @if (unpaidOrderTabsCount() > 1) {
+              <!-- HU-018: cobrar juntas 2+ cuentas ya creadas en la mesa, en
+                   una sola transacción (spec 156, chargeOrderIdsParam
+                   extendido a un subconjunto arbitrario). Fila separada de
+                   p-tabs (no una casilla dentro de cada p-tab) porque el
+                   click de la casilla competiría con el propio gesto de
+                   "ver esta pestaña" del tab. Marcar cualquiera de estas
+                   casillas no cambia qué pedido se ve, solo qué se cobrará
+                   -- hacer clic en una pestaña desmarca esta selección
+                   múltiple (store.selectChargeOrderOnly() se dispara desde
+                   onOrderTabChange y apaga el pin). -->
+              <div class="flex flex-wrap items-center gap-x-4 gap-y-1.5 pb-2.5 text-[12px]">
+                @for (ot of store.orderTabs(); track ot.id) {
+                  @if (!ot.paid) {
+                    <label class="inline-flex items-center gap-1.5 cursor-pointer select-none">
+                      <app-checkbox
+                        [ngModel]="store.selectedChargeOrderIds().has(ot.id)"
+                        (ngModelChange)="store.toggleChargeOrderSelection(ot.id)"
+                        [ngModelOptions]="{ standalone: true }"
+                      />
+                      <span style="color:var(--terminal-color-text-secondary)">
+                        Cobrar {{ ot.label }}
+                      </span>
+                    </label>
+                  }
+                }
+              </div>
+            }
           </div>
         }
 
-        @if (showCatalog()) {
+        @if (store.billSplitOpen()) {
+          <!-- HU-018: borrador de "Dividir cuenta" -- reemplaza el carrito
+               mientras está abierto, igual que el catálogo embebido de
+               abajo; "← Volver"/"Cerrar" del propio drawer descarta el
+               borrador sin tocar el backend (store.closeBillSplit()). -->
+          <app-bill-split-drawer />
+        } @else if (showCatalog()) {
           <!-- Catálogo embebido (spec 036, FR-006/FR-007): reemplaza la lista
                de ítems mientras se agrega un producto, sin overlay de
                pantalla completa — "← Volver" del catálogo regresa aquí sin
@@ -523,6 +579,13 @@ export class PosOrderPanelComponent {
   readonly cartItems = computed(() => this.store.cartView());
 
   readonly cartIsEmpty = computed(() => this.cartItems().length === 0);
+
+  /** HU-018: gate público de la fila de casillas "Cobrar junto con otra
+   *  cuenta" -- store.chargeableOrderIds() es privado, así que se cuenta
+   *  directo sobre orderTabs() (ya filtra a 2+ pedidos de la cuenta activa). */
+  readonly unpaidOrderTabsCount = computed(
+    () => this.store.orderTabs().filter((ot) => !ot.paid).length,
+  );
 
   /** spec 087 (FR-004, A-88): el nombre del cliente se destaca en la
    *  cabecera del pedido. Si el pedido no trae `customer_name` (p. ej. mesa
