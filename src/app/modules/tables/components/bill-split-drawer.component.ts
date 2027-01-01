@@ -3,7 +3,6 @@ import { PosTerminalStore } from '../services/pos-terminal.store';
 import { splitVariantLabel } from '../services/menu-lookup';
 import { CartItemOptionsComponent } from './cart-item-options.component';
 import { ButtonComponent } from '../../../shared/atoms/button/button.component';
-import { CheckboxComponent } from '../../../shared/atoms/checkbox/checkbox.component';
 import { FormsModule } from '@angular/forms';
 import { InputNumber } from 'primeng/inputnumber';
 
@@ -35,7 +34,7 @@ const NEW_ACCOUNT = '__new__';
 @Component({
   selector: 'app-bill-split-drawer',
   standalone: true,
-  imports: [FormsModule, CartItemOptionsComponent, ButtonComponent, CheckboxComponent, InputNumber],
+  imports: [FormsModule, CartItemOptionsComponent, ButtonComponent, InputNumber],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="flex-1 flex flex-col min-h-0">
@@ -75,31 +74,34 @@ const NEW_ACCOUNT = '__new__';
              "Sin asignar" conserva la señal de color (ámbar mientras falta,
              neutro cuando ya todo tiene cuenta), solo que ahora más
              compacta, sin tocar el cálculo en sí. -->
-        <div class="flex items-center gap-4 shrink-0">
-          <div class="text-right">
-            <div class="text-[11px]" style="color:var(--terminal-color-text-muted)">
-              Total pedido
+        <div class="flex items-center gap-4 shrink-0 w-full sm:w-auto">
+          <div class="flex items-center gap-4">
+            <div class="text-right">
+              <div class="text-[11px]" style="color:var(--terminal-color-text-muted)">
+                Total pedido
+              </div>
+              <div class="text-[14px] font-bold" style="color:var(--terminal-color-text-primary)">
+                {{ store.fmt(originalTotal()) }}
+              </div>
             </div>
-            <div class="text-[14px] font-bold" style="color:var(--terminal-color-text-primary)">
-              {{ store.fmt(originalTotal()) }}
-            </div>
-          </div>
-          <div class="text-right">
-            <div class="text-[11px]" style="color:var(--terminal-color-text-muted)">
-              Sin asignar
-            </div>
-            <div
-              class="text-[14px] font-bold"
-              [style.color]="
-                unassignedTotal() > 0
-                  ? 'var(--terminal-color-warning)'
-                  : 'var(--terminal-color-text-primary)'
-              "
-            >
-              {{ store.fmt(unassignedTotal()) }}
+            <div class="text-right">
+              <div class="text-[11px]" style="color:var(--terminal-color-text-muted)">
+                Sin asignar
+              </div>
+              <div
+                class="text-[14px] font-bold"
+                [style.color]="
+                  unassignedTotal() > 0
+                    ? 'var(--terminal-color-warning)'
+                    : 'var(--terminal-color-text-primary)'
+                "
+              >
+                {{ store.fmt(unassignedTotal()) }}
+              </div>
             </div>
           </div>
           <app-button
+            class="ml-auto"
             variant="secondary"
             size="sm"
             icon="arrow_back"
@@ -116,33 +118,14 @@ const NEW_ACCOUNT = '__new__';
              -- un producto ya totalmente asignado no aporta nada acá, ya
              está representado dentro de su cuenta. -->
         <section>
-          <div class="flex items-center justify-between gap-2 mb-2">
-            <h4 class="text-[13px] font-semibold" style="color:var(--terminal-color-text-primary)">
-              Productos disponibles
-            </h4>
-            @if (selectedPoolKeys().size > 0) {
-              <app-button
-                variant="secondary"
-                size="sm"
-                icon="group"
-                (clicked)="createAccountFromSelection()"
-              >
-                Agrupar {{ selectedPoolKeys().size }} en cuenta nueva
-              </app-button>
-            }
-          </div>
+          <h4 class="text-[13px] font-semibold mb-2" style="color:var(--terminal-color-text-primary)">
+            Productos disponibles
+          </h4>
 
           <div class="space-y-1">
             @for (row of pool(); track row.key) {
               @let parts = splitVariantLabel(row.name);
               <div class="py-2 flex items-start gap-2.5">
-                <div class="w-5 h-5 shrink-0 mt-0.5">
-                  <app-checkbox
-                    [ngModel]="selectedPoolKeys().has(row.key)"
-                    (ngModelChange)="togglePoolKey(row.key)"
-                    [ngModelOptions]="{ standalone: true }"
-                  />
-                </div>
                 <div class="flex-1 min-w-0">
                   <div class="flex items-start justify-between gap-2">
                     <div class="min-w-0">
@@ -175,8 +158,8 @@ const NEW_ACCOUNT = '__new__';
                            todavía no hay destino al que asignar (la opción
                            "+ Nueva cuenta" del picker solo tiene sentido como
                            destino ALTERNATIVO cuando ya existe al menos una)
-                           -- se crea la primera desde "Nueva cuenta" arriba
-                           o agrupando selección. -->
+                           -- se crea la primera desde "+ Nueva cuenta" en el
+                           panel de Cuentas (bill-split-accounts-panel.component.ts). -->
                       <app-button
                         variant="secondary"
                         size="sm"
@@ -331,11 +314,6 @@ export class BillSplitDrawerComponent {
     this.poolAll().reduce((s, r) => s + this.lineAvailableSubtotal(r), 0),
   );
 
-  /** Estado puramente de esta pantalla (qué hay marcado/abierto ahora mismo)
-   *  -- no vive en el store porque no describe el borrador en sí, solo cómo
-   *  lo está mirando el cajero en este momento. */
-  readonly selectedPoolKeys = signal<Set<string>>(new Set());
-
   /** Picker "Asignar" -- exclusivo (una sola fila abierta a la vez), mismo
    *  patrón que `movePickerOpen` de cart-item-row.component.ts. */
   readonly assigningLineKey = signal<string | null>(null);
@@ -345,22 +323,6 @@ export class BillSplitDrawerComponent {
   lineAvailableSubtotal(row: ReturnType<PosTerminalStore['billSplitPoolLines']>[number]): number {
     const addonsShare = row.qty > 0 ? (row.addonsTotal / row.qty) * row.availableQty : 0;
     return row.unitPrice * row.availableQty + addonsShare;
-  }
-
-  togglePoolKey(key: string): void {
-    this.selectedPoolKeys.update((set) => {
-      const next = new Set(set);
-      if (next.has(key)) next.delete(key);
-      else next.add(key);
-      return next;
-    });
-  }
-
-  createAccountFromSelection(): void {
-    const keys = [...this.selectedPoolKeys()];
-    if (keys.length === 0) return;
-    this.store.createDraftAccountFromLines(keys);
-    this.selectedPoolKeys.set(new Set());
   }
 
   openAssign(row: ReturnType<PosTerminalStore['billSplitPoolLines']>[number]): void {

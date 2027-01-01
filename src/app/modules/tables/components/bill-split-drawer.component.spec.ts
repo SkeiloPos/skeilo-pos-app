@@ -94,8 +94,6 @@ describe('BillSplitDrawerComponent', () => {
     Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('button'));
   const buttonWithText = (label: string): HTMLButtonElement | undefined =>
     buttons().find((b) => b.textContent?.includes(label));
-  const checkboxes = (): HTMLInputElement[] =>
-    Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('input[type="checkbox"]'));
   const assignButtons = (): HTMLButtonElement[] =>
     buttons().filter((b) => b.textContent?.includes('Asignar'));
   const selectEl = (): HTMLSelectElement | null =>
@@ -120,18 +118,13 @@ describe('BillSplitDrawerComponent', () => {
     expect(assignButtons()).toHaveLength(0);
   });
 
-  it('seleccionar 2 productos del pool y crear una cuenta los agrupa en una sola cuenta nueva', () => {
-    fixture.detectChanges();
-    checkboxes()[0].click();
-    fixture.detectChanges();
-    checkboxes()[1].click();
+  it('no ofrece checkboxes ni un botón "...en cuenta nueva" en el pool -- a pedido del usuario, ya existe el picker "Asignar" para lo mismo, sin duplicar la acción', () => {
     fixture.detectChanges();
 
-    buttonWithText('en cuenta nueva')?.click();
-    fixture.detectChanges();
-
-    expect(store.draftAccountViews()).toHaveLength(1);
-    expect(store.draftAccountViews()[0].lines).toHaveLength(2);
+    expect(
+      (fixture.nativeElement as HTMLElement).querySelectorAll('input[type="checkbox"]'),
+    ).toHaveLength(0);
+    expect(buttonWithText('en cuenta nueva')).toBeUndefined();
   });
 
   it('mover la línea completa a una cuenta existente la saca del pool y la deja en la cuenta', () => {
