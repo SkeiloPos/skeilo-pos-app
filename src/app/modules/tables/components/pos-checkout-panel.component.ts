@@ -254,6 +254,72 @@ import { TagComponent } from '../../../shared/atoms/tag/tag.component';
     }
 
     <ng-template #checkoutBody let-hideTitle="hideTitle">
+      @if (store.billSplitOpen()) {
+        <!-- HU-018 (a pedido del usuario): mientras se arma el borrador de
+             "Dividir cuenta" en el panel de la izquierda, nada de este panel
+             (método de pago, Cobrar, Rechazar pedido, Liberar Mesa) se cobra
+             todavía -- se reemplaza por un resumen de las cuentas que el
+             cajero va creando ahí, conservando arriba el mismo estado del
+             pedido que el resto de este panel ya muestra. -->
+        <div class="p-4 flex flex-col h-full">
+          @if (!hideTitle) {
+            <h2
+              class="mb-4"
+              style="font-family:Sora,ui-sans-serif,system-ui,sans-serif;font-size:18px;font-weight:700;color:var(--terminal-color-text-primary,#111827)"
+            >
+              Cuentas ({{ store.draftAccountViews().length }})
+            </h2>
+          }
+          @if (store.orderStatuses().length > 0) {
+            <ul
+              class="mb-4 text-sm flex flex-col gap-1.5"
+              style="color:var(--terminal-color-text-secondary,#6b7280)"
+            >
+              @for (os of store.orderStatuses(); track os.id) {
+                <li class="flex items-center justify-between gap-2">
+                  <span>{{ os.label }}</span>
+                  <span class="flex items-center gap-1.5">
+                    <app-tag [label]="os.statusLabel" [severity]="os.statusSeverity" />
+                    @if (os.paymentStatusLabel && os.paymentStatusSeverity) {
+                      <app-tag
+                        [label]="os.paymentStatusLabel"
+                        [severity]="os.paymentStatusSeverity"
+                      />
+                    }
+                  </span>
+                </li>
+              }
+            </ul>
+          }
+          @if (store.draftAccountViews().length === 0) {
+            <p class="text-sm" style="color:var(--terminal-color-text-muted,#9ca3af)">
+              Todavía no se ha creado ninguna cuenta.
+            </p>
+          } @else {
+            <div class="space-y-2 flex-1 min-h-0 overflow-y-auto">
+              @for (acc of store.draftAccountViews(); track acc.id) {
+                <div
+                  class="rounded-md p-3 flex items-center justify-between gap-2"
+                  style="background:var(--terminal-color-surface-elevated)"
+                >
+                  <span
+                    class="font-semibold text-sm truncate"
+                    style="color:var(--terminal-color-text-primary,#111827)"
+                  >
+                    {{ acc.label }}
+                  </span>
+                  <span
+                    class="font-bold text-sm shrink-0"
+                    style="color:var(--terminal-color-text-primary,#111827)"
+                  >
+                    {{ store.fmt(acc.total) }}
+                  </span>
+                </div>
+              }
+            </div>
+          }
+        </div>
+      } @else {
       <div class="p-4">
         <!--
           El aviso va AQUÍ y no dentro de <app-session-bill-panel> a propósito:
@@ -739,6 +805,7 @@ import { TagComponent } from '../../../shared/atoms/tag/tag.component';
             }
           </div>
         }
+      }
       }
     </ng-template>
   `,

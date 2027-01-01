@@ -963,6 +963,32 @@ describe('PosCheckoutPanelComponent — pedido ya en cocina, cobro por sesión d
     expect(texto).not.toContain('Cobrar, Facturar y Enviar a Cocina');
   });
 
+  it('HU-018 (a pedido del usuario): mientras se divide la cuenta, este panel reemplaza el cobro por un resumen de "Cuentas" -- sin método de pago ni "Cobrar"', () => {
+    // canSplitSelectedOrder() exige 2+ unidades facturables -- abiertaOrder()
+    // trae una sola unidad, así que se reemplaza el pedido por uno con 2.
+    store.orders.set([
+      { ...abiertaOrder(), items: [{ ...abiertaOrder().items![0], quantity: 2 }] },
+    ]);
+    fixture.detectChanges();
+    store.openBillSplit();
+    fixture.detectChanges();
+
+    const texto = (fixture.nativeElement as HTMLElement).textContent ?? '';
+    expect(texto).toContain('Cuentas (0)');
+    expect(texto).not.toContain('Método de pago');
+    expect(paymentMethodGroups()).toHaveLength(0);
+    const botones = Array.from(fixture.nativeElement.querySelectorAll('button')) as HTMLButtonElement[];
+    expect(botones.find((b) => b.textContent?.includes('Cobrar'))).toBeUndefined();
+    expect(botones.find((b) => b.textContent?.includes('Liberar Mesa'))).toBeUndefined();
+
+    // Las cuentas que se van creando en el picker de la izquierda
+    // (pos-terminal.store.ts) aparecen reflejadas acá.
+    store.createDraftAccountFromLines([store.billSplitPoolLines()[0].key]);
+    fixture.detectChanges();
+
+    expect((fixture.nativeElement as HTMLElement).textContent).toContain('Cuenta A');
+  });
+
   it('spec 058, FR-008: "Imprimir Factura" y "Liberar Mesa" aparecen una vez cobrado el pedido entregado (spec 147 ciclo 2)', () => {
     // Nada pendiente por cobrar (bill.total en 0) -- antes de cobrar, el
     // footer post-cobro no debe mostrarse (ver nota del template).
