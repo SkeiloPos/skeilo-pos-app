@@ -125,41 +125,64 @@ const NEW_ACCOUNT = '__new__';
           <div class="space-y-1">
             @for (row of pool(); track row.key) {
               @let parts = splitVariantLabel(row.name);
-              <div class="py-2 flex items-start gap-2.5">
+              <!-- A pedido del usuario: mismo formato que cada línea del
+                   pedido (cart-item-row.component.ts) -- insignia de
+                   cantidad disponible, nombre/variante + importe arriba,
+                   precio unitario abajo -- para que el pool no se vea como
+                   un componente distinto del resto de la pantalla. -->
+              <div class="py-2 flex items-start gap-3">
+                <div
+                  class="shrink-0 w-9 h-9 rounded-[8px] flex items-center justify-center text-sm font-bold"
+                  style="background:var(--terminal-color-primary-soft);color:var(--terminal-color-primary-text)"
+                >
+                  {{ row.availableQty }}x
+                </div>
                 <div class="flex-1 min-w-0">
                   <div class="flex items-start justify-between gap-2">
                     <div class="min-w-0">
                       <div class="flex items-center gap-1.5 flex-wrap">
                         <span
-                          class="font-semibold text-[14px]"
+                          class="font-bold text-[16px]"
                           style="color:var(--terminal-color-text-primary)"
                         >
                           {{ parts.product }}
                         </span>
                         @if (parts.variant) {
                           <span
-                            class="text-[11px] font-semibold px-1.5 py-0.5 rounded-full"
+                            class="text-[12px] font-semibold px-1.5 py-0.5 rounded-full"
                             style="background:var(--terminal-color-surface-elevated);color:var(--terminal-color-text-secondary)"
                             >{{ parts.variant }}</span
                           >
                         }
                       </div>
-                      <div class="text-[12px]" style="color:var(--terminal-color-text-muted)">
-                        {{ row.availableQty }}x disponibles ·
-                        {{ store.fmt(lineAvailableSubtotal(row)) }}
-                        @if (row.availableQty < row.qty) {
-                          · {{ row.qty - row.availableQty }} de {{ row.qty }} ya asignadas
-                        }
-                      </div>
-                      <app-cart-item-options [options]="row.options" [notes]="row.notes" />
                     </div>
-                    @if (accounts().length > 0) {
-                      <!-- A pedido del usuario: sin ninguna cuenta creada
-                           todavía no hay destino al que asignar (la opción
-                           "+ Nueva cuenta" del picker solo tiene sentido como
-                           destino ALTERNATIVO cuando ya existe al menos una)
-                           -- se crea la primera desde "+ Nueva cuenta" en el
-                           panel de Cuentas (bill-split-accounts-panel.component.ts). -->
+                    <div
+                      class="text-right shrink-0 font-bold text-[16px]"
+                      style="color:var(--terminal-color-primary-text)"
+                    >
+                      {{ store.fmt(lineAvailableSubtotal(row)) }}
+                    </div>
+                  </div>
+
+                  <div
+                    class="text-sm mt-1"
+                    style="color:var(--terminal-color-text-muted)"
+                  >
+                    {{ store.fmt(row.unitPrice) }} c/u
+                    @if (row.availableQty < row.qty) {
+                      · {{ row.qty - row.availableQty }} de {{ row.qty }} ya asignadas
+                    }
+                  </div>
+                  <app-cart-item-options [options]="row.options" [notes]="row.notes" />
+
+                  @if (accounts().length > 0) {
+                    <!-- A pedido del usuario: sin ninguna cuenta creada
+                         todavía no hay destino al que asignar (la opción
+                         "+ Nueva cuenta" del picker solo tiene sentido como
+                         destino ALTERNATIVO cuando ya existe al menos una)
+                         -- se crea la primera desde "+ Nueva cuenta" en el
+                         panel de Cuentas (bill-split-accounts-panel.component.ts). -->
+                    <div class="flex items-center justify-end pt-2">
                       <app-button
                         variant="secondary"
                         size="sm"
@@ -168,8 +191,8 @@ const NEW_ACCOUNT = '__new__';
                       >
                         Asignar
                       </app-button>
-                    }
-                  </div>
+                    </div>
+                  }
 
                   @if (assigningLineKey() === row.key) {
                     <!-- Mismo patrón que "Mover a cuenta…" de

@@ -110,7 +110,11 @@ describe('BillSplitDrawerComponent', () => {
     // fallback genérico "Producto" (persistedItemsView()) -- lo que importa
     // acá es que las 2 hamburguesas reales (i-burger-1 + i-burger-2) se
     // agrupan en una sola fila de pool con cantidad 3.
-    expect(text()).toContain('3x disponibles');
+    // A pedido del usuario: mismo formato que la línea del pedido
+    // (cart-item-row.component.ts) -- insignia "3x" + precio unitario "c/u",
+    // ya no el texto "3x disponibles".
+    expect(text()).toContain('3x');
+    expect(text()).toContain('c/u');
     expect(text()).toContain('Productos disponibles');
     // Sin ninguna cuenta creada todavía no hay destino al que asignar --
     // "Asignar" permanece oculto hasta que exista al menos una (a pedido
