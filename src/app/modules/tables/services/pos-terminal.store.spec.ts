@@ -6259,11 +6259,22 @@ describe('PosTerminalStore — HU-018 "Dividir cuenta" (borrador local)', () => 
 
   afterEach(() => http.verify());
 
-  it('canSplitSelectedOrder: true con 2+ líneas sin pago; false con 1 sola línea o ya pagado', () => {
+  it('canSplitSelectedOrder: true con 2+ unidades facturables sin pago; false con 1 sola unidad o ya pagado', () => {
     expect(store.canSplitSelectedOrder()).toBe(true);
 
-    store.orders.set([{ ...billSplitOrder(), items: [billSplitOrder().items![0]] }]);
+    // Una sola línea con 1 sola unidad: nada que repartir.
+    const soloUnaGaseosa = billSplitOrder().items!.find((i) => i.id === 'i-soda')!;
+    store.orders.set([{ ...billSplitOrder(), items: [soloUnaGaseosa] }]);
     expect(store.canSplitSelectedOrder()).toBe(false);
+
+    // Una sola línea pero con 2+ unidades (el escenario que motivó la
+    // historia, "3 hamburguesas iguales", suele llegar así -- un único
+    // `OrderItem` con `quantity: 2`, no 2 filas separadas): sigue
+    // ofreciéndose, porque el backend reparte cantidad parcial de una sola
+    // línea entre cuentas (spec 164).
+    const unaLineaConDosUnidades = billSplitOrder().items!.find((i) => i.id === 'i-burger-1')!;
+    store.orders.set([{ ...billSplitOrder(), items: [unaLineaConDosUnidades] }]);
+    expect(store.canSplitSelectedOrder()).toBe(true);
 
     store.orders.set([{ ...billSplitOrder(), paid: true }]);
     expect(store.canSplitSelectedOrder()).toBe(false);

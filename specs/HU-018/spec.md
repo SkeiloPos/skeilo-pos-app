@@ -99,8 +99,9 @@ Escenario: Cobrar varias cuentas ya creadas juntas, en una sola transacción
   Entonces el cobro se hace en una sola operación para esos 2 pedidos (`order_ids`), sin afectar
     al tercero
 
-Escenario: No se puede dividir un pedido ya cobrado, ni uno de un solo producto
-  Dado un pedido de mesa ya con pago registrado, o un pedido con una única línea de producto
+Escenario: No se puede dividir un pedido ya cobrado, ni uno con una sola unidad facturable
+  Dado un pedido de mesa ya con pago registrado, o un pedido con una sola unidad facturable en
+    total (una única línea con cantidad 1, sin nada más que repartir)
   Cuando el cajero busca la opción "Dividir cuenta"
   Entonces no está disponible para ese pedido
 
@@ -113,8 +114,11 @@ Escenario: Una línea ya movida a una cuenta pagada no puede volver a tocarse
 ## 4. Reglas de negocio
 
 - **R1.** Solo aplica a pedidos de mesa (`dining_table_id` no nulo) sin ningún pago registrado y
-  con más de una línea de producto facturable (mismo criterio que spec 164, FR-001/FR-008). Sin
-  eso, "Dividir cuenta" no se ofrece.
+  con más de una unidad facturable en total entre sus líneas no canceladas/combo -- no "más de una
+  línea" (`OrderItem` row): 3 unidades del mismo producto pueden llegar como una sola línea con
+  `quantity: 3`, no como 3 filas separadas, y el backend ya reparte cantidad parcial de una sola
+  línea entre cuentas (spec 164, `split-to-new`/`move` con `quantity`). Sin 2+ unidades en total,
+  "Dividir cuenta" no se ofrece.
 - **R2.** Las líneas de combo (`combo_id` no nulo) quedan fuera del borrador en esta primera
   versión — no se dividen ni se mueven por componente; siguen la vía normal del pedido que las
   contiene. Fuera de alcance, ver §5.

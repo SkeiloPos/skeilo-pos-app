@@ -3299,15 +3299,20 @@ export class PosTerminalStore {
 
   /**
    * El pedido seleccionado admite "Dividir cuenta" hoy: sin ningún pago
-   * registrado y con más de una línea de producto facturable (spec 164,
-   * FR-001/FR-008). Las líneas de combo no cuentan -- quedan fuera del
-   * borrador (HU-018 §4 R2).
+   * registrado y con más de una UNIDAD facturable entre sus líneas no
+   * canceladas/combo (HU-018 §4 R1) -- no "más de una línea" (`items.length`):
+   * el escenario que motivó esta historia ("3 hamburguesas iguales" en 2
+   * cuentas) suele llegar como un solo `OrderItem` con `quantity: 3`, no como
+   * 2 filas separadas, y el backend ya permite repartir la cantidad de una
+   * sola línea entre varios pedidos hermanos (`split-to-new`/`move` con
+   * `quantity` parcial, spec 164) -- bastaba con 2+ unidades para ofrecerlo,
+   * sin importar en cuántas filas vengan repartidas.
    */
   readonly canSplitSelectedOrder = computed(() => {
     const o = this.selectedOrder();
     if (!o || o.paid) return false;
     const items = (o.items ?? []).filter((i) => i.estado_cocina !== 'cancelado' && !i.combo_id);
-    return items.length > 1;
+    return items.reduce((sum, i) => sum + i.quantity, 0) > 1;
   });
 
   /** `true` mientras el panel de "Dividir cuenta" está abierto. */
