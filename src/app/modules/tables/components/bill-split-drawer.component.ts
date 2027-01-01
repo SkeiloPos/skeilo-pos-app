@@ -43,13 +43,34 @@ const NEW_ACCOUNT = '__new__';
         class="flex items-center justify-between px-4 py-3 border-b shrink-0"
         style="border-color:var(--terminal-color-border)"
       >
-        <h3
-          style="font-family:Sora,ui-sans-serif,system-ui,sans-serif;font-size:16px;font-weight:700;color:var(--terminal-color-text-primary)"
-        >
-          Dividir cuenta
-        </h3>
+        <!-- A pedido del usuario: la franja de mesa/cliente se oculta en
+             pos-order-panel.component.ts mientras este borrador está
+             abierto (sus acciones -- Entregar/Nueva cuenta/Dividir cuenta
+             -- no aplican acá); ese indicador se conserva acá, junto al
+             título, para no perder de vista sobre qué mesa se está
+             trabajando. -->
+        <div class="flex items-center gap-2.5 min-w-0">
+          @if (store.selectedTable(); as t) {
+            <span
+              class="w-8 h-8 rounded-[8px] flex items-center justify-center text-sm font-bold shrink-0"
+              style="background:var(--terminal-color-primary);color:var(--terminal-color-on-primary)"
+              >{{ t.number }}</span
+            >
+          }
+          <div class="min-w-0">
+            <h3
+              class="truncate"
+              style="font-family:Sora,ui-sans-serif,system-ui,sans-serif;font-size:16px;font-weight:700;color:var(--terminal-color-text-primary)"
+            >
+              Dividir cuenta
+            </h3>
+            <span class="text-[12px] truncate block" style="color:var(--terminal-color-text-muted)">
+              {{ displayCustomerName() }}
+            </span>
+          </div>
+        </div>
         <app-button
-          variant="secondary"
+          variant="primary"
           size="sm"
           icon="arrow_back"
           [disabled]="store.submitting()"
@@ -382,6 +403,16 @@ export class BillSplitDrawerComponent {
   readonly poolAll = computed(() => this.store.billSplitPoolLines());
   readonly pool = computed(() => this.poolAll().filter((r) => r.availableQty > 0));
   readonly accounts = computed(() => this.store.draftAccountViews());
+
+  /** Mismo criterio que `displayCustomerName` de
+   *  `pos-order-panel.component.ts` (spec 087, FR-004/A-88) -- duplicado acá
+   *  a propósito: este header sigue visible mientras el de arriba se oculta
+   *  (store.billSplitOpen()), así que necesita resolver el nombre por su
+   *  cuenta, no heredarlo del otro componente. */
+  readonly displayCustomerName = computed(
+    () =>
+      this.store.customerName().trim() || this.store.billingCustomerName().trim() || 'Consumidor Final',
+  );
 
   readonly originalTotal = computed(() => this.poolAll().reduce((s, r) => s + r.subtotal, 0));
   readonly unassignedTotal = computed(() =>
