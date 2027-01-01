@@ -26,10 +26,10 @@ import {
 } from '../services/payment-draft.util';
 import { formatMoney } from '../services/receipt.util';
 import { MoneyInputComponent } from '../../../shared/atoms/money-input/money-input.component';
-import { SelectableButtonComponent } from '../../../shared/atoms/selectable-button/selectable-button.component';
 import { IconMiComponent } from '../../../shared/atoms/icon-mi/icon-mi.component';
 import { ButtonComponent } from '../../../shared/atoms/button/button.component';
 import { ConfirmService } from '../../../shared/molecules/feedback/confirm.service';
+import { SelectButton } from 'primeng/selectbutton';
 
 /**
  * Cómo paga el cliente un cobro: de 1 a 3 líneas de pago (spec 112, RN3) --
@@ -44,13 +44,7 @@ import { ConfirmService } from '../../../shared/molecules/feedback/confirm.servi
 @Component({
   selector: 'app-payment-input',
   standalone: true,
-  imports: [
-    FormsModule,
-    MoneyInputComponent,
-    SelectableButtonComponent,
-    IconMiComponent,
-    ButtonComponent,
-  ],
+  imports: [FormsModule, MoneyInputComponent, IconMiComponent, ButtonComponent, SelectButton],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="space-y-3">
@@ -74,24 +68,29 @@ import { ConfirmService } from '../../../shared/molecules/feedback/confirm.servi
               </app-button>
             }
           </div>
-          <div
-            class="flex gap-1 p-1 overflow-x-auto rounded-[10px]"
-            style="background:var(--color-surface-soft,#edf1f5);border:1px solid var(--color-border,#e5e9ef)"
-            role="group"
+          <p-selectbutton
+            class="block"
             data-testid="payment-method-group"
             [attr.aria-label]="'Método de pago' + (draft().length > 1 ? ' ' + (i + 1) : '')"
+            [options]="availableMethods(i)"
+            optionLabel="name"
+            optionValue="id"
+            [allowEmpty]="false"
+            [ngModel]="line.methodId || null"
+            (ngModelChange)="setMethod(i, $event)"
           >
-            @for (m of availableMethods(i); track m.id) {
-              <app-selectable-button
-                [active]="line.methodId === m.id"
-                [value]="m.id"
-                [icon]="methodIcon(m)"
-                testId="payment-method-option"
-                (selected)="setMethod(i, m.id)"
-                >{{ m.name }}</app-selectable-button
+            <ng-template #item let-m>
+              <span
+                class="inline-flex items-center gap-1.5"
+                data-testid="payment-method-option"
+                [attr.data-value]="m.id"
+                [attr.aria-pressed]="line.methodId === m.id"
               >
-            }
-          </div>
+                <app-mi-icon [name]="methodIcon(m)" [size]="16" />
+                {{ m.name }}
+              </span>
+            </ng-template>
+          </p-selectbutton>
 
           @if (line.methodId) {
             <label
