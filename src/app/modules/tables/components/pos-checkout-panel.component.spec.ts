@@ -989,6 +989,38 @@ describe('PosCheckoutPanelComponent — pedido ya en cocina, cobro por sesión d
     expect((fixture.nativeElement as HTMLElement).textContent).toContain('Cuenta A');
   });
 
+  it('HU-018 (a pedido del usuario): en móvil, mientras se divide la cuenta, este panel se ve apilado en la misma vista, sin barra fija ni hoja modal', () => {
+    // canSplitSelectedOrder() exige 2+ unidades facturables.
+    store.orders.set([
+      { ...abiertaOrder(), items: [{ ...abiertaOrder().items![0], quantity: 2 }] },
+    ]);
+    fixture.detectChanges();
+
+    const inlineColumn = (): HTMLElement =>
+      fixture.nativeElement.querySelector('[data-testid="checkout-inline-column"]');
+
+    // Sin dividir cuenta (estado normal de este describe, con sessionBill ya
+    // cargado -- showMobileBar() ya es true): la columna queda oculta por
+    // debajo de lg, a favor de la barra/hoja móvil -- sin cambios de
+    // comportamiento para el resto de los modos.
+    expect(inlineColumn().classList.contains('hidden')).toBe(true);
+
+    store.openBillSplit();
+    fixture.detectChanges();
+
+    // Con la cuenta dividiéndose, la misma columna se ve también por debajo
+    // de lg (sin "hidden") -- ni la hoja modal ni la barra fija se
+    // renderizan, aunque showMobileBar() siga siendo true.
+    expect(inlineColumn().classList.contains('hidden')).toBe(false);
+    expect(fixture.nativeElement.querySelector('[role="dialog"]')).toBeNull();
+    const botones = Array.from(
+      fixture.nativeElement.querySelectorAll('button'),
+    ) as HTMLButtonElement[];
+    expect(
+      botones.find((b) => b.getAttribute('aria-label')?.startsWith('Cuenta de la mesa')),
+    ).toBeUndefined();
+  });
+
   it('spec 058, FR-008: "Imprimir Factura" y "Liberar Mesa" aparecen una vez cobrado el pedido entregado (spec 147 ciclo 2)', () => {
     // Nada pendiente por cobrar (bill.total en 0) -- antes de cobrar, el
     // footer post-cobro no debe mostrarse (ver nota del template).

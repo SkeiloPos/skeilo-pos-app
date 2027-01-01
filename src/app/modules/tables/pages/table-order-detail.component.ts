@@ -144,8 +144,15 @@ import {
               class="flex-1 min-h-0 flex flex-col lg:flex-row overflow-y-auto lg:overflow-hidden"
             >
               <div
-                class="flex flex-col pb-20 lg:pb-0 lg:w-[60%] lg:shrink-0 lg:min-h-0 lg:overflow-y-auto"
+                class="flex flex-col lg:pb-0 lg:w-[60%] lg:shrink-0 lg:min-h-0 lg:overflow-y-auto"
+                [class.pb-20]="!store.billSplitOpen()"
               >
+                <!-- HU-018 (a pedido del usuario): sin pb-20 mientras se
+                     divide la cuenta -- ese padding reserva el espacio de la
+                     barra fija de cobro de abajo, que no se usa en este modo
+                     (app-pos-checkout-panel se apila inline justo debajo, sin
+                     barra ni hoja); dejarlo dejaría un hueco vacío de 80px
+                     entre el pool y las cuentas. -->
                 <app-pos-order-panel />
               </div>
               <app-pos-checkout-panel />
