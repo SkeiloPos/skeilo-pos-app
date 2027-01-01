@@ -151,6 +151,25 @@ export interface CartOptionLine {
   text: string;
 }
 
+/**
+ * HU-018 ("Dividir cuenta"): cuánto de una línea del pool (`key` de
+ * `persistedItemsView`) tiene asignada una cuenta borrador. Puramente local
+ * -- nada de esto existe en el backend hasta que la cuenta se cobra
+ * (`chargeDraftAccounts`), momento en que se traduce a llamadas reales de
+ * `splitItemToNewOrder`/`moveItem` (spec 164).
+ */
+interface BillSplitDraftAllocation {
+  lineKey: string;
+  quantity: number;
+}
+
+/** Una cuenta en construcción dentro del borrador de "Dividir cuenta". */
+interface BillSplitDraftAccount {
+  id: string;
+  label: string;
+  allocations: BillSplitDraftAllocation[];
+}
+
 /** Estado de mesa derivado para la vista. */
 type TableDisplayStatus =
   | 'libre'
@@ -422,6 +441,13 @@ export class PosTerminalStore {
       this.selectedTableId();
       const unpaidIds = this.chargeableOrderIds();
       untracked(() => {
+        // HU-018: con una selección explícita de un subconjunto arbitrario
+        // de cuentas (`toggleChargeOrderSelection`, o recién materializada
+        // por `chargeDraftAccounts`), este reset no la pisa solo porque el
+        // conjunto de pedidos cobrables cambió -- se apaga al entrar a otra
+        // mesa/pedido (`resetTransient()`) o con una elección distinta
+        // (`selectChargeOrderOnly()`/`chargeAllOrders()`).
+        if (this.chargeSelectionPinned()) return;
         if (!this.chargeAllExplicit()) {
           const viewed = this.selectedOrderId();
           if (unpaidIds.length > 1 && viewed != null && unpaidIds.includes(viewed)) {
@@ -551,6 +577,24 @@ export class PosTerminalStore {
    *  pedidos cobrables cambia de verdad. Se apaga al cambiar de mesa o al
    *  volver a acotar a un solo pedido (`selectChargeOrderOnly`). */
   private readonly chargeAllExplicit = signal(false);
+  /**
+   * HU-018: `true` mientras el cajero tiene una selección de cobro explícita
+   * de un subconjunto arbitrario de cuentas (`toggleChargeOrderSelection`,
+   * o recién materializada por `chargeDraftAccounts`) -- distinto de
+   * `chargeAllExplicit` (que siempre apunta a "todas"). Mientras esté
+   * activo, el efecto de reset de abajo no la resincroniza a "el pedido que
+   * se está viendo" ni a "todas" cada vez que `chargeableOrderIds()` cambia
+   * de verdad (p. ej. al terminar de materializar una cuenta). Se apaga al
+   * cambiar de mesa, o con `selectChargeOrderOnly()`/`chargeAllOrders()`
+   * (una elección explícita distinta reemplaza a la anterior).
+   */
+  private readonly chargeSelectionPinned = signal(false);
+  /** HU-018: pedido abierto en el borrador de "Dividir cuenta" (`null` =
+   *  panel cerrado). */
+  private readonly billSplitOrderId = signal<string | null>(null);
+  /** HU-018: cuentas en construcción del borrador -- ver `BillSplitDraftAccount`. */
+  private readonly draftAccounts = signal<BillSplitDraftAccount[]>([]);
+  private draftAccountSeq = 0;
   readonly draftLines = signal<DraftLine[]>([]);
   readonly customerName = signal('');
   /** Datos de entrega del borrador "Domicilio" (spec 056) — solo relevantes
@@ -1203,7 +1247,35 @@ export class PosTerminalStore {
   selectChargeOrderOnly(orderId: string): void {
     if (!this.chargeableOrderIds().includes(orderId)) return;
     this.chargeAllExplicit.set(false);
+    this.chargeSelectionPinned.set(false);
     this.selectedChargeOrderIds.set(new Set([orderId]));
+    void this.loadSessionBill(this.selectedTableId());
+  }
+
+  /**
+   * HU-018: alterna `orderId` dentro de la selección de cobro, para marcar
+   * un subconjunto arbitrario de 2+ cuentas de la mesa -- no solo "una"
+   * (`selectChargeOrderOnly`) o "todas" (`chargeAllOrders`) -- y cobrarlas
+   * juntas en una sola transacción (spec 156, `order_ids`). Fija
+   * `chargeSelectionPinned` para que el efecto de reset del constructor no
+   * la resincronice mientras el cajero sigue marcando/desmarcando cuentas.
+   *
+   * La primera llamada (todavía sin fijar) arranca de una selección VACÍA,
+   * sin importar qué hubiera seleccionado antes (el default de "todas" o
+   * "la que se está viendo") -- es "entrar al modo de selección múltiple y
+   * marcar la primera", no alternar contra un estado previo que el cajero
+   * nunca eligió a propósito. Las siguientes, ya fijadas, alternan contra lo
+   * ya marcado en esta misma selección.
+   */
+  toggleChargeOrderSelection(orderId: string): void {
+    if (!this.chargeableOrderIds().includes(orderId)) return;
+    this.chargeAllExplicit.set(false);
+    const wasPinned = this.chargeSelectionPinned();
+    this.chargeSelectionPinned.set(true);
+    const current = wasPinned ? new Set(this.selectedChargeOrderIds()) : new Set<string>();
+    if (current.has(orderId)) current.delete(orderId);
+    else current.add(orderId);
+    this.selectedChargeOrderIds.set(current);
     void this.loadSessionBill(this.selectedTableId());
   }
 
@@ -1219,6 +1291,7 @@ export class PosTerminalStore {
    */
   chargeAllOrders(): void {
     this.chargeAllExplicit.set(true);
+    this.chargeSelectionPinned.set(false);
     this.selectedChargeOrderIds.set(new Set(this.chargeableOrderIds()));
     void this.loadSessionBill(this.selectedTableId());
   }
@@ -2437,6 +2510,8 @@ export class PosTerminalStore {
     // "Cobrar toda la mesa" es una elección explícita por-mesa -- no debe
     // sobrevivir a entrar a otra mesa/pedido.
     this.chargeAllExplicit.set(false);
+    // HU-018: mismo criterio para una selección explícita de varias cuentas.
+    this.chargeSelectionPinned.set(false);
   }
 
   /** El pedido seleccionado ya trae un cliente real (domicilio/para llevar,
@@ -3179,6 +3254,364 @@ export class PosTerminalStore {
       await this.reload();
     } catch (err) {
       this.toast.error(this.api.extractError(err, 'No se pudo crear la cuenta nueva.'));
+    } finally {
+      this.submitting.set(false);
+    }
+  }
+
+  /**
+   * HU-018: fusiona `orderIds` (2 o más) en una sola cuenta (spec 164,
+   * `POST /orders/merge`) -- para unir de vuelta cuentas de la mesa que ya
+   * son pedidos reales (de una división anterior, en esta sesión o no).
+   * Distinto de `mergeDraftAccounts()`, que fusiona cuentas borrador que
+   * todavía no tocaron el backend.
+   */
+  async mergeOrders(orderIds: string[]): Promise<void> {
+    if (orderIds.length < 2) return;
+    const ok = await this.confirm.ask({
+      title: 'Unir cuentas',
+      message: '¿Unir estas cuentas en una sola?',
+      confirmText: 'Unir',
+    });
+    if (!ok) return;
+    this.submitting.set(true);
+    try {
+      await this.tableService.mergeOrders(orderIds);
+      // Mismo bugfix A-156 que `splitOrder()`: las cuentas fusionadas dejan
+      // de existir con su id anterior.
+      this.selectedChargeOrderIds.set(new Set());
+      this.chargeSelectionPinned.set(false);
+      await this.reload();
+    } catch (err) {
+      this.toast.error(this.api.extractError(err, 'No se pudieron unir las cuentas.'));
+    } finally {
+      this.submitting.set(false);
+    }
+  }
+
+  // ─── HU-018: "Dividir cuenta" -- borrador local, materializado solo al cobrar ──
+  //
+  // Crear/mover/repartir/fusionar/eliminar una cuenta borrador son
+  // operaciones SÍNCRONAS sobre `draftAccounts`, sin ningún HTTP -- nada de
+  // esto existe en el backend hasta `chargeDraftAccounts()`, que traduce el
+  // borrador a llamadas reales de `splitItemToNewOrder()`/`moveItem()` (spec
+  // 164) justo antes de dejar esas cuentas listas para cobrar.
+
+  /**
+   * El pedido seleccionado admite "Dividir cuenta" hoy: sin ningún pago
+   * registrado y con más de una línea de producto facturable (spec 164,
+   * FR-001/FR-008). Las líneas de combo no cuentan -- quedan fuera del
+   * borrador (HU-018 §4 R2).
+   */
+  readonly canSplitSelectedOrder = computed(() => {
+    const o = this.selectedOrder();
+    if (!o || o.paid) return false;
+    const items = (o.items ?? []).filter((i) => i.estado_cocina !== 'cancelado' && !i.combo_id);
+    return items.length > 1;
+  });
+
+  /** `true` mientras el panel de "Dividir cuenta" está abierto. */
+  readonly billSplitOpen = computed(() => this.billSplitOrderId() !== null);
+
+  /** Ítems reales (sin cancelados ni combos) del pedido en borrador. */
+  private readonly billSplitSourceItems = computed<DiningOrderItem[]>(() => {
+    const order = this.orders().find((o) => o.id === this.billSplitOrderId());
+    return (order?.items ?? []).filter((i) => i.estado_cocina !== 'cancelado' && !i.combo_id);
+  });
+
+  /** Cantidad ya asignada a CUALQUIER cuenta borrador, por `lineKey`
+   *  (`persistedItemsView().key`). */
+  private readonly billSplitAllocatedByLine = computed<Map<string, number>>(() => {
+    const map = new Map<string, number>();
+    for (const acc of this.draftAccounts()) {
+      for (const a of acc.allocations) {
+        map.set(a.lineKey, (map.get(a.lineKey) ?? 0) + a.quantity);
+      }
+    }
+    return map;
+  });
+
+  /**
+   * Filas del "pool" disponible: la misma agrupación visual que ya usa el
+   * carrito (`persistedItemsView()`, spec 118) para el pedido en borrador,
+   * sin combos, con `availableQty` = lo que todavía no está en ninguna
+   * cuenta borrador.
+   */
+  readonly billSplitPoolLines = computed(() => {
+    const order = this.orders().find((o) => o.id === this.billSplitOrderId()) ?? null;
+    const allocated = this.billSplitAllocatedByLine();
+    return this.persistedItemsView(order)
+      .filter((row) => !row.comboId)
+      .map((row) => ({
+        ...row,
+        availableQty: Math.max(0, row.qty - (allocated.get(row.key) ?? 0)),
+      }));
+  });
+
+  /**
+   * Subtotal LOCAL estimado de `quantity` unidades de una línea del pool --
+   * precio por unidad + su parte proporcional de adicionales. Estimado
+   * nada más mientras se arma el borrador, igual que el resto del store
+   * (spec 063, FR-023): el backend recalcula el número real al materializar
+   * y cobrar.
+   */
+  private billSplitLineEstimate(
+    row: ReturnType<PosTerminalStore['billSplitPoolLines']>[number],
+    quantity: number,
+  ): number {
+    const addonsShare = row.qty > 0 ? (row.addonsTotal / row.qty) * quantity : 0;
+    return row.unitPrice * quantity + addonsShare;
+  }
+
+  /** Cuentas borrador, con sus líneas resueltas contra el pool (nombre,
+   *  opciones, precio, subtotal estimado) y su total. */
+  readonly draftAccountViews = computed(() => {
+    const pool = this.billSplitPoolLines();
+    const byKey = new Map(pool.map((row) => [row.key, row]));
+    return this.draftAccounts().map((acc) => {
+      const lines = acc.allocations
+        .map((a) => {
+          const row = byKey.get(a.lineKey);
+          if (!row) return null;
+          return {
+            lineKey: a.lineKey,
+            name: row.name,
+            options: row.options,
+            notes: row.notes,
+            qty: a.quantity,
+            unitPrice: row.unitPrice,
+            subtotal: this.billSplitLineEstimate(row, a.quantity),
+          };
+        })
+        .filter((l): l is NonNullable<typeof l> => l !== null);
+      return {
+        id: acc.id,
+        label: acc.label,
+        lines,
+        total: lines.reduce((s, l) => s + l.subtotal, 0),
+      };
+    });
+  });
+
+  /** Abre el borrador de "Dividir cuenta" para el pedido seleccionado.
+   *  No-op si `canSplitSelectedOrder()` es falso. */
+  openBillSplit(): void {
+    if (!this.canSplitSelectedOrder()) return;
+    this.billSplitOrderId.set(this.selectedOrderId());
+    this.draftAccounts.set([]);
+    this.draftAccountSeq = 0;
+  }
+
+  /** Cierra el borrador sin cobrar nada -- el pedido original no se tocó. */
+  closeBillSplit(): void {
+    this.billSplitOrderId.set(null);
+    this.draftAccounts.set([]);
+  }
+
+  /** Crea una cuenta borrador vacía y devuelve su id local. */
+  createDraftAccount(): string {
+    const index = this.draftAccountSeq++;
+    const id = `draft-${index}`;
+    const label = `Cuenta ${String.fromCharCode(65 + (index % 26))}`;
+    this.draftAccounts.update((list) => [...list, { id, label, allocations: [] }]);
+    return id;
+  }
+
+  /** Crea una cuenta borrador y le asigna de una vez toda la cantidad
+   *  disponible de cada línea dada -- "seleccionar varios productos y
+   *  agruparlos en una nueva cuenta" en un solo paso. */
+  createDraftAccountFromLines(lineKeys: string[]): string {
+    const id = this.createDraftAccount();
+    for (const lineKey of lineKeys) this.assignAllToDraftAccount(id, lineKey);
+    return id;
+  }
+
+  /** Elimina una cuenta borrador -- sus productos vuelven al pool de
+   *  disponibles (derivado, no hace falta tocar nada más). */
+  removeDraftAccount(accountId: string): void {
+    this.draftAccounts.update((list) => list.filter((a) => a.id !== accountId));
+  }
+
+  /** Fusiona `fromId` dentro de `intoId` (suma cantidades si coinciden en
+   *  la misma línea) y hace desaparecer `fromId` del borrador. */
+  mergeDraftAccounts(fromId: string, intoId: string): void {
+    if (fromId === intoId) return;
+    this.draftAccounts.update((list) => {
+      const from = list.find((a) => a.id === fromId);
+      const into = list.find((a) => a.id === intoId);
+      if (!from || !into) return list;
+      const merged = new Map(into.allocations.map((a) => [a.lineKey, a.quantity]));
+      for (const a of from.allocations) {
+        merged.set(a.lineKey, (merged.get(a.lineKey) ?? 0) + a.quantity);
+      }
+      const nextInto: BillSplitDraftAccount = {
+        ...into,
+        allocations: [...merged.entries()].map(([lineKey, quantity]) => ({ lineKey, quantity })),
+      };
+      return list.filter((a) => a.id !== fromId).map((a) => (a.id === intoId ? nextInto : a));
+    });
+  }
+
+  /**
+   * Asigna `quantity` de `lineKey` a `accountId`, acotada entre 0 y lo que
+   * esa cuenta puede tener (lo que ya tenía + lo disponible del pool --
+   * nunca más de la cantidad original de la línea, nunca menos de 0). Base
+   * de `incDraftAllocation`/`decDraftAllocation`/`assignAllToDraftAccount`/
+   * `unassignFromDraftAccount` -- todas delegan aquí.
+   */
+  setDraftAllocation(accountId: string, lineKey: string, quantity: number): void {
+    const row = this.billSplitPoolLines().find((r) => r.key === lineKey);
+    if (!row) return;
+    this.draftAccounts.update((list) => {
+      const account = list.find((a) => a.id === accountId);
+      if (!account) return list;
+      const currentInThisAccount =
+        account.allocations.find((a) => a.lineKey === lineKey)?.quantity ?? 0;
+      const maxAllowed = row.availableQty + currentInThisAccount;
+      const clamped = Math.max(0, Math.min(quantity, maxAllowed));
+      const nextAllocations = account.allocations.filter((a) => a.lineKey !== lineKey);
+      if (clamped > 0) nextAllocations.push({ lineKey, quantity: clamped });
+      const nextAccount: BillSplitDraftAccount = { ...account, allocations: nextAllocations };
+      return list.map((a) => (a.id === accountId ? nextAccount : a));
+    });
+  }
+
+  private draftAllocationQty(accountId: string, lineKey: string): number {
+    return (
+      this.draftAccounts()
+        .find((a) => a.id === accountId)
+        ?.allocations.find((x) => x.lineKey === lineKey)?.quantity ?? 0
+    );
+  }
+
+  incDraftAllocation(accountId: string, lineKey: string): void {
+    this.setDraftAllocation(accountId, lineKey, this.draftAllocationQty(accountId, lineKey) + 1);
+  }
+
+  decDraftAllocation(accountId: string, lineKey: string): void {
+    this.setDraftAllocation(accountId, lineKey, this.draftAllocationQty(accountId, lineKey) - 1);
+  }
+
+  /** Mueve de un golpe TODA la cantidad disponible de `lineKey` hacia
+   *  `accountId` -- "mover producto completo" en un clic. */
+  assignAllToDraftAccount(accountId: string, lineKey: string): void {
+    const row = this.billSplitPoolLines().find((r) => r.key === lineKey);
+    if (!row) return;
+    this.setDraftAllocation(
+      accountId,
+      lineKey,
+      this.draftAllocationQty(accountId, lineKey) + row.availableQty,
+    );
+  }
+
+  /** Quita `lineKey` de `accountId` por completo -- vuelve al pool. */
+  unassignFromDraftAccount(accountId: string, lineKey: string): void {
+    this.setDraftAllocation(accountId, lineKey, 0);
+  }
+
+  /**
+   * Resuelve cuánto tomar de cada `OrderItem` real detrás de `lineKey` para
+   * cubrir `quantity`, consumiendo de `remainingByItemId` (compartido entre
+   * TODAS las cuentas que se están cobrando en el mismo `chargeDraftAccounts`,
+   * para que dos cuentas que reparten la misma línea repetida nunca pidan la
+   * misma unidad dos veces).
+   */
+  private resolveLineConsumption(
+    lineKey: string,
+    quantity: number,
+    remainingByItemId: Map<string, number>,
+  ): { itemId: string; quantity: number }[] {
+    const row = this.billSplitPoolLines().find((r) => r.key === lineKey);
+    if (!row) return [];
+    const parts: { itemId: string; quantity: number }[] = [];
+    let left = quantity;
+    for (const itemId of row.itemIds) {
+      if (left <= 0) break;
+      const available = remainingByItemId.get(itemId) ?? 0;
+      const take = Math.min(available, left);
+      if (take <= 0) continue;
+      parts.push({ itemId, quantity: take });
+      remainingByItemId.set(itemId, available - take);
+      left -= take;
+    }
+    return parts;
+  }
+
+  /**
+   * Cobra una o varias cuentas borrador: las materializa (en orden, con
+   * `splitItemToNewOrder`/`moveItem` ya existentes, spec 164) y deja
+   * seleccionados los pedidos reales resultantes para el cobro ya existente
+   * (`chargeOrderIdsParam`, spec 156) -- con `billing_mode='unified'`,
+   * nunca por comensal (spec 046 sigue retirado). Las cuentas NO incluidas
+   * en `accountIds` (o sin ninguna línea asignada) quedan tal como estaban.
+   */
+  async chargeDraftAccounts(accountIds: string[]): Promise<void> {
+    const sourceOrderId = this.billSplitOrderId();
+    if (!sourceOrderId) return;
+    const accounts = this.draftAccounts().filter(
+      (a) => accountIds.includes(a.id) && a.allocations.some((x) => x.quantity > 0),
+    );
+    if (accounts.length === 0) return;
+
+    const ok = await this.confirm.ask({
+      title: accounts.length > 1 ? 'Cobrar cuentas' : 'Cobrar cuenta',
+      message:
+        accounts.length > 1
+          ? `¿Separar estas ${accounts.length} cuentas del pedido y cobrarlas?`
+          : '¿Separar esta cuenta del pedido y cobrarla?',
+      confirmText: 'Cobrar',
+    });
+    if (!ok) return;
+
+    this.submitting.set(true);
+    const remaining = new Map<string, number>();
+    for (const item of this.billSplitSourceItems()) remaining.set(item.id, item.quantity);
+    const createdOrderIds: string[] = [];
+    try {
+      for (const account of accounts) {
+        let targetOrderId: string | null = null;
+        for (const alloc of account.allocations) {
+          if (alloc.quantity <= 0) continue;
+          const parts = this.resolveLineConsumption(alloc.lineKey, alloc.quantity, remaining);
+          for (const part of parts) {
+            if (targetOrderId === null) {
+              const res = await this.tableService.splitItemToNewOrder(
+                sourceOrderId,
+                part.itemId,
+                part.quantity,
+              );
+              targetOrderId = res.new_order.order_id;
+            } else {
+              await this.tableService.moveItem(sourceOrderId, part.itemId, targetOrderId, part.quantity);
+            }
+          }
+        }
+        if (targetOrderId) createdOrderIds.push(targetOrderId);
+      }
+      this.draftAccounts.update((list) => list.filter((a) => !accountIds.includes(a.id)));
+      if (this.draftAccounts().length === 0) this.billSplitOrderId.set(null);
+      this.chargeAllExplicit.set(false);
+      this.chargeSelectionPinned.set(createdOrderIds.length > 0);
+      this.selectedChargeOrderIds.set(new Set(createdOrderIds));
+      await this.reload();
+    } catch (err) {
+      // Una llamada de materialización falló a mitad de camino: el borrador
+      // ya no describe con certeza lo que quedó en el backend (algunas
+      // cuentas pueden haberse separado de verdad y otras no) -- se
+      // descarta entero en vez de arriesgar una cuenta borrador que ya no
+      // corresponde a ningún ítem real, y se avisa al cajero que revise la
+      // mesa antes de seguir.
+      this.toast.error(
+        this.api.extractError(
+          err,
+          'No se pudo terminar de separar las cuentas. Revisa la mesa antes de seguir.',
+        ),
+      );
+      this.draftAccounts.set([]);
+      this.selectedChargeOrderIds.set(new Set());
+      this.chargeSelectionPinned.set(false);
+      await this.reload();
+      if (!this.orders().some((o) => o.id === sourceOrderId)) this.billSplitOrderId.set(null);
     } finally {
       this.submitting.set(false);
     }
