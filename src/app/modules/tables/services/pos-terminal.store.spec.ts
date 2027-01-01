@@ -744,6 +744,39 @@ describe('PosTerminalStore.onCharged — refresca sessionBill tras cobrar (bugfi
     // nada que drenar.
     await promise;
   });
+
+  /**
+   * Reporte del usuario (captura): tras cobrar, "Cuenta de la mesa" se queda
+   * en blanco (sin el bloque "Pagado") hasta recargar la página a mano.
+   * Causa: `prefetchPaidOrderSales()` solo se llama desde `selectTable()` --
+   * el pedido recién cobrado no estaba `paid` la última vez que se
+   * seleccionó la mesa, así que nunca se intentó traer su venta, y
+   * `selectedTablePaidSummary()` no tiene de dónde sacar el total ya
+   * cobrado sin reseleccionar la mesa (que sí volvería a llamarlo).
+   */
+  it('repuebla el caché de ventas pagadas del pedido recién cobrado, sin esperar a reseleccionar la mesa', async () => {
+    store.orders.set([
+      { ...order('o1', 'entregada', ['entregado'], true), channel: 'POS', dining_table_id: 't1' },
+    ]);
+    store.selectedTableId.set('t1');
+
+    const promise = store.onCharged({ table_session: {} as never, sale_ids: [] });
+    await new Promise((r) => setTimeout(r));
+
+    http
+      .expectOne((r) => r.url === `${API}/sales`)
+      .flush({
+        items: [{ id: 's1', subtotal: '8000', discount: '0', total: '8000' }],
+        total: 1,
+        page: 1,
+        size: 1,
+        pages: 1,
+      });
+    await promise;
+    await new Promise((r) => setTimeout(r));
+
+    expect(store.selectedTablePaidSummary()).toEqual({ subtotal: 8000, discount: 0, total: 8000 });
+  });
 });
 
 /**

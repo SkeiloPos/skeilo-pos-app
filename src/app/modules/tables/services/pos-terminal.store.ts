@@ -4178,6 +4178,12 @@ export class PosTerminalStore {
     // secuencia; si este round-trip resolvía primero, `chargeOrderIdsParam()`
     // todavía apuntaba al pedido recién cobrado (ver el `set` de arriba).
     await Promise.all([this.loadReceipts(closed), this.reload()]);
+    // Reporte del usuario: sin esto, "Cuenta de la mesa" se veía en blanco
+    // (sin el bloque "Pagado") hasta recargar la página a mano --
+    // `prefetchPaidOrderSales()` solo se llama desde `selectTable()`, y el
+    // pedido recién cobrado no estaba `paid` la última vez que se seleccionó
+    // la mesa, así que nunca se intentó traer su venta.
+    if (tableId) this.prefetchPaidOrderSales(tableId);
     // No se toca `selectedOrderId`: si el pedido seleccionado seguía
     // existiendo tras el cierre (p. ej. la mesa tenía otro pedido en
     // paralelo sin incluir en este cobro, A-138), `selectedOrder()` lo sigue
