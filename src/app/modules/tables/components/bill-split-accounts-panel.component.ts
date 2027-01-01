@@ -1,22 +1,28 @@
-import { ChangeDetectionStrategy, Component, Input, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, Input, computed, inject } from '@angular/core';
 import { PosTerminalStore } from '../services/pos-terminal.store';
 import { QuantityStepperComponent } from './quantity-stepper.component';
 import { ButtonComponent } from '../../../shared/atoms/button/button.component';
-import { CheckboxComponent } from '../../../shared/atoms/checkbox/checkbox.component';
-import { FormsModule } from '@angular/forms';
 
 /**
- * HU-018 ("Dividir cuenta"): lista de cuentas borrador + cobro (una o varias
- * juntas) -- vive en la columna derecha (`pos-checkout-panel.component.ts`,
- * reemplazando ahí el cobro normal mientras `store.billSplitOpen()`), no en
- * el propio drawer de la izquierda (`bill-split-drawer.component.ts`): a
- * pedido del usuario, antes se repetía la misma información de cuentas en
- * ambas columnas a la vez.
+ * HU-018 ("Dividir cuenta"): lista de cuentas borrador -- vive en la columna
+ * derecha (`pos-checkout-panel.component.ts`, reemplazando ahí el cobro
+ * normal mientras `store.billSplitOpen()`), no en el propio drawer de la
+ * izquierda (`bill-split-drawer.component.ts`): a pedido del usuario, antes
+ * se repetía la misma información de cuentas en ambas columnas a la vez.
+ *
+ * Un solo botón abajo ("Separar cuenta"/"Separar en N pedidos") separa TODAS
+ * las cuentas borrador existentes en sus propios pedidos reales de una sola
+ * vez -- a pedido del usuario, un botón "Separar y cobrar" por cada tarjeta
+ * (más una selección por checkbox para "varias juntas") era ruido
+ * innecesario cuando siempre se quiere separar el borrador completo. El
+ * cobro de verdad (método de pago, confirmar) pasa después, en el panel de
+ * cobro normal -- este botón solo separa, nunca cobra (de ahí el copy, antes
+ * "Separar y cobrar").
  */
 @Component({
   selector: 'app-bill-split-accounts-panel',
   standalone: true,
-  imports: [FormsModule, QuantityStepperComponent, ButtonComponent, CheckboxComponent],
+  imports: [QuantityStepperComponent, ButtonComponent],
   host: { class: 'flex-1 min-h-0 flex flex-col' },
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
@@ -42,18 +48,9 @@ import { FormsModule } from '@angular/forms';
         @for (acc of accounts(); track acc.id) {
           <div class="rounded-md p-3" style="background:var(--terminal-color-surface-elevated)">
             <div class="flex items-center justify-between gap-2">
-              <label class="inline-flex items-center gap-2 cursor-pointer select-none min-w-0">
-                @if (accounts().length > 1) {
-                  <app-checkbox
-                    [ngModel]="checkedAccountIds().has(acc.id)"
-                    (ngModelChange)="toggleAccountChecked(acc.id)"
-                    [ngModelOptions]="{ standalone: true }"
-                  />
-                }
-                <span class="font-bold text-[14px]" style="color:var(--terminal-color-text-primary)">
-                  {{ acc.label }}
-                </span>
-              </label>
+              <span class="font-bold text-[14px]" style="color:var(--terminal-color-text-primary)">
+                {{ acc.label }}
+              </span>
               <div class="flex items-center gap-2 shrink-0">
                 <span class="font-bold text-[14px]" style="color:var(--terminal-color-text-primary)">
                   {{ store.fmt(acc.total) }}
@@ -111,42 +108,30 @@ import { FormsModule } from '@angular/forms';
                 }
               </div>
             }
-
-            <div class="mt-3">
-              <!-- HU-018: este clic NO completa el pago -- separa esta
-                   cuenta en su propio pedido real y la deja seleccionada
-                   para el panel de cobro ya existente ("Cuenta de la
-                   mesa"), donde el cajero todavía elige método de pago y
-                   confirma. -->
-              <app-button
-                variant="primary"
-                size="sm"
-                icon="split"
-                [fullWidth]="true"
-                [disabled]="store.submitting() || acc.lines.length === 0"
-                (clicked)="store.chargeDraftAccounts([acc.id])"
-              >
-                Separar y cobrar
-              </app-button>
-            </div>
           </div>
         }
       </div>
     }
 
-    @if (checkedAccountIds().size > 1) {
-      <!-- HU-018: cobrar varias cuentas ya creadas en el borrador juntas, en
-           una sola operación -- el requisito explícito de "menor fricción"
-           del pedido original. -->
+    @if (accounts().length > 0) {
+      <!-- HU-018 (a pedido del usuario): un solo botón separa TODAS las
+           cuentas borrador en sus propios pedidos reales de una sola vez --
+           esto NO completa ningún pago, el cajero todavía elige método de
+           pago y confirma después, en el panel de cobro ya existente
+           ("Cuenta de la mesa"). -->
       <div class="pt-3 mt-3 border-t shrink-0" style="border-color:var(--terminal-color-border)">
         <app-button
           variant="primary"
           icon="split"
           [fullWidth]="true"
           [disabled]="store.submitting()"
-          (clicked)="chargeCheckedAccounts()"
+          (clicked)="separateAccounts()"
         >
-          Separar y cobrar {{ checkedAccountIds().size }} cuentas juntas
+          {{
+            accounts().length > 1
+              ? 'Separar en ' + accounts().length + ' pedidos'
+              : 'Separar cuenta'
+          }}
         </app-button>
       </div>
     }
@@ -158,7 +143,6 @@ export class BillSplitAccountsPanelComponent {
   @Input() showTitle = true;
 
   readonly accounts = computed(() => this.store.draftAccountViews());
-  readonly checkedAccountIds = signal<Set<string>>(new Set());
 
   lineHasMoreAvailable(lineKey: string): boolean {
     return (this.store.billSplitPoolLines().find((r) => r.key === lineKey)?.availableQty ?? 0) > 0;
@@ -168,19 +152,9 @@ export class BillSplitAccountsPanelComponent {
     return this.accounts().filter((a) => a.id !== accountId);
   }
 
-  toggleAccountChecked(id: string): void {
-    this.checkedAccountIds.update((set) => {
-      const next = new Set(set);
-      if (next.has(id)) next.delete(id);
-      else next.add(id);
-      return next;
-    });
-  }
-
-  async chargeCheckedAccounts(): Promise<void> {
-    const ids = [...this.checkedAccountIds()];
+  async separateAccounts(): Promise<void> {
+    const ids = this.accounts().map((a) => a.id);
     if (ids.length === 0) return;
     await this.store.chargeDraftAccounts(ids);
-    this.checkedAccountIds.set(new Set());
   }
 }

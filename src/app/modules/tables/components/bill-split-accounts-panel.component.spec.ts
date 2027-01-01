@@ -13,12 +13,15 @@ import { ConfirmService } from '../../../shared/molecules/feedback/confirm.servi
 const API = environment.apiBaseUrl;
 
 /**
- * HU-018 ("Dividir cuenta"): lista de cuentas borrador + cobro, relocada aquí
+ * HU-018 ("Dividir cuenta"): lista de cuentas borrador, relocada aquí
  * (columna derecha) desde `bill-split-drawer.component.ts` (columna
  * izquierda, solo pool + picker "Asignar") -- a pedido del usuario, para no
- * repetir la misma información de cuentas en ambas columnas a la vez. Mismo
- * pedido fijo que `bill-split-drawer.component.spec.ts` y
- * `pos-terminal.store.spec.ts` ("HU-018 'Dividir cuenta' (borrador local)").
+ * repetir la misma información de cuentas en ambas columnas a la vez. Un
+ * solo botón separa TODAS las cuentas en sus propios pedidos de una vez
+ * (sin checkbox de selección ni botón por tarjeta) -- separar no es cobrar,
+ * de ahí el copy ("Separar cuenta(s)", nunca "cobrar"). Mismo pedido fijo
+ * que `bill-split-drawer.component.spec.ts` y `pos-terminal.store.spec.ts`
+ * ("HU-018 'Dividir cuenta' (borrador local)").
  */
 function billSplitOrder(): DiningOrder {
   return {
@@ -99,8 +102,6 @@ describe('BillSplitAccountsPanelComponent', () => {
     Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('button'));
   const buttonWithText = (label: string): HTMLButtonElement | undefined =>
     buttons().find((b) => b.textContent?.includes(label));
-  const checkboxes = (): HTMLInputElement[] =>
-    Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('input[type="checkbox"]'));
 
   it('bajar la cantidad asignada con el stepper devuelve unidades al pool, que vuelven a ofrecerse para mover', () => {
     const accId = store.createDraftAccount();
@@ -153,7 +154,7 @@ describe('BillSplitAccountsPanelComponent', () => {
     expect(store.billSplitPoolLines().find((r) => r.key === burgerKey)!.availableQty).toBe(3);
   });
 
-  it('"Separar y cobrar" confirma, materializa la cuenta por HTTP (2 ítems reales + la gaseosa) y la cierra al terminar', async () => {
+  it('"Separar cuenta" confirma, materializa la cuenta por HTTP (2 ítems reales + la gaseosa) y la cierra al terminar -- sin cobrar nada todavía', async () => {
     const burgerKey = store.billSplitPoolLines().find((r) => r.itemIds.includes('i-burger-1'))!.key;
     const sodaKey = store.billSplitPoolLines().find((r) => r.itemIds.includes('i-soda'))!.key;
     // Las 3 hamburguesas a una sola cuenta reparten sobre 2 `OrderItem`
@@ -163,7 +164,10 @@ describe('BillSplitAccountsPanelComponent', () => {
     store.createDraftAccountFromLines([burgerKey, sodaKey]);
     fixture.detectChanges();
 
-    buttonWithText('Separar y cobrar')?.click();
+    // Una sola cuenta -> botón en singular, sin selección previa (a pedido
+    // del usuario: el botón único siempre actúa sobre todas las cuentas).
+    expect(buttonWithText('Separar cuenta')).toBeTruthy();
+    buttonWithText('Separar cuenta')?.click();
     confirm.respond(true);
     await new Promise((r) => setTimeout(r));
 
@@ -199,25 +203,18 @@ describe('BillSplitAccountsPanelComponent', () => {
     expect([...store.selectedChargeOrderIds()]).toEqual(['o9']);
   });
 
-  it('marcar 2 cuentas ya creadas muestra "Separar y cobrar N cuentas juntas" y cobra ambas de una vez', async () => {
+  it('con 2 cuentas ya creadas, el botón único dice "Separar en 2 pedidos" y las separa ambas de una vez, sin selección previa', async () => {
     const burgerKey = store.billSplitPoolLines().find((r) => r.itemIds.includes('i-burger-1'))!.key;
     const sodaKey = store.billSplitPoolLines().find((r) => r.itemIds.includes('i-soda'))!.key;
     store.createDraftAccountFromLines([burgerKey]);
     store.createDraftAccountFromLines([sodaKey]);
     fixture.detectChanges();
 
-    expect(buttonWithText('cuentas juntas')).toBeFalsy();
-
-    const accountCheckboxes = checkboxes();
-    expect(accountCheckboxes.length).toBe(2);
-    accountCheckboxes[0].click();
-    fixture.detectChanges();
-    accountCheckboxes[1].click();
-    fixture.detectChanges();
-
-    const chargeTogetherBtn = buttonWithText('cuentas juntas');
-    expect(chargeTogetherBtn).toBeTruthy();
-    chargeTogetherBtn!.click();
+    // A pedido del usuario: ya no hace falta marcar nada -- el botón único
+    // siempre actúa sobre TODAS las cuentas borrador existentes.
+    const separateBtn = buttonWithText('Separar en 2 pedidos');
+    expect(separateBtn).toBeTruthy();
+    separateBtn!.click();
     confirm.respond(true);
     await new Promise((r) => setTimeout(r));
 

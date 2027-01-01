@@ -262,9 +262,9 @@ import { TagComponent } from '../../../shared/atoms/tag/tag.component';
              (método de pago, Cobrar, Rechazar pedido, Liberar Mesa) se cobra
              todavía -- se reemplaza por la lista de cuentas que el cajero va
              creando ahí (app-bill-split-accounts-panel, con su propio título
-             "Cuentas (N)" y el cobro por cuenta o varias juntas), con el
-             mismo estado del pedido que el resto de este panel ya muestra
-             arriba. -->
+             "Cuentas (N)" y un solo botón para separarlas todas en sus
+             propios pedidos), con el mismo estado del pedido que el resto
+             de este panel ya muestra arriba. -->
         <div class="p-4 flex flex-col h-full">
           @if (store.orderStatuses().length > 0) {
             <ul

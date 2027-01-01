@@ -3543,12 +3543,13 @@ export class PosTerminalStore {
   }
 
   /**
-   * Cobra una o varias cuentas borrador: las materializa (en orden, con
-   * `splitItemToNewOrder`/`moveItem` ya existentes, spec 164) y deja
-   * seleccionados los pedidos reales resultantes para el cobro ya existente
-   * (`chargeOrderIdsParam`, spec 156) -- con `billing_mode='unified'`,
-   * nunca por comensal (spec 046 sigue retirado). Las cuentas NO incluidas
-   * en `accountIds` (o sin ninguna línea asignada) quedan tal como estaban.
+   * Separa una o varias cuentas borrador en sus propios pedidos reales (en
+   * orden, con `splitItemToNewOrder`/`moveItem` ya existentes, spec 164) --
+   * esto NO cobra nada todavía, solo materializa la cuenta y la deja
+   * seleccionada para el cobro ya existente (`chargeOrderIdsParam`, spec
+   * 156) -- con `billing_mode='unified'`, nunca por comensal (spec 046 sigue
+   * retirado). Las cuentas NO incluidas en `accountIds` (o sin ninguna línea
+   * asignada) quedan tal como estaban.
    */
   async chargeDraftAccounts(accountIds: string[]): Promise<void> {
     const sourceOrderId = this.billSplitOrderId();
@@ -3559,12 +3560,12 @@ export class PosTerminalStore {
     if (accounts.length === 0) return;
 
     const ok = await this.confirm.ask({
-      title: accounts.length > 1 ? 'Cobrar cuentas' : 'Cobrar cuenta',
+      title: accounts.length > 1 ? 'Separar cuentas' : 'Separar cuenta',
       message:
         accounts.length > 1
-          ? `¿Separar estas ${accounts.length} cuentas del pedido y cobrarlas?`
-          : '¿Separar esta cuenta del pedido y cobrarla?',
-      confirmText: 'Cobrar',
+          ? `¿Separar estas ${accounts.length} cuentas en pedidos independientes? Todavía no se cobran -- podrás cobrarlas después desde el panel de cobro.`
+          : '¿Separar esta cuenta en un pedido independiente? Todavía no se cobra -- podrás hacerlo después desde el panel de cobro.',
+      confirmText: 'Separar',
     });
     if (!ok) return;
 
