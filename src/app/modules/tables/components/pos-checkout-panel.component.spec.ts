@@ -963,6 +963,22 @@ describe('PosCheckoutPanelComponent — pedido ya en cocina, cobro por sesión d
     expect(texto).not.toContain('Cobrar, Facturar y Enviar a Cocina');
   });
 
+  it('regresión: "checkout-inline-column" conserva lg:flex/lg:flex-col fijos sin dividir cuenta -- el cobro normal no debe depender de billSplitOpen() para verse en escritorio', () => {
+    // Bug real reportado en vivo: al hacer depender "hidden" de
+    // billSplitOpen() se quitaron también las clases fijas "lg:flex
+    // lg:flex-col" que mantenían la columna visible en escritorio durante
+    // el cobro normal -- la columna derecha quedaba vacía y no se podía
+    // cobrar. lg:flex/lg:flex-col deben seguir presentes SIEMPRE (Tailwind
+    // las aplica a partir de lg sin importar "hidden"), solo "hidden" en
+    // móvil depende de billSplitOpen().
+    const column = fixture.nativeElement.querySelector(
+      '[data-testid="checkout-inline-column"]',
+    ) as HTMLElement;
+    expect(column.classList.contains('hidden')).toBe(true);
+    expect(column.classList.contains('lg:flex')).toBe(true);
+    expect(column.classList.contains('lg:flex-col')).toBe(true);
+  });
+
   it('HU-018 (a pedido del usuario): mientras se divide la cuenta, este panel reemplaza el cobro por un resumen de "Cuentas" -- sin método de pago ni "Cobrar"', () => {
     // canSplitSelectedOrder() exige 2+ unidades facturables -- abiertaOrder()
     // trae una sola unidad, así que se reemplaza el pedido por uno con 2.

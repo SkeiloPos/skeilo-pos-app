@@ -144,14 +144,19 @@ import { TagComponent } from '../../../shared/atoms/tag/tag.component';
         este div también se ve por debajo de lg, apilado bajo el pool de
         productos, en vez de detrás de la hoja/barra de abajo -- asignar un
         producto y ver/ajustar la cuenta resultante (stepper, unir, eliminar)
-        sin abrir un modal por cada uno. Por eso "hidden" pasa a depender de
-        billSplitOpen() en vez de ser fijo, y lg:min-h-0/lg:flex-1 quedan
-        solo para la columna de escritorio -- en móvil, sin esas clases, el
-        bloque crece a su alto natural (mismo patrón que el pool).
+        sin abrir un modal por cada uno. "lg:flex lg:flex-col" se mantienen
+        FIJOS (igual que siempre) para que la columna de escritorio no
+        dependa de billSplitOpen() -- si no, el cobro normal (sin dividir
+        cuenta) se quedaba sin columna también en escritorio (bug real,
+        reportado en vivo). Por debajo de lg, en cambio, "hidden"/"flex" sí
+        dependen de billSplitOpen(): sin esas clases ahí, el bloque crece a
+        su alto natural (mismo patrón que el pool).
       -->
     <div
-      class="flex flex-col lg:min-h-0 lg:flex-1"
+      class="lg:flex lg:flex-col lg:min-h-0 lg:flex-1"
       [class.hidden]="!store.billSplitOpen()"
+      [class.flex]="store.billSplitOpen()"
+      [class.flex-col]="store.billSplitOpen()"
       data-testid="checkout-inline-column"
     >
       <ng-container *ngTemplateOutlet="checkoutBody" />
